@@ -1165,6 +1165,10 @@ const char *const kSurfaceHelp[settings::kSurfaces] = {
 
 int replay_logo_get() { return settings::replay_logo() ? 1 : 0; }
 void replay_logo_set(int v) { settings::set_replay_logo(v != 0); }
+#ifndef _WIN32
+int racing_line_get() { return settings::racing_line() ? 1 : 0; }
+void racing_line_set(int v) { settings::set_racing_line(v != 0); }
+#endif
 
 /* DEBUG: the launcher's Debug tab's new-game and unlock switches */
 int fill_garage_get() { return settings::debug_fill_garage() ? 1 : 0; }
@@ -1485,6 +1489,10 @@ const Item kItems[] = {
     {2, N_("SPLIT SCREEN HUD"), N_("THE SPLIT SCREEN'S METERS."), 2, split_hud_get, split_hud_set, hud_digital_value},
     {2, N_("REPLAY LOGO"), N_("THE GT LOGO OVER THE BOTTOM RIGHT CORNER\nOF THE REPLAYS AND THE DEMOS."), 2, replay_logo_get,
      replay_logo_set, on_off_value},
+#ifndef _WIN32
+    {2, N_("RACING LINE"), N_("THE RACING LINE ON THE ROAD AHEAD OF THE CAR\nIN A LIVE RACE."), 2, racing_line_get,
+     racing_line_set, on_off_value},
+#endif
     {2, N_("COLORS"), N_("THE RACE HUD'S COLORS, EACH BY ITS RED, GREEN AND BLUE.\nON AN IMAGE THEY TINT IT. THE LAUNCHER HAS THEM TOO."), kCategory},
     HUD_COLOR(kHudText, N_("TEXT"), N_("THE LAPS, THE RANK, THE GEAR, THE SPEED, THE TIMES.")),
     HUD_COLOR(kHudMessages, N_("MESSAGES"), N_("THE TITLE, THE CAR'S NAME, THE START AND FINISH.")),

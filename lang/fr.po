@@ -5630,6 +5630,16 @@ msgstr ""
 "DES REPLAYS ET DES DÉMOS."
 
 #: src/platform/settings_menu.cpp
+msgid "RACING LINE"
+msgstr ""
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE RACING LINE ON THE ROAD AHEAD OF THE CAR\n"
+"IN A LIVE RACE."
+msgstr ""
+
+#: src/platform/settings_menu.cpp
 msgid "COLORS"
 msgstr "COULEURS"
 

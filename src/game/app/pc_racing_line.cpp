@@ -17,13 +17,10 @@
 #include "game/app/pc_debugcam.h"                     /* pc_debugcam_owns */
 #include "engine/pgl/G001_flare.h"                    /* GsContext, gfx_alloc_tail, strip_*, gfx_* */
 #include "platform/log.h"
-#include "platform/paths.h"                           /* ini_path */
 #include "platform/settings.h"
-#include "platform/os/ini_posix.h"                    /* GetPrivateProfileStringA */
 
 #include <math.h>
 #include <string.h>
-#include <strings.h>
 
 /* The drawing context (engine/pgl/pgl_port.h): its state is read to be put
  * back after the strip. */
@@ -166,21 +163,6 @@ void log_frame(RacePS2Base *race, CameraManager *cm, RaceCarState *car, CourseLi
     }
 }
 
-/* [Debug] RacingLineForce=on: the strip drawn (read once, at the first
- * frame; a stand-in until the strip has its own setting). */
-int force_on()
-{
-    static int on = -1;
-    if (on < 0) {
-        char v[16];
-        GetPrivateProfileStringA("Debug", "RacingLineForce", "off", v, sizeof(v), paths::ini_path().c_str());
-        on = strcasecmp(v, "on") == 0 || strcmp(v, "1") == 0;
-        if (on)
-            pclog::write("racing line: drawn ([Debug] RacingLineForce=on)");
-    }
-    return on;
-}
-
 /* The strip is drawn in this view: a live race (not a replay, nor a demo:
  * the attract demo, the race behind a menu), no race preview (the licence's
  * demonstration), not the logger, not the debug camera's view. */
@@ -268,7 +250,7 @@ void draw_strip()
 void pc_racing_line_draw(RacePS2Base *race, CameraManager *cm)
 {
     const int logged = settings::debug_racing_line_log();
-    const int drawn = force_on() && shown(race, cm);
+    const int drawn = settings::racing_line() && shown(race, cm);
     if (!logged && !drawn)
         return;
     if (cm->current < 0 || cm->current >= kViews)

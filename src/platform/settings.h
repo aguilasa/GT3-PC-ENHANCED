@@ -97,6 +97,8 @@
  *                           window's centre to fit it (game/app/pc_aspect.h)
  *   ReplayLogo=on | off     off: no GT logo over the bottom right corner of
  *                           the replays (and the attract mode's demos)
+ *   RacingLine=off | on     on: the racing line's strip on the road ahead of
+ *                           the car in a live race (Linux only)
  *   SmokeOpacity=normal | reduced | half   the tyre smoke and dust drawn at
  *                           100, 75 or 50 % of their opacity (T173
  *                           RaceSmoke::color)
@@ -630,6 +632,13 @@ void set_hud_color(int i, uint32_t rgb);
  * A replay takes a change at once. */
 bool replay_logo();
 void set_replay_logo(bool on);
+#ifndef _WIN32
+/* [Graphics] RacingLine=off | on (Linux only): the racing line's strip on
+ * the road ahead of the car in a live race (game/app/pc_racing_line.h), off
+ * by default.  Any thread; a race takes a change at its next frame. */
+bool racing_line();
+void set_racing_line(bool on);
+#endif
 /* [Graphics] SmokeOpacity: the tyre smoke and dust (T173 RaceSmoke) at their
  * own opacity (normal, the original), 75 % of it (reduced) or 50 % (half).
  * Any thread; a race takes a change at once. */

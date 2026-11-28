@@ -24,8 +24,8 @@
  * its road height was found, the line's own height there, the two
  * vertices); once for a course, line 6's nodes ("racing line: node").
  *
- * [Debug] RacingLineForce=on draws the strip (a stand-in for its own
- * setting): semi-transparent, one colour, fading in over its first metres
+ * [Graphics] RacingLine=on (settings::racing_line, the F2 menu's
+ * GAME > HUD > RACING LINE) draws the strip: semi-transparent, one colour, fading in over its first metres
  * and out over its last, depth tested against the course and the cars but
  * not writing depth, blended into the colour only (the frame's alpha, which
  * the effects after the cars read, is kept).  Only in a live race: not in a

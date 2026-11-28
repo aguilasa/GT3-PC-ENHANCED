@@ -58,6 +58,9 @@ std::atomic<bool> g_splitHudAnalog{false};
 std::atomic<bool> g_singleHudDigital{false};
 std::atomic<int> g_hudSafeZone{100};
 std::atomic<bool> g_replayLogo{true};
+#ifndef _WIN32
+std::atomic<bool> g_racingLine{false};          /* [Graphics] RacingLine */
+#endif
 std::atomic<uint32_t> g_hudColors[kHudColorCount];
 std::atomic<int> g_smokeOpacity{(int)SmokeOpacity::normal};
 const char *const kSmokeOpacityNames[kSmokeOpacityCount] = {"normal", "reduced", "half"};
@@ -569,6 +572,12 @@ void load()
         g_replayLogo = !(_stricmp(logo, "off") == 0 || strcmp(logo, "0") == 0);
         if (!g_replayLogo.load())
             pclog::write("settings: no replay logo");
+#ifndef _WIN32
+        GetPrivateProfileStringA(kGraphics, "RacingLine", "off", logo, sizeof(logo), ini_path().c_str());
+        g_racingLine = _stricmp(logo, "on") == 0 || strcmp(logo, "1") == 0;
+        if (g_racingLine.load())
+            pclog::write("settings: racing line on");
+#endif
         for (int i = 0; i < kHudColorCount; i++) {
             char hex[16] = "";
             GetPrivateProfileStringA("Hud", kHudColors[i].key, "", hex, sizeof(hex), ini_path().c_str());
@@ -1762,6 +1771,21 @@ void set_replay_logo(bool on)
     WritePrivateProfileStringA(kGraphics, "ReplayLogo", on ? "on" : "off", ini_path().c_str());
     pclog::write("settings: replay logo %s", on ? "on" : "off");
 }
+
+#ifndef _WIN32
+bool racing_line()
+{
+    return g_racingLine.load(std::memory_order_relaxed);
+}
+
+void set_racing_line(bool on)
+{
+    if (g_racingLine.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGraphics, "RacingLine", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: racing line %s", on ? "on" : "off");
+}
+#endif
 
 uint32_t hud_color(int i)
 {
