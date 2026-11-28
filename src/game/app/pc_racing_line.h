@@ -41,7 +41,8 @@ class RacePS2Base;
 class CameraManager;
 
 /* The strip for the current view of cm (its car: targetInfo.car[0]), after
- * the cars of RacePS2Base::drawView (T131).  Returns at once when nothing
+ * the cars of RacePS2Base::drawView and, in split screen, of each
+ * RacePS2Base::drawSubView (T131).  Returns at once when nothing
  * asks for it (the log off, the strip off or not shown in this view) and on
  * a course without line 6. */
 void pc_racing_line_draw(RacePS2Base *race, CameraManager *cm);
