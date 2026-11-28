@@ -347,6 +347,7 @@ msgid "%s   COCKPIT%s"
 msgstr ""
 
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
+#: src/platform/sdl/window_sdl.cpp
 msgid "OFF"
 msgstr ""
 
@@ -355,6 +356,7 @@ msgid "ON (NOT FOUND)"
 msgstr ""
 
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
+#: src/platform/sdl/window_sdl.cpp
 msgid "ON"
 msgstr ""
 
@@ -4173,6 +4175,10 @@ msgid "Screenshot"
 msgstr ""
 
 #: src/platform/input_map.cpp
+msgid "Racing line on / off"
+msgstr ""
+
+#: src/platform/input_map.cpp
 msgid "Button %d"
 msgstr ""
 
@@ -5336,7 +5342,7 @@ msgid ""
 "OF THE REPLAYS AND THE DEMOS."
 msgstr ""
 
-#: src/platform/settings_menu.cpp
+#: src/platform/settings_menu.cpp src/platform/sdl/window_sdl.cpp
 msgid "RACING LINE"
 msgstr ""
 

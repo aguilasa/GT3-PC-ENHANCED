@@ -399,6 +399,9 @@ const HotkeyInfo kHotkeys[kHotkeyCount] = {
     {"TextureRefresh", N_("Refresh replacement textures"), {VK_F10, true, false, false}, {}},
     {"TextureToggle", N_("Replacement textures on / off"), {VK_F12}, {}},
     {"Screenshot", N_("Screenshot"), {VK_F1}, {}},                      /* PC (2026-11-15): screenshot.h */
+#ifndef _WIN32
+    {"RacingLine", N_("Racing line on / off"), {'T'}, {}},             /* PC (2026-11-28): settings.h racing_line */
+#endif
 };
 KeyCombo g_hotkeys[kHotkeyCount];
 Binding g_hotDevices[kHotkeyCount];         /* PC: the hotkeys' devices */

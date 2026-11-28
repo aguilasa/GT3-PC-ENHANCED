@@ -356,6 +356,7 @@ msgid "%s   COCKPIT%s"
 msgstr "%s   КОКПИТ%s"
 
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
+#: src/platform/sdl/window_sdl.cpp
 msgid "OFF"
 msgstr "ВЫКЛ."
 
@@ -364,6 +365,7 @@ msgid "ON (NOT FOUND)"
 msgstr "ВКЛ. (НЕ НАЙДЕНА)"
 
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
+#: src/platform/sdl/window_sdl.cpp
 msgid "ON"
 msgstr "ВКЛ."
 
@@ -4286,6 +4288,10 @@ msgid "Screenshot"
 msgstr "Скриншот"
 
 #: src/platform/input_map.cpp
+msgid "Racing line on / off"
+msgstr ""
+
+#: src/platform/input_map.cpp
 msgid "Button %d"
 msgstr "Кнопка %d"
 
@@ -5626,7 +5632,7 @@ msgstr ""
 "ЛОГОТИП GT В ПРАВОМ НИЖНЕМ УГЛУ\n"
 "ПОВТОРОВ И ДЕМО."
 
-#: src/platform/settings_menu.cpp
+#: src/platform/settings_menu.cpp src/platform/sdl/window_sdl.cpp
 msgid "RACING LINE"
 msgstr ""
 
