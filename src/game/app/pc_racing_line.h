@@ -36,10 +36,13 @@
  * its own (the same braking from its distance to the next node).  The log
  * adds "racing line: target" lines (each node's corner and target speed,
  * once for a course and car), the car's speed and its target to each frame
- * line and its target to each sample line, all in km/h.
+ * line and its target and colour to each sample line, all in km/h.
  *
  * [Graphics] RacingLine=on (settings::racing_line, the F2 menu's
- * GAME > HUD > RACING LINE) draws the strip: semi-transparent, one colour, fading in over its first metres
+ * GAME > HUD > RACING LINE) draws the strip: semi-transparent, each point
+ * coloured by the car's speed now against its target speed there (red over
+ * it: brake; yellow near it: coast; green under it: throttle; blue with no
+ * target speeds), fading in over its first metres
  * and out over its last, depth tested against the course and the cars but
  * not writing depth, blended into the colour only (the frame's alpha, which
  * the effects after the cars read, is kept).  Only in a live race: not in a

@@ -51,8 +51,17 @@ constexpr int kFadeIn = 4;                  /* samples from nothing to full at t
 constexpr int kFadeOut = 15;                /* and back to nothing at the far end (30 m) */
 constexpr int kMaxNodes = 256;              /* line 6's nodes the target speeds are worked out for, at most */
 constexpr f32 kKmh = 3.6f;                  /* m/s -> km/h (the log) */
-/* The strip's colour (GS: R, G, B 0..255, A 0x80 = opaque) at full. */
-constexpr u32 kRed = 0x40, kGreen = 0xD8, kBlue = 0xFF, kAlpha = 0x58;
+/* The strip's alpha at full (GS: 0x80 = opaque) and its colours (GS: R | G
+ * << 8 | B << 16): where the car must brake (its speed over the point's
+ * target), near the target (coasting), under it (throttle), and with no
+ * target speeds (line 6 over kMaxNodes nodes). */
+constexpr u32 kAlpha = 0x58;
+constexpr u32 kBrakeRgb = 0xF0 | 0x28 << 8 | 0x20 << 16;
+constexpr u32 kCoastRgb = 0xF8 | 0xD8 << 8 | 0x20 << 16;
+constexpr u32 kThrottleRgb = 0x30 | 0xE0 << 8 | 0x40 << 16;
+constexpr u32 kPlainRgb = 0x40 | 0xD8 << 8 | 0xFF << 16;
+constexpr f32 kOver = 1.5f;                 /* m/s over a point's target: brake */
+constexpr f32 kUnder = 3.0f;                /* m/s under it, or less: coast */
 
 /* GsContext bits read to restore the state (engine/pgl/pgl_port.h). */
 constexpr u16 kPrimTme = 0x010, kPrimAbe = 0x040;
@@ -67,6 +76,7 @@ struct Sample {
     int taken;                              /* the probed road is the height (else the point before's) */
     f32 lineHeight;                         /* the line's own height there (between its nodes' road heights) */
     f32 target;                             /* the target speed there, m/s (0: none) */
+    int colour;                             /* the Colour there */
     f32 centre[3];
     f32 left[3];
     f32 right[3];
@@ -314,10 +324,34 @@ void log_frame(RacePS2Base *race, CameraManager *cm, RaceCarState *car, CourseLi
     for (int i = 0; i < kSamples; i++) {
         const Sample &s = g_samples[i];
         pclog::write("racing line: sample %u %d d %.3f p %.3f %.3f %.3f%s line %.3f l %.3f %.3f %.3f r %.3f %.3f %.3f "
-                     "v %.1f",
+                     "v %.1f c %c",
                      vs->frame, i, s.dist, s.centre[0], s.centre[1], s.centre[2], miss_text(s.miss, s.taken), s.lineHeight,
-                     s.left[0], s.left[1], s.left[2], s.right[0], s.right[1], s.right[2], s.target * kKmh);
+                     s.left[0], s.left[1], s.left[2], s.right[0], s.right[1], s.right[2], s.target * kKmh,
+                     "-RYG"[s.colour]);
     }
+}
+
+/* What the car must do at a point of the strip, at its speed now. */
+enum Colour { kPlain, kBrake, kCoast, kThrottle };
+
+/* The colour of a point whose target speed is `target' for a car at
+ * `speed' (m/s, both) whose top speed is `top': brake over the target by
+ * more than kOver (the car could not slow down to the target ahead from
+ * there), throttle under it by more than kUnder, else coast.  Not brake
+ * where the target is the top speed (a straight: a car over it downhill
+ * has nothing to brake for).  Plain with no target. */
+int colour_at(f32 speed, f32 target, f32 top)
+{
+    if (!(target > 0.0f))
+        return kPlain;
+    if (speed > target + kOver && target < top - kOver)
+        return kBrake;
+    return speed < target - kUnder ? kThrottle : kCoast;
+}
+
+u32 colour_rgb(int colour)
+{
+    return colour == kBrake ? kBrakeRgb : colour == kCoast ? kCoastRgb : colour == kThrottle ? kThrottleRgb : kPlainRgb;
 }
 
 /* The strip is drawn in this view: a live race (not a replay, nor a demo:
@@ -331,9 +365,9 @@ int shown(RacePS2Base *race, CameraManager *cm)
 }
 
 /* The strip: the samples' left and right vertices in turn (a triangle
- * strip), in buffers of gfx_alloc_tail (read when the frame is drawn),
- * cut into strips of kStripVerts at most, each starting on the last pair of
- * the one before.  Its alpha rises over the first kFadeIn samples and falls
+ * strip), each pair in its sample's colour, in buffers of gfx_alloc_tail
+ * (read when the frame is drawn), cut into strips of kStripVerts at most,
+ * each starting on the last pair of the one before.  Its alpha rises over the first kFadeIn samples and falls
  * over the last kFadeOut.  Drawn under the view's matrix, as the cars:
  * depth tested but not written (the cars and the course behind keep their
  * depth), blended by its alpha into the colour alone (the frame's alpha,
@@ -352,7 +386,7 @@ void draw_strip()
         if (kSamples - 1 - i < kFadeOut)
             f = fminf(f, (f32)(kSamples - 1 - i) / (f32)kFadeOut);
         const u32 a = (u32)((f32)kAlpha * f + 0.5f);
-        const u32 c = kRed | kGreen << 8 | kBlue << 16 | a << 24;
+        const u32 c = colour_rgb(s.colour) | a << 24;
         xyz[2 * i] = {s.left[0], s.left[1], s.left[2]};
         xyz[2 * i + 1] = {s.right[0], s.right[1], s.right[2]};
         rgba[2 * i] = c;
@@ -511,11 +545,15 @@ void pc_racing_line_draw(RacePS2Base *race, CameraManager *cm)
         s.right[2] = s.centre[2] - sz;
     }
 
-    /* the target speeds: line 6's nodes, each sample's, the car's */
+    /* the target speeds: line 6's nodes, each sample's (and its colour at
+     * the car's speed now), the car's */
     const Line *line6 = cl->data->line[kLineRacing];
     const int hasTargets = target_speeds(car, cl, lap, &g_targets);
-    for (int i = 0; i < kSamples; i++)
-        g_samples[i].target = hasTargets ? target_at(g_targets, line6, g_samples[i].dist, lap) : 0.0f;
+    for (int i = 0; i < kSamples; i++) {
+        Sample &s = g_samples[i];
+        s.target = hasTargets ? target_at(g_targets, line6, s.dist, lap) : 0.0f;
+        s.colour = colour_at(car->st.speedX, s.target, car->params.maxSpeed);
+    }
     const f32 carTarget = hasTargets ? target_at(g_targets, line6, dist, lap) : 0.0f;
     if (logged && g_targetCar[cm->current] != car) {
         g_targetCar[cm->current] = car;
