@@ -24,6 +24,20 @@
  * its road height was found, the line's own height there, the two
  * vertices); once for a course, line 6's nodes ("racing line: node").
  *
+ * The target speed: for each node of line 6, the speed the computer driver
+ * would give the car of the view there, worked out from a copy of the car's
+ * computer driver (its parameters, line 6) and never written back: the
+ * corner speed of the segment the node starts (ai_corner_speed, T364: the
+ * radius, the bank, the surface, the node's speedAdj, the car's grip; the
+ * top speed on a straight), lowered so that the car can still brake to the
+ * next node's target with the braking ai_brake_factor (T366) counts on (the
+ * car's brakes or its front grip, the node's pitch and brakeAdj, the
+ * driver's brakeScale), carried backwards round the lap.  Each sample has
+ * its own (the same braking from its distance to the next node).  The log
+ * adds "racing line: target" lines (each node's corner and target speed,
+ * once for a course and car), the car's speed and its target to each frame
+ * line and its target to each sample line, all in km/h.
+ *
  * [Graphics] RacingLine=on (settings::racing_line, the F2 menu's
  * GAME > HUD > RACING LINE) draws the strip: semi-transparent, one colour, fading in over its first metres
  * and out over its last, depth tested against the course and the cars but
