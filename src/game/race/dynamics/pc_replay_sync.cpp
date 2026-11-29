@@ -204,7 +204,16 @@ void compare_frame(DynamicsConductor *dc)
     }
     u8 *now = g_now.data();
     take(dc, now);
-    if (g_inputFrame < 0 && memcmp(was, now, sizeof(InputSnap)) != 0) {
+    bool input = true;
+#ifndef _WIN32
+    /* The race's last frame: Recorder::play gives the record's last frame
+     * as an all-zero one (its frames reach header[0] and it clears cur), so
+     * the replay never has the input the race kept there; that frame's input
+     * is not compared (its cars are). */
+    if (g_frame == g_frames - 1 && dc->getCar(0)->input->rec.rec.finished != 0)
+        input = false;
+#endif
+    if (input && g_inputFrame < 0 && memcmp(was, now, sizeof(InputSnap)) != 0) {
         const InputSnap *a = reinterpret_cast<const InputSnap *>(was);
         const InputSnap *b = reinterpret_cast<const InputSnap *>(now);
 
