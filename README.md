@@ -438,6 +438,12 @@ When that folder is read-only (an AppImage, a system install) they go into
 `$XDG_DATA_HOME/gt3pc` (`~/.local/share/gt3pc`), and the game also looks for its installed
 game files there. `GT3PC_HOME=<folder>` puts them in that folder instead, writable or not.
 
+### Shortcut: make
+The [Makefile](Makefile) wraps these steps: `make play` builds what changed in the container
+and starts the game, `make install ISO=<image.iso> [TO=<folder>]` installs the game files,
+and `make` alone lists the targets. `GT3_DATA=<folder>/data_US` (on the command line or in the
+environment) gives the game its `--data`.
+
 ### Known limitations on Linux
 - Tested on X11 only; a native Wayland session, steering wheels and a second monitor have not been tested.
 - Intel GPUs: Ubuntu 24.04's 32-bit Mesa driver (25.2) runs the game at about half the frame rate
