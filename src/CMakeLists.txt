@@ -163,11 +163,12 @@ if(NOT MSVC)
         platform/os/ini_posix.cpp
         platform/os/eucjp.cpp
         # the log (and the standard error), the program's entry, the crash
-        # report, the heap's arena, the memory line, the clock
+        # report, the heap's arena and its memory probe, the memory line, the clock
         platform/posix/log_posix.cpp
         platform/posix/run_posix.cpp
         platform/posix/crash_posix.cpp
         platform/posix/heap_arena_posix.cpp
+        platform/posix/mem_probe_posix.cpp
         platform/posix/memstat_posix.cpp
         platform/posix/pc_time_posix.cpp
         platform/posix/sample_prof_posix.cpp
@@ -370,6 +371,7 @@ add_library(gt3_platform STATIC
     platform/memcard.cpp
     platform/save_folders.cpp
     platform/heap_arena.cpp
+    platform/mem_probe.cpp
     platform/memstat.cpp
     platform/gpu.cpp
     platform/frame_monitor.cpp
