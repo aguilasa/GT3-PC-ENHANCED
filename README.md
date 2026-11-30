@@ -339,6 +339,7 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 - HUD Settings:
   - HUD layout settings
   - HUD element color customizer
+  - Racing line (Linux only): the computer drivers' line on the road ahead, coloured by brake / coast / throttle
 - Extra features and modifiers
   - Course Scaler: Distort tracks by scaling their x, y, or z axes
   - Prize Car Randomizer: Awarded prize cars are fully random, not seeded.
