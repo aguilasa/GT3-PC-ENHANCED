@@ -356,6 +356,7 @@ msgid "%s   COCKPIT%s"
 msgstr "%s   COCKPIT%s"
 
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
+#: src/platform/sdl/window_sdl.cpp
 msgid "OFF"
 msgstr "DÉSACTIVÉ"
 
@@ -364,6 +365,7 @@ msgid "ON (NOT FOUND)"
 msgstr "ACTIVÉ (INTROUVABLE)"
 
 #: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
+#: src/platform/sdl/window_sdl.cpp
 msgid "ON"
 msgstr "ACTIVÉ"
 
@@ -4286,6 +4288,10 @@ msgid "Screenshot"
 msgstr "Capture d'écran"
 
 #: src/platform/input_map.cpp
+msgid "Racing line on / off"
+msgstr ""
+
+#: src/platform/input_map.cpp
 msgid "Button %d"
 msgstr "Bouton %d"
 
@@ -5628,6 +5634,16 @@ msgid ""
 msgstr ""
 "LE LOGO GT DANS LE COIN INFÉRIEUR DROIT\n"
 "DES REPLAYS ET DES DÉMOS."
+
+#: src/platform/settings_menu.cpp src/platform/sdl/window_sdl.cpp
+msgid "RACING LINE"
+msgstr ""
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE RACING LINE ON THE ROAD AHEAD OF THE CAR\n"
+"IN A LIVE RACE."
+msgstr ""
 
 #: src/platform/settings_menu.cpp
 msgid "COLORS"

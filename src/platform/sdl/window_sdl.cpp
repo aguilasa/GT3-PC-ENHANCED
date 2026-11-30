@@ -25,17 +25,20 @@
 #include "platform/input_map.h"
 #include "platform/log.h"
 #include "platform/os/win_compat.h"
+#include "platform/osd.h"
 #include "platform/png_image.h"
 #include "platform/screenshot.h"
 #include "platform/settings_menu.h"
 #include "platform/song_osd.h"
 #include "platform/system_menu.h"
 #include "platform/texture_menu.h"
+#include "platform/ui_text.h"
 
 #include <SDL3/SDL.h>
 
 #include <atomic>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <type_traits>
 #include <utility>
@@ -434,6 +437,18 @@ void apply_mode_now(settings::DisplayMode m, bool remember)
 
 /* ---- the hotkeys (window.cpp's) -------------------------------------- */
 
+/* The racing line on / off (settings::racing_line, the F2 menu's GAME > HUD
+ * > RACING LINE), said over the picture for 2 s in the F2 menu's own words
+ * (F12's message, platform/osd.h). */
+void racing_line_key()
+{
+    const bool on = !settings::racing_line();
+    settings::set_racing_line(on);
+    char text[96];
+    snprintf(text, sizeof(text), "%s: %s", tr("RACING LINE"), on ? tr("ON") : tr("OFF"));
+    osd::show(text);
+}
+
 void run_hotkey(int h, bool repeat)
 {
     switch (h) {
@@ -455,6 +470,10 @@ void run_hotkey(int h, bool repeat)
     case input_map::kHotScreenshot:
         if (!repeat)
             screenshot::request();
+        break;
+    case input_map::kHotRacingLine:
+        if (!repeat)
+            racing_line_key();
         break;
     case input_map::kHotSettingsMenu:
         if (!repeat) {
@@ -557,7 +576,8 @@ void key_down_event(int vk, int side, bool repeat, SDL_Keymod mod)
                                  input_map::kHotDebugCamera, input_map::kHotFlickerCapture,
                                  input_map::kHotTrace, input_map::kHotFrameCapture,
                                  input_map::kHotTextureMenu, input_map::kHotTextureRefresh,
-                                 input_map::kHotTextureToggle, input_map::kHotScreenshot};
+                                 input_map::kHotTextureToggle, input_map::kHotScreenshot,
+                                 input_map::kHotRacingLine};
     for (int h : kFirst)
         if (hot(h)) {
             run_hotkey(h, repeat);

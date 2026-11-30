@@ -97,6 +97,8 @@
  *                           window's centre to fit it (game/app/pc_aspect.h)
  *   ReplayLogo=on | off     off: no GT logo over the bottom right corner of
  *                           the replays (and the attract mode's demos)
+ *   RacingLine=off | on     on: the racing line's strip on the road ahead of
+ *                           the car in a live race (Linux only)
  *   SmokeOpacity=normal | reduced | half   the tyre smoke and dust drawn at
  *                           100, 75 or 50 % of their opacity (T173
  *                           RaceSmoke::color)
@@ -630,6 +632,13 @@ void set_hud_color(int i, uint32_t rgb);
  * A replay takes a change at once. */
 bool replay_logo();
 void set_replay_logo(bool on);
+#ifndef _WIN32
+/* [Graphics] RacingLine=off | on (Linux only): the racing line's strip on
+ * the road ahead of the car in a live race (game/app/pc_racing_line.h), off
+ * by default.  Any thread; a race takes a change at its next frame. */
+bool racing_line();
+void set_racing_line(bool on);
+#endif
 /* [Graphics] SmokeOpacity: the tyre smoke and dust (T173 RaceSmoke) at their
  * own opacity (normal, the original), 75 % of it (reduced) or 50 % (half).
  * Any thread; a race takes a change at once. */
@@ -944,6 +953,12 @@ bool debug_file_log();
 bool debug_sync_log();
 /* [Debug] ReplaySync: a replay checked against its race, frame by frame. */
 bool debug_replay_sync();
+#ifndef _WIN32
+/* [Debug] RacingLineLog=off | on (Linux only): on, the racing line's strip
+ * ahead of the car of the view written into the log ("racing line: ...",
+ * game/app/pc_racing_line.h).  Read at start. */
+bool debug_racing_line_log();
+#endif
 /* [Debug] CameraYLook: the debug camera moves forward and back along its
  * look, pitch included (else in the heading's horizontal plane). */
 bool debug_camera_y_look();

@@ -339,6 +339,7 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 - HUD Settings:
   - HUD layout settings
   - HUD element color customizer
+  - Racing line (Linux only): the computer drivers' line on the road ahead, coloured by brake / coast / throttle
 - Extra features and modifiers
   - Course Scaler: Distort tracks by scaling their x, y, or z axes
   - Prize Car Randomizer: Awarded prize cars are fully random, not seeded.
@@ -443,6 +444,13 @@ The [Makefile](Makefile) wraps these steps: `make play` builds what changed in t
 and starts the game, `make install ISO=<image.iso> [TO=<folder>]` installs the game files,
 and `make` alone lists the targets. `GT3_DATA=<folder>/data_US` (on the command line or in the
 environment) gives the game its `--data`.
+
+### Linux-only: racing line
+The racing line draws the line the computer drivers follow on the road ahead of your car,
+red where you should brake, yellow where you should coast and green where you can stay on the throttle.
+Turn it on in the F2 menu (GAME > HUD > RACING LINE, saved as `[Graphics] RacingLine=on`)
+or with the T key during a race (`[Hotkeys] RacingLine` in `gt3pc.ini`).
+It is not part of the Windows build.
 
 ### Known limitations on Linux
 - Tested on X11 only; a native Wayland session, steering wheels and a second monitor have not been tested.
