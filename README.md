@@ -444,6 +444,13 @@ and starts the game, `make install ISO=<image.iso> [TO=<folder>]` installs the g
 and `make` alone lists the targets. `GT3_DATA=<folder>/data_US` (on the command line or in the
 environment) gives the game its `--data`.
 
+### Linux-only: racing line
+The racing line draws the line the computer drivers follow on the road ahead of your car,
+red where you should brake, yellow where you should coast and green where you can stay on the throttle.
+Turn it on in the F2 menu (GAME > HUD > RACING LINE, saved as `[Graphics] RacingLine=on`)
+or with the T key during a race (`[Hotkeys] RacingLine` in `gt3pc.ini`).
+It is not part of the Windows build.
+
 ### Known limitations on Linux
 - Tested on X11 only; a native Wayland session, steering wheels and a second monitor have not been tested.
 - Intel GPUs: Ubuntu 24.04's 32-bit Mesa driver (25.2) runs the game at about half the frame rate
