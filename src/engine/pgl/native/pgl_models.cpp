@@ -36,6 +36,7 @@
 #include "engine/pgl/native/pgl_win32.h"
 
 #include "platform/log.h"
+#include "platform/mem_probe.h"
 
 namespace pglr {
 
@@ -171,6 +172,32 @@ uint64_t table_hash(const void *model)
 {
     const gt3vif::VifModelHeader *hdr = static_cast<const gt3vif::VifModelHeader *>(model);
     return hash_words(model, sizeof(*hdr) + (size_t)hdr->nParts * sizeof(gt3vif::VifPartRecord), 0x51ED270B27u);
+}
+
+/* PC: the model's header and part table there to be read, and with `data'
+ * each part's VIF packet (platform/mem_probe.h).  A draw executes a frame
+ * after the game recorded it; a model the game overwrote meanwhile (a menu's
+ * car under the course loaded over it) has a table of garbage, its packets
+ * at addresses that may not be mapped.  The PS2's DMA read such a model as
+ * wrong geometry for a frame; here it is not drawn (logged once). */
+bool model_readable(const void *model, bool data)
+{
+    const gt3vif::VifModelHeader *hdr = static_cast<const gt3vif::VifModelHeader *>(model);
+    bool ok = mem_readable(hdr, sizeof(*hdr)) &&
+              mem_readable(hdr, sizeof(*hdr) + (size_t)hdr->nParts * sizeof(gt3vif::VifPartRecord));
+    if (ok && data) {
+        const gt3vif::VifPartRecord *parts = reinterpret_cast<const gt3vif::VifPartRecord *>(hdr + 1);
+        for (uint32_t i = 0; ok && i < hdr->nParts; i++)
+            ok = parts[i].data == 0 ||
+                 mem_readable(reinterpret_cast<const void *>((uintptr_t)parts[i].data), (size_t)parts[i].qwc * 16);
+    }
+    if (!ok) {
+        char key[48];
+        snprintf(key, sizeof(key), "pgl-model-unreadable-%p", model);
+        log_once(key, "pgl: model %p: its %s not there to be read (overwritten after it was drawn?): not drawn",
+                 model, data ? "part table or packets are" : "part table is");
+    }
+    return ok;
 }
 
 /* The parts' data (the VIF packets). */
@@ -544,7 +571,8 @@ bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buff
         /* positions sent in front of the part: decode it for this draw */
         const gt3vif::VifPartRecord *parts = reinterpret_cast<const gt3vif::VifPartRecord *>(hdr + 1);
         const gt3vif::VifPartRecord &pr = parts[part.part];
-        if (pr.data == 0)
+        if (pr.data == 0 || !model_readable(part.model, false) ||
+            !mem_readable(reinterpret_cast<const void *>((uintptr_t)pr.data), (size_t)pr.qwc * 16))
             return false;
         ProfScope prof(PROF_MESH_DECODE);   /* (the verbose monitor's profile) */
         gt3vif::DecodeOptions opt;
@@ -581,11 +609,15 @@ bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buff
         g_lastEntry = e;
     }
     if (e->checkedFrame != g_frame) {
+        if (!model_readable(part.model, false))
+            return false;                   /* PC: (not marked checked: looked at again at its next use) */
         const uint64_t th = table_hash(part.model);
         bool stale = !e->ok || e->written || th != e->tableHash;
         uint64_t dh = 0;
         bool hashed = false;
         if (!stale && (e->changing || (g_frame + e->verifySlot) % kVerifyFrames == 0)) {
+            if (!model_readable(part.model, true))
+                return false;               /* PC: (not marked checked: looked at again at its next use) */
             dh = data_hash(part.model);
             hashed = true;
             if (dh != e->dataHash) {
@@ -604,6 +636,8 @@ bool model_mesh(const PglrModelPart &part, const gt3vif::Mesh **mesh, ID3D11Buff
             stale = false;                  /* PC: decoded ahead (pgl_prewarm.cpp) */
         else if (stale && fresh && pre::on())
             pre::late(pre::MODEL);
+        if (stale && !model_readable(part.model, true))
+            return false;                   /* PC: (the mesh kept: decoded at a use that finds it readable) */
         if (stale) {
             ProfScope prof(PROF_MESH_DECODE);
             gt3vif::DecodeOptions opt;
