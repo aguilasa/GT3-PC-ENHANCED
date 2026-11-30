@@ -34,6 +34,9 @@
 #include "game/app/pc_clutch.h"                 /* PC (2026-11-09): the clutch mode's frames */
 #include "game/app/pc_ffb.h"                    /* PC (2026-11-20): the force feedback option's notice */
 #include "platform/input_map.h"                 /* PC (2026-11-20): the wheels' steering filter and curve */
+#ifndef _WIN32
+#include "game/app/pc_autopilot.h"              /* PC (Linux only): the autopilot's request into the frame */
+#endif
 
 /* The configured functions 1..8 and their button bits (T413's .data
  * 0x002DFB18, writable in retail: .data, not .rodata). */
@@ -150,6 +153,11 @@ void RaceInput::read(CarInput *in)
          * player, recorded with the frame (game/app/pc_clutch.h) */
         pc_clutch_live_input(port, in, in->device == STEER_WHEEL || in->device == STEER_WHEEL_DFP ||
                                            in->device == STEER_WHEEL_DIRECT);     /* (PC 2026-11-20) */
+#ifndef _WIN32
+        /* PC (Linux only): player 1's autopilot request, recorded with the
+         * frame (game/app/pc_autopilot.h) */
+        pc_autopilot_input(this, in);
+#endif
         rec.rec.record(in);
     }
 }

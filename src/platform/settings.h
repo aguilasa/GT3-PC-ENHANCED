@@ -958,6 +958,12 @@ bool debug_replay_sync();
  * ahead of the car of the view written into the log ("racing line: ...",
  * game/app/pc_racing_line.h).  Read at start. */
 bool debug_racing_line_log();
+/* [Debug] AutopilotToggle=<s>,<s>,... (Linux only; a test switch): the
+ * seconds of each race (from its first frame, the countdown included; 60
+ * frames a second) at which the autopilot's request turns over, off at the
+ * start ("0": on from the first frame); empty, none (game/app/
+ * pc_autopilot.h).  The raw text; read at start. */
+const char *debug_autopilot_toggle();
 #endif
 /* [Debug] CameraYLook: the debug camera moves forward and back along its
  * look, pitch included (else in the heading's horizontal plane). */

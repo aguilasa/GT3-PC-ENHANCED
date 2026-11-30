@@ -52,6 +52,14 @@ public:
 };
 EGCS_SIZE(CarInput, 0x10);
 
+#ifndef _WIN32
+/* PC (Linux only): CarInput.flags bit 5, free in the game - the player wants
+ * the autopilot (game/app/pc_autopilot.h).  Set on player 1's live frame,
+ * recorded with it (the whole flags byte is), so a replay takes and gives
+ * back the car at the same frames. */
+#define CAR_INPUT_AUTOPILOT 0x20
+#endif
+
 /* DynamicsConductor::virtual_20 (T317) passes its argument in $a0 (kept in
  * $s5 for it and WearCurve::setup); it is not read. */
 void input_tuning_init(int unused);                             /* 0x001E3EA0 */

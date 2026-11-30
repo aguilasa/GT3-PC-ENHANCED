@@ -144,6 +144,7 @@ bool g_debugSyncLog;
 bool g_debugReplaySync;
 #ifndef _WIN32
 bool g_debugRacingLineLog;                      /* [Debug] RacingLineLog */
+char g_debugAutopilotToggle[256];               /* [Debug] AutopilotToggle */
 #endif
 std::atomic<bool> g_debugCameraYLook{false};
 std::atomic<bool> g_debugCameraGround{false};
@@ -693,6 +694,11 @@ void load()
         g_debugRacingLineLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         if (g_debugRacingLineLog)
             pclog::write("settings: the racing line's strip logged (racing line: ...)");
+        GetPrivateProfileStringA("Debug", "AutopilotToggle", "", g_debugAutopilotToggle,
+                                 sizeof(g_debugAutopilotToggle), ini_path().c_str());
+        if (g_debugAutopilotToggle[0] != '\0')
+            pclog::write("settings: the autopilot's request turned over at %s s of each race (AutopilotToggle)",
+                         g_debugAutopilotToggle);
 #endif
         GetPrivateProfileStringA("Debug", "CameraYLook", "off", con, sizeof(con), ini_path().c_str());
         g_debugCameraYLook = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
@@ -1521,6 +1527,11 @@ bool debug_replay_sync()
 bool debug_racing_line_log()
 {
     return g_debugRacingLineLog;
+}
+
+const char *debug_autopilot_toggle()
+{
+    return g_debugAutopilotToggle;
 }
 #endif
 
