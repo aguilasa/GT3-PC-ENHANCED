@@ -8,10 +8,18 @@
 #include "game/race/core/T153_race_course.h"          /* (seen: UnitArena<64>) */
 #include "game/race/dynamics/dynamics_conductor_internal.h"
 #include "game/race/dynamics/T305_dynamics_conductor.h"
+#ifndef _WIN32
+#include "game/app/pc_autopilot.h"                     /* pc_autopilot_used */
+#include "game/data/T484_race_database.h"              /* RaceDataBase (getGoldTime ...) */
+#include "game/data/T489_car_database.h"               /* db_race_name */
+#include "platform/log.h"
+
+static void pc_license_log(RaceOrganization *o, DynCarState *st, int rank, int time, const char *fault);
+#endif
 // DATA_START 0x0033CC98
 
 // FUNC 0x001EF520 DynamicsConductor::licenseFailed
-/* reason (3: course out, 4: collision) is not read. */
+/* reason (3: course out, 4: collision) is not read (PC: the log's). */
 void DynamicsConductor::licenseFailed(RaceCarState *car, int reason)
 {
     RaceOrganization *o = org;
@@ -28,6 +36,9 @@ void DynamicsConductor::licenseFailed(RaceCarState *car, int reason)
     if (mode == 0) {
         o->result.rank = -1;
         o->result.time = RACE_TIME_INVALID;
+#ifndef _WIN32
+        pc_license_log(o, st, -1, -1, reason == 3 ? "course-out" : reason == 4 ? "collision" : "other");
+#endif
     }
 }
 
@@ -88,6 +99,9 @@ void DynamicsConductor::licenseFinished(RaceCarState *car, u32 time)
                 o->result.rank = rank;
                 o->result.time = time;
                 checkLapRecord(st->carIndex, time);
+#ifndef _WIN32
+                pc_license_log(o, st, rank, (int)time, found ? "none" : "slow");
+#endif
             }
         }
     }
@@ -140,6 +154,31 @@ int DynamicsConductor::pcFaultsBeforeControl(RaceCarState *car)
         return 0;
     if (st->ctrlMode == CTRL_DRIVER && o->startFlag == 0 && o->countDown == 0)
         return 0;
+#ifndef _WIN32
+    /* The autopilot drives the player's car (CTRL_COMPUTER, the car still
+     * DRIVER_PAD): its course outs and collisions are the player's. */
+    if (st->ctrlMode == CTRL_COMPUTER && st->finished == 0 && pc_autopilot_used(st->carIndex) &&
+        o->startFlag == 0 && o->countDown == 0)
+        return 0;
+#endif
     DynCar_clearFaults(car);
     return 1;
 }
+
+#ifndef _WIN32
+/* A live test's end in the log, for measuring the tests (the autopilot's
+ * among them): "PC: autopilot: license <race> rank <n> time <ms> fault
+ * <none|slow|course-out|collision> driver <d> autopilot <0|1> gold <ms>
+ * silver <ms> bronze <ms>"; rank 2..4 gold..bronze, 0 slower than bronze,
+ * -1 a fault (time -1). */
+static void pc_license_log(RaceOrganization *o, DynCarState *st, int rank, int time, const char *fault)
+{
+    RaceDataBase *db = o->raceDB;
+
+    pclog::write("PC: autopilot: license %s rank %d time %d fault %s driver %d autopilot %d gold %d silver %d "
+                 "bronze %d",
+                 db_race_name((s64)o->raceCode), rank, time, fault, (int)st->driver,
+                 pc_autopilot_used(st->carIndex) ? 1 : 0, db->getGoldTime(), db->getSilverTime(),
+                 db->getBronzeTime());
+}
+#endif /* !_WIN32 */
