@@ -31,7 +31,9 @@
  * applied again: they multiply.
  *
  * [Debug] AutopilotToggle=<s>,<s>,... (platform/settings.h) turns the
- * request over at those seconds of each race, for tests without the key.
+ * request over at those seconds of each race, for tests without the key
+ * (while it has a schedule it sets the request each frame: the hotkey's and
+ * the F2 menu's changes last until the next frame only).
  *
  * The log: "PC: autopilot: on" / "off" (car, frame since the car's start,
  * seconds) as the live race takes and gives back a car, "request waits

@@ -401,6 +401,11 @@ const HotkeyInfo kHotkeys[kHotkeyCount] = {
     {"Screenshot", N_("Screenshot"), {VK_F1}, {}},                      /* PC (2026-11-15): screenshot.h */
 #ifndef _WIN32
     {"RacingLine", N_("Racing line on / off"), {'T'}, {}},             /* PC (2026-11-28): settings.h racing_line */
+    /* PC (2026-12-01): platform/autopilot.h.  Its name is the launcher's
+     * label alone and there is no launcher off Windows: not marked for
+     * translation (the catalogues, built into the Windows executable too,
+     * keep no text of it) */
+    {"Autopilot", "Autopilot on / off (in a race)", {'P'}, {}},
 #endif
 };
 KeyCombo g_hotkeys[kHotkeyCount];

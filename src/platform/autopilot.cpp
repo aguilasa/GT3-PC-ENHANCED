@@ -2,6 +2,7 @@
 #include "platform/autopilot.h"
 #include "platform/log.h"
 #include "platform/overlay.h"
+#include "platform/ui_text.h"
 
 #include <algorithm>
 #include <atomic>
@@ -68,7 +69,7 @@ void present(ID3D11RenderTargetView *bb)
         return;
     int bw, bh;
     overlay::size(&bw, &bh);
-    const char *label = "AUTOPILOT";
+    const char *label = tr("AUTOPILOT");             /* the F2 menu's GAME > AUTOPILOT */
     const int s = std::max(1, bh / 540);
     const float pad = 6.0f * s;
     const float w = overlay::text_width(label, s) + 2.0f * pad + 2.0f * s;

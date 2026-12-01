@@ -95,6 +95,9 @@
 #include "game/app/pc_menu_wheels.h"            /* PC (2026-11-12): the menu wheels */
 #include "game/app/pc_menu_tires.h"             /* PC (2026-11-13): the menu tyres */
 #include "game/app/pc_clutch.h"                 /* PC (2026-11-23): pc_hshifter_alert_arm */
+#ifndef _WIN32
+#include "platform/autopilot.h"                 /* PC (Linux only): the autopilot's hotkey and F2 item in a race */
+#endif
 
 /* ======================================================================== */
 /* RaceEntryPS2                                                             */
@@ -182,6 +185,9 @@ RacePS2Base::RacePS2Base()
     bgm = &bgmPS2;
     race_menu_heap_push();
     pc_debugcam_race(1);                    /* PC: the debug camera's hotkey from now (game/app/pc_debugcam.h) */
+#ifndef _WIN32
+    autopilot::race(true);                  /* PC (Linux only): the autopilot's hotkey from now (platform/autopilot.h) */
+#endif
 }
 
 // FUNC 0x0017D2B8 RacePS2Base::~RacePS2Base
@@ -195,6 +201,9 @@ RacePS2Base::RacePS2Base()
 RacePS2Base::~RacePS2Base()
 {
     pc_debugcam_race(0);                    /* PC: the debug camera off with the race */
+#ifndef _WIN32
+    autopilot::race(false);                 /* PC (Linux only): its hotkey idle until the next race */
+#endif
     race_menu_heap_pop();
     free(weatherDrops);
     free(weather);
