@@ -2043,7 +2043,12 @@ void build(int bw, int bh)
         }
     }
     y += (float)(helpRows + 1) * lineH;
-    overlay::text(x0, y, s, hint0, kHint);
+#ifndef _WIN32
+    /* PC (2026-12-01): AUTOPILOT is not saved in gt3pc.ini (its help says
+     * so): no footer claiming it is */
+    if (kItems[g_sel].get != autopilot_get)
+#endif
+        overlay::text(x0, y, s, hint0, kHint);
     y += 2.0f * lineH;
     overlay::text(x0, y, s, hint1, kHint);
     y += lineH;
