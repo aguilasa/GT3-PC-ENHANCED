@@ -5,6 +5,9 @@
 #include "game/car/physics/T302_car_state.h"            /* RaceCarState, DynCarState, car_is_held */
 #include "game/car/physics/T341_gear_mode.h"            /* car_mode_computer, car_mode_driver */
 #include "game/car/physics/T342_car_input.h"            /* CarInput, CAR_INPUT_AUTOPILOT */
+#include "game/race/core/T121_race_entry.h"             /* RaceEntryCar (state) */
+#include "game/race/core/T125_race_organization.h"      /* RaceOrganization::getRace */
+#include "game/race/core/T129_race_base.h"              /* RaceBase (camera, replayMode), CameraManager */
 #include "game/race/core/T413_race_input.h"             /* RaceInput (replayMode, port) */
 #include "game/race/dynamics/T305_dynamics_conductor.h" /* DynamicsConductor::getCountDown */
 #include "game/race/race_cars.h"                        /* PC_RACE_CARS_MAX */
@@ -85,6 +88,24 @@ void log_ctrl(RaceCarState *car, ApCar *a)
         pclog::write("%s: control: car %d frame %d mode %d", prefix(car), (int)car->st.carIndex, a->frame, mode);
 }
 
+/* The badge (platform/autopilot.h): whether the autopilot drives the car of
+ * the race's current view (its latch; the replayed one in a replay), none
+ * in an attract demo. */
+void publish_view(RaceCarState *car)
+{
+    RaceBase *race = car->org != NULL ? car->org->getRace() : NULL;
+    bool driven = false;
+
+    if (race != NULL && race->replayMode != RACE_DEMO) {
+        CameraManager *cm = &race->camera;
+        const int views = (int)(sizeof(cm->views) / sizeof(cm->views[0]));
+        RaceEntryCar *entry = cm->current >= 0 && cm->current < views ? cm->views[cm->current].targetInfo.car[0] : NULL;
+        const int i = entry != NULL && entry->state != NULL ? (int)entry->state->st.carIndex : -1;
+        driven = i >= 0 && i < PC_RACE_CARS_MAX && g_cars[i].latch;
+    }
+    autopilot::view(driven);
+}
+
 }  // namespace
 
 void pc_autopilot_input(RaceInput *ri, CarInput *in)
@@ -144,6 +165,7 @@ void pc_autopilot_update(RaceCarState *car, const CarInput *in)
     }
     log_ctrl(car, a);
     a->frame++;
+    publish_view(car);
 }
 
 void pc_autopilot_reset(RaceCarState *car)

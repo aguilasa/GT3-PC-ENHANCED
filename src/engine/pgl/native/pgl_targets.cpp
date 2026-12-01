@@ -52,6 +52,9 @@
 #include "platform/settings.h"
 #include "platform/settings_menu.h"
 #include "platform/system_menu.h"
+#ifndef _WIN32
+#include "platform/autopilot.h"                 /* the autopilot's badge (Linux only) */
+#endif
 
 namespace pglr {
 
@@ -1749,6 +1752,9 @@ static void present_now(bool fresh = true)
                         drawn ? t->base : ~0u);
     }
     challenge_osd::present(bb);                 /* PC (2026-11-14): the challenge modes' panel, under the menus */
+#ifndef _WIN32
+    autopilot::present(bb);                     /* the autopilot's badge, under the menus (Linux only) */
+#endif
     settings_menu::present(bb);                 /* F2: the settings menu (its own state) */
     system_menu::present(bb);                   /* Esc: Back, Restart, Exit (its own state) */
     frame_monitor::present(bb);                 /* F3: the frame times (its own state) */
