@@ -10,8 +10,12 @@
 #include "game/race/core/T125_race_organization.h"      /* RaceOrganization (raceCode, getTargetTime) */
 #include "game/race/core/T153_race_course.h"            /* RaceCourse::getContact, RunwayContact */
 #include "game/race/core/T413_race_input.h"             /* RaceInput (replayMode) */
+#include "game/race/ai/T368_enemy_lines.h"              /* CourseLines, Line, LineNode */
+#include "game/race/ai/T369_line_select.h"              /* lines_select */
+#include "game/race/ai/T371_line_segment.h"             /* line_point_at */
 #include "game/race/dynamics/T305_dynamics_conductor.h" /* DynamicsConductor (getRules, isDirtCourse) */
 #include "game/race/dynamics/T326_race_rule_options.h"  /* RaceRuleOptions (licenseType, laps) */
+#include "game/race/dynamics/dynamics_conductor_internal.h" /* car_stopped_in_box */
 #include "game/race/race_cars.h"                        /* PC_RACE_CARS_MAX */
 #include "platform/log.h"
 
@@ -47,6 +51,26 @@ constexpr int   kWheelsOut = 2;
 /* the body's side beyond the wheels (m): probed for the road's edge (a wall) */
 constexpr float kBodyMargin = 0.6f;
 
+/* The stop in the box: the racing line, the scan's step along it and across
+ * it (m), how far across it is probed (m each side), and the distance to
+ * the stop point (m) within which the guard leaves the brake to the stop. */
+constexpr int   kRacingLine = 6;
+constexpr float kBoxStep = 0.25f;
+constexpr float kBoxAcrossStep = 0.1f;
+constexpr float kBoxAcross = 15.0f;
+constexpr float kBoxNear = 30.0f;
+/* the car's centre kept this far (m) inside the box's ends along the line
+ * (half a long car, plus the wheels' contact) */
+constexpr float kBoxInside = 3.0f;
+/* the approach to the box: the braking it plans with toward the box's
+ * middle (m/s^2; the cars of B-1 and B-2 brake at about 14), the slowest
+ * speed short of the box (m/s: 10 km/h, the Pod race's) */
+constexpr float kStopDecel = 10.0f;
+constexpr float kStopCrawl = 2.777778f;
+/* car_stopped_in_box's attr2 bit and speed (1 km/h, m/s) */
+constexpr int   kBoxAttr2 = 4;
+constexpr float kKmh1 = 0.2777778f;
+
 /* per car, cleared by pc_autopilot_license_reset */
 struct LicCar {
     PcLicenseContext ctx;
@@ -59,6 +83,11 @@ struct LicCar {
     int   acted;                                /* the frames the guard acted on */
     float minSpeed;                             /* the lowest speed while acting, m/s */
     bool  logged;                               /* the guard's line written for this run */
+    bool  boxKnown;                             /* a stop test's box found (the stop point below) */
+    float stopX, stopY;                         /* the braking point: slack beyond the middle on the racing line */
+    float stopAt;                               /* the middle's course distance */
+    float stopSlack;                            /* m short of it the car may stop (still on the box) */
+    bool  stopLogged;                           /* the "stopped at" line written */
 };
 LicCar g_cars[PC_RACE_CARS_MAX];
 
@@ -195,6 +224,140 @@ float wrap_pi(float a)
     return a;
 }
 
+/* The road's attr2 under (x, y) (world axes, z up) at height z; -1 off the
+ * road.  *sector is the hint, updated (-1: every sector of the cell). */
+int attr2_at(RaceCourse *course, int *sector, float x, float y, float z)
+{
+    RunwayContact c;
+
+    c.x = x;
+    c.y = z;
+    c.z = -y;
+    c.sector = *sector;
+    course->getContact(&c);
+    if (c.offRoad != 0 && *sector >= 0) {
+        c.x = x;
+        c.y = z;
+        c.z = -y;
+        c.sector = -1;
+        course->getContact(&c);
+    }
+    if (c.offRoad != 0)
+        return -1;
+    *sector = c.sector;
+    return c.attr2;
+}
+
+/* A stop test's box: the first run of the racing line's points (every
+ * kBoxStep m over the lap) on the box's triangles; its middle is the stop
+ * point. */
+void scan_box(RaceCarState *car, LicCar *l)
+{
+    DynamicsConductor *dc = car->dc;
+    CourseLines *cl = dc->GetEnemyLineProcessorOld();
+    RaceCourse *course = car->course;
+
+    if (course == NULL || cl->data == NULL || lines_select(cl, kRacingLine) != kRacingLine) {
+        pclog::write("%s: stop box: no racing line (car %d)", prefix(car), (int)car->st.carIndex);
+        return;
+    }
+    const float lap = course->getLapLength();
+    int sector = -1;
+    int hint = 0;
+    float from = -1.0f, to = -1.0f;
+    for (float d = 0.0f; d < lap; d += kBoxStep) {
+        float x, y, h;
+        const int node = line_point_at(cl, kRacingLine, hint, d, &x, &y, &h);
+
+        if (node < 0)
+            continue;
+        hint = node;
+        const int a = attr2_at(course, &sector, x, y, h);
+        if (a >= 0 && (a & kBoxAttr2) != 0) {
+            if (from < 0.0f)
+                from = d;
+            to = d;
+        } else if (from >= 0.0f) {
+            break;                                  /* the run's end */
+        }
+    }
+    if (from < 0.0f) {
+        pclog::write("%s: stop box: none on the racing line (car %d, lap %.1f m)", prefix(car),
+                     (int)car->st.carIndex, (double)lap);
+        return;
+    }
+    const float mid = (from + to) * 0.5f;
+    l->stopSlack = (to - from) * 0.5f - kBoxInside;
+    if (l->stopSlack < 0.0f)
+        l->stopSlack = 0.0f;
+    float x, y, h, x1, y1, h1;
+    const int node = line_point_at(cl, kRacingLine, hint, mid, &x, &y, &h);
+    line_point_at(cl, kRacingLine, node < 0 ? 0 : node, mid + 1.0f, &x1, &y1, &h1);
+    RunwayPos q;
+    q.x = x;                                        /* the runway's axes: (x, height, -y) */
+    q.y = h;
+    q.z = -y;
+    q.sector = sector;
+    {
+        float hx;                                   /* the braking point: the box's far part */
+
+        line_point_at(cl, kRacingLine, node < 0 ? 0 : node, mid + l->stopSlack, &l->stopX, &l->stopY, &hx);
+    }
+    l->stopAt = course->getLapDistance(&q);
+    l->boxKnown = true;
+
+    /* the box across the line at the stop point (left: +) */
+    float ax = -(y1 - y), ay = x1 - x;
+    const float al = sqrtf(ax * ax + ay * ay);
+    float left = 0.0f, right = 0.0f;
+    if (al > 1e-3f) {
+        ax /= al;
+        ay /= al;
+        for (int side = -1; side <= 1; side += 2) {
+            int sec = sector;
+            float edge = 0.0f;
+
+            for (float o = kBoxAcrossStep; o <= kBoxAcross; o += kBoxAcrossStep) {
+                const int a = attr2_at(course, &sec, x + side * o * ax, y + side * o * ay, h);
+
+                if (a < 0 || (a & kBoxAttr2) == 0)
+                    break;
+                edge = o;
+            }
+            if (side < 0)
+                right = edge;
+            else
+                left = edge;
+        }
+    }
+    pclog::write("%s: stop box at %.2f m (car %d: racing line %.2f .. %.2f m, %.2f m long, line distance %.2f; "
+                 "across %.1f m right .. %.1f m left of the line; braking point %.2f %.2f; stop from %.2f m short)",
+                 prefix(car), (double)l->stopAt, (int)car->st.carIndex, (double)from, (double)to,
+                 (double)(to - from), (double)mid, (double)right, (double)left, (double)l->stopX, (double)l->stopY,
+                 (double)l->stopSlack);
+}
+
+/* The frame a stop test ends: where the car stands, against the box. */
+void log_stopped(RaceCarState *car, LicCar *l)
+{
+    DynCarState *st = &car->st;
+    int wheels = 0;
+    float kmh = 0.0f;
+
+    if (l->stopLogged || !l->boxKnown)
+        return;
+    l->stopLogged = true;
+    for (int i = 0; i < 4; i++)
+        if (car->contact[i].attr2 & kBoxAttr2)
+            wheels++;
+    const int in = car_stopped_in_box(car, &kmh);
+    const float v = sqrtf(st->vel[0] * st->vel[0] + st->vel[1] * st->vel[1] + st->vel[2] * st->vel[2]);
+    pclog::write("%s: stopped at %.2f m (car %d: box at %.2f m, %+.2f m; wheels on the box %d; %.2f km/h; "
+                 "car_stopped_in_box %d; clock %u)",
+                 prefix(car), (double)st->lapDistance, (int)st->carIndex, (double)l->stopAt,
+                 (double)(st->lapDistance - l->stopAt), wheels, (double)(v / kKmh1), in, (unsigned)car->dc->clock);
+}
+
 }  // namespace
 
 const PcLicenseContext *pc_autopilot_license(int carIndex)
@@ -219,6 +382,8 @@ void pc_autopilot_license_take(RaceCarState *car)
                      "laps %d, lap %.1f m)",
                      prefix(car), c->race, c->type, c->gold, c->dirt ? 1 : 0, c->pylons, c->kind, c->index, c->silver,
                      c->bronze, c->laps, (double)c->length);
+        if (c->type == 1)
+            scan_box(car, l);
     }
     l->driving = true;
     l->headingKnown = false;
@@ -257,6 +422,8 @@ void pc_autopilot_license_give_back(RaceCarState *car)
         log_guard(car, l);
     l->driving = false;
     l->steerOffset = 0.0f;
+    if (l->boxKnown)
+        car->ai.unk_AE = 0;                     /* the stop's approach (T366) left to the next take */
     if (l->profiled) {
         AIParams *p = &car->ai.params;
 
@@ -272,8 +439,11 @@ void pc_autopilot_license_reset(RaceCarState *car)
 {
     LicCar *l = lic(car);
 
-    if (l != NULL)
-        *l = LicCar();
+    if (l == NULL)
+        return;
+    if (l->boxKnown)
+        car->ai.unk_AE = 0;                     /* the stop's state T366 kept for this car */
+    *l = LicCar();
 }
 
 void pc_autopilot_license_guard(RaceCarState *car)
@@ -286,6 +456,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
         return;
     if (st->finished != 0) {
         l->steerOffset = 0.0f;
+        log_stopped(car, l);
         log_guard(car, l);
         return;
     }
@@ -346,15 +517,41 @@ void pc_autopilot_license_guard(RaceCarState *car)
         if (ai->brake < act * kGuardBrake)
             ai->brake = act * kGuardBrake;
     }
-    if (sliding && ai->brake > kSlideBrake)
+    /* near the box the stop's braking stands */
+    const bool stopNear = l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear;
+    if (sliding && ai->brake > kSlideBrake && !stopNear)
         ai->brake = kSlideBrake;
     if (off >= kWheelsOut && ai->throttle > kOffThrottle)
         ai->throttle = kOffThrottle;
-    if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake) && l->steerOffset == 0.0f)
+    if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && l->steerOffset == 0.0f)
         return;
     if (l->acted == 0 || speed < l->minSpeed)
         l->minSpeed = speed;
     l->acted++;
+}
+
+int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float *at, float *slack)
+{
+    const LicCar *l = lic(car);
+
+    if (l == NULL || !l->driving || !l->boxKnown)
+        return 0;
+    *x = l->stopX;
+    *y = l->stopY;
+    *at = l->stopAt;
+    *slack = l->stopSlack;
+    return 1;
+}
+
+float pc_autopilot_license_stop_speed(const RaceCarState *car, float d)
+{
+    const LicCar *l = lic(car);
+    const float still = (l != NULL ? l->stopSlack : 0.0f) + 0.5f;
+
+    if (d < still)
+        return 0.0f;
+    const float v = sqrtf(2.0f * kStopDecel * (d - 0.5f));
+    return v > kStopCrawl ? v : kStopCrawl;
 }
 
 void pc_autopilot_license_steer(RaceCarState *car)

@@ -14,6 +14,9 @@
 #include "game/enhanced.h"                  /* ENH_AI_TORQUE_HANDICAP, _START_LOOKAHEAD, _PIT_EXIT, _RECOVERY,
                                                _SLIP_STEER */
 #include "game/race/modes/race_pod_rules.h" /* the Pod race's stop area (pod_rules_*) */
+#ifndef _WIN32
+#include "game/app/pc_autopilot_license.h" /* PC (Linux only): the autopilot's stop in a licence's box */
+#endif
 // DATA_START 0x0033DD00
 
 /* The enhanced engine: AIDriver.unk_AE (T361) is Lupo 2's Pod stop state
@@ -112,6 +115,10 @@ f32 ai_brake_factor(AIDriver *ai)
         int nextKind = ai->nextKind;
         f32 nextSpeed = ai->nextSpeed;
         int podStop = 0;                    /* Lupo 2: braking for the Pod's stop point instead */
+#ifndef _WIN32
+        int boxStop = 0;                    /* PC: the autopilot's stop in a licence's box, as the Pod's */
+        f32 boxX = 0.0f, boxY = 0.0f, boxAt = 0.0f, boxSlack = 0.0f;
+#endif
 
         /* Lupo 2 (L2 0x00200DC8): the Pod race's stop, for a car the
          * computer drives (driver 1 / 2, or not the driver's mode) */
@@ -152,6 +159,18 @@ f32 ai_brake_factor(AIDriver *ai)
                 nextKind = AI_BRAKE;        /* (Lupo 2 sets the kind register to 3: not a straight) */
             }
         }
+#ifndef _WIN32
+        /* PC (Linux only): the autopilot in a stop-in-the-box licence test
+         * brakes for the box's middle as a car for the Pod's stop point
+         * (pc_autopilot_license.h) */
+        else if (ai->unk_AE == POD_STOP_NONE && ai->line != LINE_PIT_LANE && st->finished == 0
+                 && pc_autopilot_license_stop(car, &boxX, &boxY, &boxAt, &boxSlack) != 0 && st->lapDistance < boxAt) {
+            boxStop = 1;
+            podStop = 1;
+            nextSpeed = 0.0f;
+            nextKind = AI_BRAKE;
+        }
+#endif
         if (nextKind != AI_STRAIGHT && st->speedX > nextSpeed) {
             f32 v = st->speedX;
             f32 vt = nextSpeed;
@@ -195,6 +214,12 @@ f32 ai_brake_factor(AIDriver *ai)
                 /* Lupo 2: the distance to the Pod's stop point (L2 0x00201218) */
                 f32 x, y, at;
 
+#ifndef _WIN32
+                if (boxStop != 0) {
+                    x = boxX;
+                    y = boxY;
+                } else
+#endif
                 pod_rules_get_stop_point(ai->conductor, st->carIndex, &x, &y, &at);
                 dx = x - st->pos[0];
                 dy = y - st->pos[1];
@@ -786,7 +811,13 @@ void ai_drive(AIDriver *ai)
 
                 if (ai->unk_AE == POD_STOP_APPROACH) {
                     f32 x, y, at, d, half, len, speed;
+#ifndef _WIN32
+                    /* PC (Linux only): the licence's box (above) */
+                    f32 slack;
+                    int box = pc_autopilot_license_stop(car, &x, &y, &at, &slack);
 
+                    if (box == 0)
+#endif
                     pod_rules_get_stop_point(dc, st->carIndex, &x, &y, &at);
                     d = at - st->lapDistance;
                     len = dc->getLapLength();
@@ -796,6 +827,15 @@ void ai_drive(AIDriver *ai)
                     else if (at < -half)    /* (Lupo 2 tests the point's distance here, not d: never) */
                         d += len;
                     speed = boot_sqrtf_v(st->speedX * st->speedX + st->speedY * st->speedY);
+#ifndef _WIN32
+                    /* the box: a speed for the distance left instead of the
+                     * last 20 m at 10 km/h, still anywhere on the box */
+                    if (box != 0) {
+                        stopSpeed = pc_autopilot_license_stop_speed(car, d);
+                        if (stopSpeed == 0.0f && speed < 0.2777778f)    /* 1 km/h */
+                            ai->unk_AE = POD_STOP_STOPPED;
+                    } else
+#endif
                     if (d < 0.5f) {
                         if (speed < 0.2777778f)             /* 1 km/h */
                             ai->unk_AE = POD_STOP_STOPPED;

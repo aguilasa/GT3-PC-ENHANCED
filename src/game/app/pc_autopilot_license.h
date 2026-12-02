@@ -34,7 +34,33 @@
  * tests' rules judge it as the player's.  When the autopilot's run ends
  * (the test's end, the give-back) "PC: autopilot: guard <frames> <km/h>"
  * logs the frames it acted on and the lowest speed it saw while acting (0
- * frames: -1). */
+ * frames: -1).
+ *
+ * The stop in the box (a licenseType 1 test): the box is not in the data
+ * but in the road - the triangles whose attr2 has bit 2 (car_stopped_in_box,
+ * T359).  At the take the racing line (6) is walked over the lap every
+ * 0.25 m (line_point_at) and the road under each point probed
+ * (RaceCourse::getContact); the first run of points on the box is the box
+ * along the line, its middle the stop point (its course distance from
+ * RaceCourse::getLapDistance).  "PC: autopilot: stop box at <m> ..." logs
+ * it (the run's ends, its length, and the box's width across the line at
+ * the stop point).  The computer driver starts braking for that point as
+ * it does for the Pod race's stop (T366 ai_brake_factor: the braking point
+ * from the tyres' grip, pc_autopilot_license_stop giving a point on the
+ * racing line in the box's far part - its middle plus the slack below -
+ * while the autopilot drives the car of such a test and it has not
+ * finished: the game's estimate of the braking is cautious).
+ * The approach then differs from the Pod's (10 km/h for the last 20 m,
+ * still within 0.5 m; a car slowed to 10 km/h farther off drives on at full
+ * throttle): it holds pc_autopilot_license_stop_speed, the speed a
+ * 10 m/s^2 braking would end at the box's middle from (at least 10 km/h),
+ * and brakes to a stop anywhere from half the box's run less 3 m (the
+ * slack) short of its middle.  The guard keeps
+ * its course-out and edge checks; within 30 m of the point it no longer
+ * eases the brake for a slide.  The approach's state (AIDriver unk_AE) is
+ * cleared at the give-back and the reset.  At the frame the test ends
+ * "PC: autopilot: stopped at <m> ..." logs where the car is, its
+ * wheels on the box, its speed and car_stopped_in_box. */
 #ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
 #define GAME_APP_PC_AUTOPILOT_LICENSE_H
 
@@ -74,6 +100,18 @@ void pc_autopilot_license_guard(RaceCarState *car);
 /* car_input_update (T342), after car_input_ai_apply of that car: the
  * guard's steering offset added to the steering. */
 void pc_autopilot_license_steer(RaceCarState *car);
+/* T366 (ai_brake_factor, ai_drive): 1 while the autopilot drives car `car'
+ * in a stop-in-the-box test whose box was found (finished or not: the
+ * approach's state lasts until the give-back); *x, *y the point the
+ * braking starts for (world: the slack beyond the middle), *at the box's
+ * middle (course distance), *slack how far short of it (m) the car may
+ * already stop: half the box's run less 3 m. */
+int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float *at, float *slack);
+/* T366 (ai_drive), braking for the box's middle `d' m ahead (course
+ * distance): the speed to hold, m/s - 0 on the box (d under the slack +
+ * 0.5 m), else the speed from which a 10 m/s^2 braking ends 0.5 m short
+ * of the middle, at least 10 km/h. */
+float pc_autopilot_license_stop_speed(const RaceCarState *car, float d);
 
 #endif /* !_WIN32 */
 
