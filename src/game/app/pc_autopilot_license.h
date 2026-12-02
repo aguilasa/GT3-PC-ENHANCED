@@ -26,7 +26,7 @@
  * 0.25 (the nearer the harder), the brake applied at 0.6 times that, and the steering
  * eased away from the side they come out on (pc_autopilot_license_steer,
  * after the computer's output); while the car slides (a body slip angle
- * above 0.25 rad) the brake is held at 0.3; while two or more wheels are
+ * above 0.25 rad) the brake is capped at 0.3; while two or more wheels are
  * already off the course the throttle is held at 0.2 at most.  On a dirt
  * course (no course-out rule) only the road's edge counts.  Every input is
  * the replayed race's (the car's state, the course), so a replay repeats
