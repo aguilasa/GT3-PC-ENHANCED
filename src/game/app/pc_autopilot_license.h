@@ -60,7 +60,27 @@
  * eases the brake for a slide.  The approach's state (AIDriver unk_AE) is
  * cleared at the give-back and the reset.  At the frame the test ends
  * "PC: autopilot: stopped at <m> ..." logs where the car is, its
- * wheels on the box, its speed and car_stopped_in_box. */
+ * wheels on the box, its speed and car_stopped_in_box.
+ *
+ * The pylons (a test with course objects): at the take each one's nearest
+ * point of the racing line (6, walked every 0.25 m), its offset from the
+ * line there and the road across the line there (RaceCourse::getContact
+ * every 0.25 m, the course-out rule's surfaces) are found; a pylon on the
+ * road or within 4 m of its edge belongs to a slalom; one with no other
+ * such pylon within 20 m along the line on its side is a lone one (a row
+ * of cones is a gate the racing line already rounds at the computer's own
+ * speeds).  Over each stretch of 6 or more lone pylons (250 m or less
+ * apart; outside a stop test) a slalom path is laid every 4 m: the
+ * road less 0.3 m each side, each pylon kept 1.6 m beyond its bounding
+ * sphere on the racing line's side, and within that corridor the racing
+ * line straightened by a curvature stencil, joining the line at both ends.
+ * The computer driver's look-ahead point is moved onto it
+ * (pc_autopilot_license_aim); the guard caps the speed where the path
+ * leaves the line (the path's curvature at 12 m/s^2, a 7 m/s^2 braking to
+ * it) and counts a wheel inside a pylon's sphere as off the course.
+ * "PC: autopilot: pylon <i> at ..." and "slalom path ..." log them at the
+ * take; at the run's end "pylon <i> passed: ..." the car's centre nearest
+ * each pylon it came within 20 m of. */
 #ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
 #define GAME_APP_PC_AUTOPILOT_LICENSE_H
 
@@ -112,6 +132,10 @@ int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float
  * 0.5 m), else the speed from which a 10 m/s^2 braking ends 0.5 m short
  * of the middle, at least 10 km/h. */
 float pc_autopilot_license_stop_speed(const RaceCarState *car, float d);
+/* T366 (ai_drive), the look-ahead point `look' m ahead found (*dx, *dy:
+ * relative to the car, world axes): moved across the racing line onto the
+ * slalom path there, while the autopilot drives the car on that line. */
+void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy);
 
 #endif /* !_WIN32 */
 

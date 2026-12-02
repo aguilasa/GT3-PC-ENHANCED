@@ -5,7 +5,8 @@
 #include "game/car/physics/T302_car_state.h"            /* RaceCarState, DynCarState, AIDriver */
 #include "game/car/physics/T347_ground_surface.h"       /* ground_is_off_course */
 #include "game/course/T179_course_data.h"               /* CourseData (runway, objs) */
-#include "game/course/T457_runway.h"                    /* Runway (objectCount) */
+#include "game/course/T457_runway.h"                    /* Runway (objectCount, objects) */
+#include "game/car/physics/T167_rigid_body.h"           /* GadgetDesc, RigidBodyManager::GetGadgetShape */
 #include "game/data/T489_car_database.h"                /* db_race_name, race_name_split */
 #include "game/race/core/T125_race_organization.h"      /* RaceOrganization (raceCode, getTargetTime) */
 #include "game/race/core/T153_race_course.h"            /* RaceCourse::getContact, RunwayContact */
@@ -71,6 +72,74 @@ constexpr float kStopCrawl = 2.777778f;
 constexpr int   kBoxAttr2 = 4;
 constexpr float kKmh1 = 0.2777778f;
 
+/* The pylons: at most the rigid body pool's; those whose racing line
+ * distance is within kPylonNear m of the car's are checked by the guard. */
+constexpr int   kMaxPylons = 100;
+constexpr float kPylonNear = 60.0f;
+/* The slalom path: over each stretch of the racing line with lone pylons
+ * on the road or within kPathNearRoad m of its edge - no other such pylon
+ * within kPathRow m along the line on its side: a row of cones is a gate
+ * the racing line already rounds, the computer's own speeds holding - at
+ * least kPathMinPylons of them (pylons kPathGap m or more apart along the
+ * line start a new stretch; kPathBefore m before the first and kPathAfter
+ * m past the last), every kPathStep m, the road across the line
+ * (probed every kPathProbe m up to kPathWide m each side) less kPathEdge m
+ * (the course-out rule wants all four wheels off: the car's centre may
+ * come near the edge), and round each pylon (kPathPylonLong m along the
+ * line each side of it) kPathPylon m beyond its sphere, on the line's side
+ * of it.  The path is
+ * the racing line bent into that corridor and straightened as far as it
+ * allows (kPathIter passes of a curvature stencil), joining the line at
+ * both ends. */
+constexpr float kPathStep = 4.0f;
+constexpr int   kPathMax = 1500;
+constexpr int   kPathSegs = 16;
+constexpr float kPathGap = 250.0f;
+constexpr float kPathNearRoad = 4.0f;
+constexpr float kPathRow = 20.0f;
+constexpr int   kPathMinPylons = 6;
+constexpr float kPathBefore = 150.0f;
+constexpr float kPathAfter = 100.0f;
+constexpr float kPathProbe = 0.25f;
+constexpr float kPathWide = 30.0f;
+constexpr float kPathEdge = 0.3f;
+constexpr float kPathPylon = 1.6f;
+constexpr float kPathPylonLong = 3.5f;
+constexpr int   kPathIter = 10000;
+
+/* The corner cap on the slalom path: at each of its points kCapOff m or
+ * more off the racing line, the speed a lateral acceleration of kCapLat
+ * m/s^2 holds on its curvature (over kCapSpan points each side); the car's
+ * cap is the lowest of those within kCapReach m ahead, less a kCapDecel
+ * m/s^2 braking over the distance to each.  Over the cap: no throttle and
+ * the brake at kCapBrakeGain per m/s over it (at least kCapBrakeMin);
+ * within kCapBand m/s under it the throttle eased. */
+constexpr int   kCapSpan = 3;
+constexpr float kCapLat = 12.0f;
+constexpr float kCapOff = 1.0f;
+constexpr float kCapDecel = 7.0f;
+constexpr float kCapReach = 250.0f;
+constexpr float kCapBrakeGain = 0.15f;
+constexpr float kCapBrakeMin = 0.15f;
+constexpr float kCapBand = 2.0f;
+
+struct Pylon {
+    float x, y;                                 /* world (the runway's x, -z) */
+    float at;                                   /* the racing line's course distance nearest to it */
+    float off;                                  /* its offset from the line there (left: +), m */
+    float radius;                               /* its shape's bounding sphere, m */
+    bool  onRoad;                               /* on the course's surface (not beyond its edge) */
+    bool  slalom;                               /* on the road or within kPathNearRoad m of its edge */
+    float road[2];                              /* the road across the line there: right (-), left (+), m */
+};
+
+/* A stretch of the slalom path: station i at course distance from + i x
+ * kPathStep, its offset across the racing line pathOff[first + i]. */
+struct PathSeg {
+    float from;
+    int   first, count;
+};
+
 /* per car, cleared by pc_autopilot_license_reset */
 struct LicCar {
     PcLicenseContext ctx;
@@ -88,6 +157,19 @@ struct LicCar {
     float stopAt;                               /* the middle's course distance */
     float stopSlack;                            /* m short of it the car may stop (still on the box) */
     bool  stopLogged;                           /* the "stopped at" line written */
+    int   pylonCount;                           /* the pylons below (0: none known) */
+    Pylon pylon[kMaxPylons];
+    float pylonNear[kMaxPylons];                /* the car's centre nearest to each this run, m */
+    float pylonNearAt[kMaxPylons];              /* the car's course distance then */
+    bool  runLogged;                            /* the run's start written */
+    int   capActed;                             /* the frames the corner cap acted on */
+    float capMin;                               /* the lowest cap then, m/s */
+    int   segCount;                             /* the slalom path's stretches */
+    PathSeg seg[kPathSegs];
+    float pathOff[kPathMax];                    /* m across the racing line (left: +) */
+    float pathSpeed[kPathMax];                  /* the corner cap's speed there, m/s (0: none) */
+    int   aimTotal;                             /* the frames the aim was moved onto the slalom path */
+    bool  faultLogged;                          /* the first fault written */
 };
 LicCar g_cars[PC_RACE_CARS_MAX];
 
@@ -136,8 +218,17 @@ void log_guard(RaceCarState *car, LicCar *l)
     if (l->logged)
         return;
     l->logged = true;
+    pclog::write("%s: run to %.2f m (car %d)", prefix(car), (double)car->st.lapDistance, (int)car->st.carIndex);
+    for (int i = 0; i < l->pylonCount; i++)
+        if (l->pylonNear[i] < 20.0f)
+            pclog::write("%s: pylon %d passed: the car's centre %.2f m from it at %.2f m (car %d)", prefix(car), i,
+                         (double)l->pylonNear[i], (double)l->pylonNearAt[i], (int)car->st.carIndex);
     pclog::write("%s: guard %d %.1f (car %d: frames it acted on, its lowest km/h then)", prefix(car), l->acted,
                  l->acted > 0 ? (double)(l->minSpeed * kMsToKmh) : -1.0, (int)car->st.carIndex);
+    pclog::write("%s: slalom path aim %d (car %d: frames the aim was on the slalom path)", prefix(car),
+                 l->aimTotal, (int)car->st.carIndex);
+    pclog::write("%s: corner cap %d %.1f (car %d: frames it braked on, its lowest cap then, km/h)", prefix(car),
+                 l->capActed, l->capActed > 0 ? (double)(l->capMin * kMsToKmh) : -1.0, (int)car->st.carIndex);
 }
 
 /* The road under (x, y) (world axes, z up) at height z: off the course
@@ -169,7 +260,7 @@ bool point_out(RaceCourse *course, int *sector, float x, float y, float z, bool 
 /* The wheels (bits 0..3: FL FR RL RR) off the course t s ahead along the
  * car's arc: its speed, its velocity's heading and that heading's turn rate
  * kept. */
-int wheels_out(RaceCarState *car, float t, float speed, float heading, float turn, bool surface)
+int wheels_out(RaceCarState *car, const LicCar *l, float t, float speed, float heading, float turn, bool surface)
 {
     const DynCarState *st = &car->st;
     const float a = turn * t;                    /* the heading's change */
@@ -206,6 +297,14 @@ int wheels_out(RaceCarState *car, float t, float speed, float heading, float tur
             || point_out(car->course, &sector, st->pos[0] + dx + ox * ca - oy * sa,
                          st->pos[1] + dy + ox * sa + oy * ca, z, false))
             out |= 1 << i;
+        /* a pylon: an obstacle as the road's edge is */
+        for (int j = 0; j < l->pylonCount && (out & 1 << i) == 0; j++) {
+            const Pylon *p = &l->pylon[j];
+            const float px = p->x - x, py = p->y - y;
+
+            if (fabsf(p->at - st->lapDistance) < kPylonNear && px * px + py * py < p->radius * p->radius)
+                out |= 1 << i;
+        }
     }
     return out;
 }
@@ -337,6 +436,361 @@ void scan_box(RaceCarState *car, LicCar *l)
                  (double)l->stopSlack);
 }
 
+/* The slalom path's offset across the racing line at course distance d
+ * (m, left: +; 0 outside its stretches). */
+float path_offset(const LicCar *l, float d)
+{
+    for (int k = 0; k < l->segCount; k++) {
+        const PathSeg *g = &l->seg[k];
+        const float u = (d - g->from) / kPathStep;
+
+        if (u < 0.0f || u > (float)(g->count - 1))
+            continue;
+        int i = (int)u;
+        if (i >= g->count - 1)
+            i = g->count - 2;
+        const float f = u - (float)i;
+        return l->pathOff[g->first + i] * (1.0f - f) + l->pathOff[g->first + i + 1] * f;
+    }
+    return 0.0f;
+}
+
+/* The racing line's point at course distance d and its left (unit), from
+ * node `hint'; -1 without it, else the node. */
+int line_frame(CourseLines *cl, int hint, float d, float *x, float *y, float *h, float *nx, float *ny)
+{
+    float x1, y1, h1;
+    const int node = line_point_at(cl, kRacingLine, hint, d, x, y, h);
+
+    if (node < 0 || line_point_at(cl, kRacingLine, node, d + 1.0f, &x1, &y1, &h1) < 0)
+        return -1;
+    float tx = x1 - *x, ty = y1 - *y;
+    const float tl = sqrtf(tx * tx + ty * ty);
+    if (tl < 1e-4f)
+        return -1;
+    *nx = -ty / tl;
+    *ny = tx / tl;
+    return node;
+}
+
+/* The corner cap (m/s; 0: none) of a car at course distance d: the slalom
+ * path's points ahead and the braking to each. */
+float corner_cap(const LicCar *l, float d)
+{
+    float cap = 0.0f;
+
+    for (int k = 0; k < l->segCount; k++) {
+        const PathSeg *g = &l->seg[k];
+
+        for (int i = 0; i < g->count; i++) {
+            const float ahead = g->from + i * kPathStep - d;
+            const float v = l->pathSpeed[g->first + i];
+
+            if (ahead < 0.0f || v <= 0.0f)
+                continue;
+            if (ahead > kCapReach)
+                break;
+            const float c = sqrtf(v * v + 2.0f * kCapDecel * ahead);
+            if (cap == 0.0f || c < cap)
+                cap = c;
+        }
+    }
+    return cap;
+}
+
+/* The road across the racing line at (x, y, h) along its left (nx, ny),
+ * probed every kPathProbe m up to kPathWide m each side: its run of the
+ * course's surface through the line's point (or the nearest one when the
+ * line is off it there), *right .. *left m (left: +); 0 .. 0 without any. */
+void road_across(RaceCourse *course, float x, float y, float h, float nx, float ny, float *right, float *left)
+{
+    constexpr int kHalf = (int)(kPathWide / kPathProbe);
+    bool on[2 * kHalf + 1];
+    int sector = -1;
+
+    for (int k = -kHalf; k <= kHalf; k++) {
+        const float o = k * kPathProbe;
+
+        on[k + kHalf] = !point_out(course, &sector, x + o * nx, y + o * ny, h, true);
+    }
+    int c = -1;
+    for (int k = 0; k <= kHalf && c < 0; k++) {
+        if (on[kHalf + k])
+            c = kHalf + k;
+        else if (on[kHalf - k])
+            c = kHalf - k;
+    }
+    *right = *left = 0.0f;
+    if (c < 0)
+        return;
+    int a = c, b = c;
+    while (a > 0 && on[a - 1])
+        a--;
+    while (b < 2 * kHalf && on[b + 1])
+        b++;
+    *right = (a - kHalf) * kPathProbe;
+    *left = (b - kHalf) * kPathProbe;
+}
+
+/* The slalom path over the stretch of course distances [from, to]: its
+ * corridor (the road less the edge, the pylons' sides) and the least
+ * curved way through it. */
+void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float to)
+{
+    static float lx[kPathMax], ly[kPathMax], nx[kPathMax], ny[kPathMax], lo[kPathMax], hi[kPathMax];
+    RaceCourse *course = car->course;
+    const int first = l->segCount > 0 ? l->seg[l->segCount - 1].first + l->seg[l->segCount - 1].count : 0;
+    int n = (int)((to - from) / kPathStep) + 1;
+
+    if (l->segCount >= kPathSegs || n < 8)
+        return;
+    if (first + n > kPathMax)
+        n = kPathMax - first;
+    if (n < 8)
+        return;
+    int hint = 0;
+    for (int i = 0; i < n; i++) {
+        float h, r, lf;
+        const int node = line_frame(cl, hint, from + i * kPathStep, &lx[i], &ly[i], &h, &nx[i], &ny[i]);
+
+        if (node < 0) {
+            pclog::write("%s: slalom path: no racing line at %.1f m (car %d)", prefix(car),
+                         (double)(from + i * kPathStep), (int)car->st.carIndex);
+            return;
+        }
+        hint = node;
+        road_across(course, lx[i], ly[i], h, nx[i], ny[i], &r, &lf);
+        lo[i] = r + kPathEdge;
+        hi[i] = lf - kPathEdge;
+        if (lo[i] > hi[i])
+            lo[i] = hi[i] = (lo[i] + hi[i]) * 0.5f;
+    }
+    /* the pylons: kept on the racing line's side (or the side with room) */
+    int pylons = 0;
+    for (int j = 0; j < l->pylonCount; j++) {
+        const Pylon *p = &l->pylon[j];
+
+        if (!p->slalom || p->at < from || p->at > to)
+            continue;
+        pylons++;
+        const float c = p->radius + kPathPylon;
+        const int i0 = (int)ceilf((p->at - p->radius - kPathPylonLong - from) / kPathStep);
+        const int i1 = (int)floorf((p->at + p->radius + kPathPylonLong - from) / kPathStep);
+        int im = (int)lroundf((p->at - from) / kPathStep);
+        if (im < 0)
+            im = 0;
+        if (im > n - 1)
+            im = n - 1;
+        const float l0 = lo[im] > p->off + c ? lo[im] : p->off + c;     /* its left */
+        const float r1 = hi[im] < p->off - c ? hi[im] : p->off - c;     /* its right */
+        bool left;
+        if (l0 <= hi[im] && r1 >= lo[im])
+            left = p->off < 0.0f;
+        else
+            left = hi[im] - l0 >= r1 - lo[im];
+        for (int i = i0 < 1 ? 1 : i0; i <= i1 && i < n - 1; i++) {
+            if (left) {
+                if (lo[i] < p->off + c)
+                    lo[i] = p->off + c;
+                if (hi[i] < lo[i])
+                    hi[i] = lo[i];
+            } else {
+                if (hi[i] > p->off - c)
+                    hi[i] = p->off - c;
+                if (lo[i] > hi[i])
+                    lo[i] = hi[i];
+            }
+        }
+    }
+    float *o = &l->pathOff[first];
+    for (int i = 0; i < n; i++)
+        o[i] = 0.0f < lo[i] ? lo[i] : 0.0f > hi[i] ? hi[i] : 0.0f;
+    o[0] = o[n - 1] = 0.0f;
+    /* each point onto its neighbours' curvature stencil (next to the ends:
+     * their middle), kept in the corridor */
+    for (int it = 0; it < kPathIter; it++) {
+        for (int i = 1; i < n - 1; i++) {
+            float qx, qy;
+
+            if (i < 2 || i > n - 3) {
+                qx = 0.5f * (lx[i - 1] + nx[i - 1] * o[i - 1] + lx[i + 1] + nx[i + 1] * o[i + 1]);
+                qy = 0.5f * (ly[i - 1] + ny[i - 1] * o[i - 1] + ly[i + 1] + ny[i + 1] * o[i + 1]);
+            } else {
+                qx = (4.0f * (lx[i - 1] + nx[i - 1] * o[i - 1] + lx[i + 1] + nx[i + 1] * o[i + 1])
+                      - (lx[i - 2] + nx[i - 2] * o[i - 2]) - (lx[i + 2] + nx[i + 2] * o[i + 2])) / 6.0f;
+                qy = (4.0f * (ly[i - 1] + ny[i - 1] * o[i - 1] + ly[i + 1] + ny[i + 1] * o[i + 1])
+                      - (ly[i - 2] + ny[i - 2] * o[i - 2]) - (ly[i + 2] + ny[i + 2] * o[i + 2])) / 6.0f;
+            }
+            float v = (qx - lx[i]) * nx[i] + (qy - ly[i]) * ny[i];
+            if (v < lo[i])
+                v = lo[i];
+            if (v > hi[i])
+                v = hi[i];
+            o[i] = v;
+        }
+    }
+    /* the corner cap's speeds: the path's curvature */
+    for (int i = 0; i < n; i++) {
+        const int a = i - kCapSpan < 0 ? 0 : i - kCapSpan;
+        const int b = i + kCapSpan > n - 1 ? n - 1 : i + kCapSpan;
+        const float pax = lx[a] + nx[a] * o[a], pay = ly[a] + ny[a] * o[a];
+        const float pix = lx[i] + nx[i] * o[i], piy = ly[i] + ny[i] * o[i];
+        const float pbx = lx[b] + nx[b] * o[b], pby = ly[b] + ny[b] * o[b];
+        const float ax = pix - pax, ay = piy - pay, bx = pbx - pix, by = pby - piy, cx = pbx - pax, cy = pby - pay;
+        const float abc = sqrtf((ax * ax + ay * ay) * (bx * bx + by * by) * (cx * cx + cy * cy));
+        const float k = abc > 1e-3f ? 2.0f * fabsf(ax * by - ay * bx) / abc : 0.0f;    /* Menger, 1/m */
+
+        /* where the path keeps to the racing line the computer's own
+         * corner speeds stand */
+        l->pathSpeed[first + i] = k > 1e-4f && fabsf(o[i]) >= kCapOff ? sqrtf(kCapLat / k) : 0.0f;
+    }
+    PathSeg *g = &l->seg[l->segCount++];
+    g->from = from;
+    g->first = first;
+    g->count = n;
+    float most = 0.0f, slow = 0.0f;
+    for (int i = 0; i < n; i++) {
+        if (fabsf(o[i]) > fabsf(most))
+            most = o[i];
+        const float v = l->pathSpeed[first + i];
+        if (v > 0.0f && (slow == 0.0f || v < slow))
+            slow = v;
+    }
+    pclog::write("%s: slalom path %.1f .. %.1f m (car %d: %d pylons on or by the road, %d points, the farthest %+.2f m "
+                 "from the racing line, its slowest corner %.1f km/h)",
+                 prefix(car), (double)from, (double)(from + (n - 1) * kPathStep), (int)car->st.carIndex, pylons, n,
+                 (double)most, (double)(slow * kMsToKmh));
+}
+
+/* The pylons (the runway's objects) against the racing line: for each the
+ * line's point nearest to it (the line walked every kBoxStep m over the
+ * lap), its course distance, the pylon's offset from the line there (left
+ * of the line's direction: +), the road across the line there; then the
+ * slalom path round those on or by the road. */
+void scan_pylons(RaceCarState *car, LicCar *l)
+{
+    DynamicsConductor *dc = car->dc;
+    CourseLines *cl = dc->GetEnemyLineProcessorOld();
+    RaceCourse *course = car->course;
+    CourseData *data = course != NULL ? course->data : NULL;
+    Runway *runway = data != NULL ? data->runway : NULL;
+
+    if (runway == NULL || data->objs == NULL || runway->objectCount == 0)
+        return;
+    if (cl->data == NULL || lines_select(cl, kRacingLine) != kRacingLine) {
+        pclog::write("%s: pylons: no racing line (car %d)", prefix(car), (int)car->st.carIndex);
+        return;
+    }
+    const int n = runway->objectCount < (u32)kMaxPylons ? (int)runway->objectCount : kMaxPylons;
+    float best[kMaxPylons];
+    for (int i = 0; i < n; i++) {
+        const GadgetDesc *g = &runway->objects[i];
+        Pylon *p = &l->pylon[i];
+
+        p->x = g->pos.x;
+        p->y = -g->pos.z;
+        p->at = -1.0f;
+        p->off = 0.0f;
+        p->radius = RigidBodyManager::GetGadgetShape(g->shape)->radius;
+        p->onRoad = false;
+        p->slalom = false;
+        p->road[0] = p->road[1] = 0.0f;
+        best[i] = 1e30f;
+    }
+    const float lap = course->getLapLength();
+    int hint = 0;
+    float px = 0.0f, py = 0.0f;
+    bool have = false;
+    for (float d = 0.0f; d < lap; d += kBoxStep) {
+        float x, y, h;
+        const int node = line_point_at(cl, kRacingLine, hint, d, &x, &y, &h);
+
+        if (node < 0)
+            continue;
+        hint = node;
+        if (have) {
+            float tx = x - px, ty = y - py;     /* the line's direction */
+            const float tl = sqrtf(tx * tx + ty * ty);
+
+            if (tl > 1e-4f) {
+                tx /= tl;
+                ty /= tl;
+                for (int i = 0; i < n; i++) {
+                    Pylon *p = &l->pylon[i];
+                    const float rx = p->x - x, ry = p->y - y;
+                    const float q = rx * rx + ry * ry;
+
+                    if (q < best[i]) {
+                        best[i] = q;
+                        p->at = d;
+                        p->off = tx * ry - ty * rx;
+                    }
+                }
+            }
+        }
+        px = x;
+        py = y;
+        have = true;
+    }
+    l->pylonCount = n;
+    for (int i = 0; i < n; i++) {
+        Pylon *p = &l->pylon[i];
+        float x, y, h, nx, ny;
+
+        l->pylonNear[i] = 1e30f;
+        if (p->at < 0.0f || line_frame(cl, 0, p->at, &x, &y, &h, &nx, &ny) < 0)
+            continue;
+        road_across(course, x, y, h, nx, ny, &p->road[0], &p->road[1]);
+        p->onRoad = p->off > p->road[0] && p->off < p->road[1];
+        p->slalom = p->off > p->road[0] - kPathNearRoad && p->off < p->road[1] + kPathNearRoad;
+    }
+    /* the stretches: the slalom's lone pylons in course order, split at
+     * gaps (a stop test has none: its box stands) */
+    int order[kMaxPylons], m = 0;
+    for (int i = 0; i < n && l->ctx.type != 1; i++) {
+        const Pylon *p = &l->pylon[i];
+        bool lone = p->slalom;
+
+        for (int j = 0; j < n && lone; j++) {
+            const Pylon *q = &l->pylon[j];
+
+            if (j != i && q->slalom && fabsf(q->at - p->at) < kPathRow && (q->off > 0.0f) == (p->off > 0.0f))
+                lone = false;
+        }
+        if (lone) {
+            int k = m++;
+            while (k > 0 && l->pylon[order[k - 1]].at > l->pylon[i].at) {
+                order[k] = order[k - 1];
+                k--;
+            }
+            order[k] = i;
+        }
+    }
+    for (int a = 0; a < m;) {
+        int b = a;
+        while (b + 1 < m && l->pylon[order[b + 1]].at - l->pylon[order[b]].at < kPathGap)
+            b++;
+        float from = l->pylon[order[a]].at - kPathBefore;
+        const float to = l->pylon[order[b]].at + kPathAfter;
+        if (from < car->st.lapDistance && l->pylon[order[a]].at > car->st.lapDistance)
+            from = car->st.lapDistance;
+        if (from < 0.0f)
+            from = 0.0f;
+        if (b - a + 1 >= kPathMinPylons)
+            build_path(car, l, cl, from, to);
+        a = b + 1;
+    }
+    for (int i = 0; i < n; i++) {
+        const Pylon *p = &l->pylon[i];
+
+        pclog::write("%s: pylon %d at %.2f %.2f: racing line %.2f m, off %+.2f m, %.2f m from it (car %d, "
+                     "radius %.2f, road %+.2f .. %+.2f m, on the road %d, by it %d, slalom path %+.2f m)",
+                     prefix(car), i, (double)p->x, (double)p->y, (double)p->at, (double)p->off,
+                     (double)sqrtf(best[i]), (int)car->st.carIndex, (double)p->radius, (double)p->road[0],
+                     (double)p->road[1], p->onRoad ? 1 : 0, p->slalom ? 1 : 0, (double)path_offset(l, p->at));
+    }
+}
+
 /* The frame a stop test ends: where the car stands, against the box. */
 void log_stopped(RaceCarState *car, LicCar *l)
 {
@@ -384,10 +838,15 @@ void pc_autopilot_license_take(RaceCarState *car)
                      c->bronze, c->laps, (double)c->length);
         if (c->type == 1)
             scan_box(car, l);
+        if (c->pylons > 0)
+            scan_pylons(car, l);
     }
     l->driving = true;
     l->headingKnown = false;
     l->acted = 0;
+    l->capActed = 0;
+    l->capMin = 0.0f;
+    l->aimTotal = 0;
     l->minSpeed = 0.0f;
     l->steerOffset = 0.0f;
     l->logged = false;
@@ -454,6 +913,37 @@ void pc_autopilot_license_guard(RaceCarState *car)
 
     if (l == NULL || !l->driving || !l->ctx.known || car->course == NULL)
         return;
+    if (!l->runLogged) {
+        l->runLogged = true;
+        pclog::write("%s: run from %.2f m at %.2f %.2f (car %d)", prefix(car), (double)st->lapDistance,
+                     (double)st->pos[0], (double)st->pos[1], (int)st->carIndex);
+    }
+    {
+        int nearest = -1;
+        float nd = 1e30f;
+
+        for (int i = 0; i < l->pylonCount; i++) {
+            const float dx = l->pylon[i].x - st->pos[0], dy = l->pylon[i].y - st->pos[1];
+            const float d = sqrtf(dx * dx + dy * dy);
+
+            if (d < l->pylonNear[i]) {
+                l->pylonNear[i] = d;
+                l->pylonNearAt[i] = st->lapDistance;
+            }
+            if (d < nd) {
+                nd = d;
+                nearest = i;
+            }
+        }
+        if (st->fault != 0 && !l->faultLogged) {
+            const float v = sqrtf(st->vel[0] * st->vel[0] + st->vel[1] * st->vel[1]);
+
+            l->faultLogged = true;
+            pclog::write("%s: fault %d at %.2f m (car %d at %.2f %.2f, %.1f km/h; nearest pylon %d, %.2f m)",
+                         prefix(car), (int)st->fault, (double)st->lapDistance, (int)st->carIndex, (double)st->pos[0],
+                         (double)st->pos[1], (double)(v * kMsToKmh), nearest, (double)nd);
+        }
+    }
     if (st->finished != 0) {
         l->steerOffset = 0.0f;
         log_stopped(car, l);
@@ -488,7 +978,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
     int side = 0;
     if (speed > 1.0f) {
         for (int k = 0; k < kAheadCount; k++) {
-            const int m = wheels_out(car, kAhead[k], speed, heading, turn, surface);
+            const int m = wheels_out(car, l, kAhead[k], speed, heading, turn, surface);
 
             if (bits(m) >= kWheelsOut) {
                 act = kAheadWeight[k];
@@ -517,6 +1007,33 @@ void pc_autopilot_license_guard(RaceCarState *car)
         if (ai->brake < act * kGuardBrake)
             ai->brake = act * kGuardBrake;
     }
+    /* the corner cap */
+    float cap = 0.0f;
+    if (surface && speed > 1.0f && l->segCount > 0
+        && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
+        cap = corner_cap(l, st->lapDistance);
+        if (cap > 0.0f && speed > cap - kCapBand) {
+            if (speed > cap) {
+                float b = (speed - cap) * kCapBrakeGain;
+
+                if (b < kCapBrakeMin)
+                    b = kCapBrakeMin;
+                if (b > 1.0f)
+                    b = 1.0f;
+                ai->throttle = 0.0f;
+                if (ai->brake < b)
+                    ai->brake = b;
+                if (l->capActed == 0 || cap < l->capMin)
+                    l->capMin = cap;
+                l->capActed++;
+            } else {
+                const float k = (cap - speed) / kCapBand;
+
+                if (ai->throttle > k)
+                    ai->throttle = k;
+            }
+        }
+    }
     /* near the box the stop's braking stands */
     const bool stopNear = l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear;
     if (sliding && ai->brake > kSlideBrake && !stopNear)
@@ -528,6 +1045,29 @@ void pc_autopilot_license_guard(RaceCarState *car)
     if (l->acted == 0 || speed < l->minSpeed)
         l->minSpeed = speed;
     l->acted++;
+}
+
+void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy)
+{
+    LicCar *l = lic(car);
+    DynCarState *st = &car->st;
+
+    if (l == NULL)
+        return;
+    if (!l->driving || l->segCount == 0 || st->finished != 0 || car->ai.line != kRacingLine
+        || car->ai.recover != 0)
+        return;
+    const float a = st->lapDistance + look;
+    const float o = path_offset(l, a);
+    if (o == 0.0f)
+        return;
+    CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
+    float x, y, h, nx, ny;
+    if (line_frame(cl, car->ai.corner > 0 ? car->ai.corner - 1 : 0, a, &x, &y, &h, &nx, &ny) < 0)
+        return;
+    *dx += nx * o;
+    *dy += ny * o;
+    l->aimTotal++;
 }
 
 int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float *at, float *slack)

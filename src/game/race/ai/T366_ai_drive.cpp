@@ -624,6 +624,10 @@ void ai_drive(AIDriver *ai)
         point[0][0] += (point[1][0] - point[0][0]) * ai->lineBlend;
         point[0][1] += (point[1][1] - point[0][1]) * ai->lineBlend;
     }
+#ifndef _WIN32
+    /* PC (Linux only): a licence's slalom path (pc_autopilot_license.h) */
+    pc_autopilot_license_aim(car, look, &point[0][0], &point[0][1]);
+#endif
     /* The heading error to the point (yaw 0 looks along +y). */
     heading = angleDiff(atan2f(-point[0][0], point[0][1]), st->yaw);
     headingAbs = heading;
