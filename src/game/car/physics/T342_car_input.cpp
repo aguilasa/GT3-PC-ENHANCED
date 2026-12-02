@@ -11,6 +11,7 @@
 #include "game/app/pc_clutch.h"                     /* PC (2026-11-09): the clutch mode */
 #ifndef _WIN32
 #include "game/app/pc_autopilot.h"                  /* PC (Linux only): the autopilot */
+#include "game/app/pc_autopilot_license.h"          /* PC (Linux only): its licence guard */
 #endif
 // DATA_START 0x0033C6B0
 
@@ -880,7 +881,13 @@ void car_input_update(RaceCarDynamics *car)
         } else {
             car_input_ai(car, &in);
             ai_select_gear(&car->ai);
+#ifndef _WIN32
+            pc_autopilot_license_guard(car);    /* PC (Linux only): the autopilot's licence guard */
+#endif
             car_input_ai_apply(car);
+#ifndef _WIN32
+            pc_autopilot_license_steer(car);    /* PC (Linux only): the guard's steering offset */
+#endif
             computer = 1;
         }
         break;

@@ -2,6 +2,7 @@
  * code, Linux only. */
 #ifndef _WIN32
 #include "game/app/pc_autopilot.h"
+#include "game/app/pc_autopilot_license.h"        /* the licence tests' context, profile and guard */
 #include "game/car/physics/T302_car_state.h"            /* RaceCarState, DynCarState, car_is_held */
 #include "game/car/physics/T341_gear_mode.h"            /* car_mode_computer, car_mode_driver */
 #include "game/car/physics/T342_car_input.h"            /* CarInput, CAR_INPUT_AUTOPILOT */
@@ -144,6 +145,7 @@ void pc_autopilot_update(RaceCarState *car, const CarInput *in)
             a->waitLogged = false;
             pclog::write("%s: on: car %d frame %d (%.2f s)", prefix(car), (int)st->carIndex, a->frame,
                          (double)a->frame / kFramesPerSecond);
+            pc_autopilot_license_take(car);
         } else if (!a->refusedLogged) {
             a->refusedLogged = true;
             pclog::write("%s: take refused (no racing line): car %d frame %d, tried again each frame", prefix(car),
@@ -152,11 +154,13 @@ void pc_autopilot_update(RaceCarState *car, const CarInput *in)
     } else if (!want && a->latch && st->ctrlMode == CTRL_COMPUTER && st->finished == 0) {
         if (car_mode_driver(car) != 0) {
             a->latch = false;
+            pc_autopilot_license_give_back(car);
             pclog::write("%s: off: car %d frame %d (%.2f s)", prefix(car), (int)st->carIndex, a->frame,
                          (double)a->frame / kFramesPerSecond);
         }
     } else if (!want && a->latch && st->ctrlMode == CTRL_DRIVER) {
         a->latch = false;                       /* the game gave it back meanwhile (the pit's exit) */
+        pc_autopilot_license_give_back(car);
     } else if (want && !a->latch && st->finished == 0 && !a->waitLogged) {
         a->waitLogged = true;                   /* before the start: the countdown, a rolling start's run-up */
         pclog::write("%s: request waits for the car: car %d frame %d (control %d, pit %d, countdown %d)",
@@ -176,6 +180,7 @@ void pc_autopilot_reset(RaceCarState *car)
         g_cars[i] = ApCar();
         g_cars[i].seenCtrl = -1;
     }
+    pc_autopilot_license_reset(car);
     g_liveFrame = 0;                            /* every car starts together: the race's start */
 }
 
