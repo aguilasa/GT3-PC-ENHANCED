@@ -86,11 +86,10 @@ constexpr float kPylonNear = 60.0f;
  * (probed every kPathProbe m up to kPathWide m each side) less kPathEdge m
  * (the course-out rule wants all four wheels off: the car's centre may
  * come near the edge), and round each pylon (kPathPylonLong m along the
- * line each side of it) kPathPylon m beyond its sphere, on the line's side
- * of it.  The path is
- * the racing line bent into that corridor and straightened as far as it
- * allows (kPathIter passes of a curvature stencil), joining the line at
- * both ends. */
+ * line each side of it) kPathClear m from its centre, on the line's side
+ * of it.  The path is the racing line bent into that corridor and
+ * straightened as far as it allows (straighten), joining the line at both
+ * ends. */
 constexpr float kPathStep = 4.0f;
 constexpr int   kPathMax = 1500;
 constexpr int   kPathSegs = 16;
@@ -103,20 +102,25 @@ constexpr float kPathAfter = 100.0f;
 constexpr float kPathProbe = 0.25f;
 constexpr float kPathWide = 30.0f;
 constexpr float kPathEdge = 0.3f;
-constexpr float kPathPylon = 1.6f;
+constexpr float kPathClear = 2.5f;
 constexpr float kPathPylonLong = 3.5f;
-constexpr int   kPathIter = 10000;
+constexpr int   kPathStride = 16;
+constexpr int   kPathPasses = 600;
+/* the aim on the path moved across by kAimErrGain times the car's own
+ * offset from the path (at most kAimErrMax m) the other way */
+constexpr float kAimErrGain = 1.0f;
+constexpr float kAimErrMax = 4.0f;
 
-/* The corner cap on the slalom path: at each of its points kCapOff m or
- * more off the racing line, the speed a lateral acceleration of kCapLat
- * m/s^2 holds on its curvature (over kCapSpan points each side); the car's
- * cap is the lowest of those within kCapReach m ahead, less a kCapDecel
- * m/s^2 braking over the distance to each.  Over the cap: no throttle and
- * the brake at kCapBrakeGain per m/s over it (at least kCapBrakeMin);
- * within kCapBand m/s under it the throttle eased. */
+/* The speed on the slalom path: at each of its points, the speed a
+ * lateral acceleration of kCapLat m/s^2 holds on its curvature (over
+ * kCapSpan points each side); the car's cap is the lowest of those within
+ * kCapReach m ahead, less a kCapDecel m/s^2 braking over the distance to
+ * each.  On the path the cap stands for the racing line's corner speeds:
+ * under it less kCapBand m/s, full throttle and no brake; within the band
+ * the throttle eased; over it no throttle and the brake at kCapBrakeGain
+ * per m/s over it (at least kCapBrakeMin). */
 constexpr int   kCapSpan = 3;
-constexpr float kCapLat = 12.0f;
-constexpr float kCapOff = 1.0f;
+constexpr float kCapLat = 16.0f;
 constexpr float kCapDecel = 7.0f;
 constexpr float kCapReach = 250.0f;
 constexpr float kCapBrakeGain = 0.15f;
@@ -455,6 +459,18 @@ float path_offset(const LicCar *l, float d)
     return 0.0f;
 }
 
+/* Course distance d within a stretch of the slalom path. */
+bool in_path(const LicCar *l, float d)
+{
+    for (int k = 0; k < l->segCount; k++) {
+        const PathSeg *g = &l->seg[k];
+
+        if (d >= g->from && d <= g->from + (g->count - 1) * kPathStep)
+            return true;
+    }
+    return false;
+}
+
 /* The racing line's point at course distance d and its left (unit), from
  * node `hint'; -1 without it, else the node. */
 int line_frame(CourseLines *cl, int hint, float d, float *x, float *y, float *h, float *nx, float *ny)
@@ -532,6 +548,77 @@ void road_across(RaceCourse *course, float x, float y, float h, float nx, float 
     *left = (b - kHalf) * kPathProbe;
 }
 
+/* The signed curvature (1/m, left: +) of the circle through three points. */
+double curvature3(double x0, double y0, double x1, double y1, double x2, double y2)
+{
+    const double ax = x1 - x0, ay = y1 - y0, bx = x2 - x1, by = y2 - y1, cx = x2 - x0, cy = y2 - y0;
+    const double abc = sqrt((ax * ax + ay * ay) * (bx * bx + by * by) * (cx * cx + cy * cy));
+
+    return abc > 1e-9 ? 2.0 * (ax * by - ay * bx) / abc : 0.0;
+}
+
+/* The least curved way through a corridor: n stations of the racing line
+ * (lx, ly; their left nx, ny), each with its offsets lo .. hi across it;
+ * o (m, left: +) from 0 at both ends.  Every kPathStride stations at
+ * first, then every half as many down to every one, each station is moved
+ * (kPathPasses passes) to the curvature between its neighbours' (each
+ * through its own neighbours), weighted by the distances to them, held in
+ * the corridor; the stations between are laid on a straight line before
+ * the finer passes. */
+void straighten(int n, const float *lx, const float *ly, const float *nx, const float *ny, const float *lo,
+                const float *hi, float *out)
+{
+    static double o[kPathMax], px[kPathMax], py[kPathMax];
+    const double x0 = lx[0], y0 = ly[0];               /* near the origin: the curvature's differences */
+
+    for (int i = 0; i < n; i++) {
+        o[i] = 0.0 < lo[i] ? lo[i] : 0.0 > hi[i] ? hi[i] : 0.0;
+        px[i] = lx[i] - x0;
+        py[i] = ly[i] - y0;
+    }
+    o[0] = o[n - 1] = 0.0;
+#define PT_X(i, t) (px[i] + nx[i] * (t))
+#define PT_Y(i, t) (py[i] + ny[i] * (t))
+    for (int s = kPathStride; s >= 1; s /= 2) {
+        for (int pass = 0; pass < kPathPasses; pass++) {
+            for (int i = s; i <= n - 1 - s; i += s) {
+                const int a = i - s, b = i + s;
+                const double ax = PT_X(a, o[a]), ay = PT_Y(a, o[a]), bx = PT_X(b, o[b]), by = PT_Y(b, o[b]);
+                const double ix = PT_X(i, o[i]), iy = PT_Y(i, o[i]);
+                const int aa = a - s, bb = b + s;
+                const double c0 = aa >= 0 ? curvature3(PT_X(aa, o[aa]), PT_Y(aa, o[aa]), ax, ay, ix, iy) : 0.0;
+                const double c1 = bb <= n - 1 ? curvature3(ix, iy, bx, by, PT_X(bb, o[bb]), PT_Y(bb, o[bb])) : 0.0;
+                const double la = sqrt((ix - ax) * (ix - ax) + (iy - ay) * (iy - ay));
+                const double lb = sqrt((ix - bx) * (ix - bx) + (iy - by) * (iy - by));
+                const double target = la + lb > 1e-9 ? (lb * c0 + la * c1) / (la + lb) : 0.0;
+                /* onto the chord a .. b, then across by the curvature wanted */
+                const double dx = bx - ax, dy = by - ay;
+                const double den = nx[i] * dy - ny[i] * dx;
+                double t = o[i];
+                if (fabs(den) > 1e-9)
+                    t = ((ax - px[i]) * dy - (ay - py[i]) * dx) / den;
+                const double del = 1e-3;
+                const double dk = curvature3(ax, ay, PT_X(i, t + del), PT_Y(i, t + del), bx, by) / del;
+                if (fabs(dk) > 1e-9)
+                    t += target / dk;
+                if (t < lo[i])
+                    t = lo[i];
+                if (t > hi[i])
+                    t = hi[i];
+                o[i] = t;
+            }
+        }
+        if (s > 1)
+            for (int i = 0; i + s <= n - 1; i += s)
+                for (int j = 1; j < s; j++)
+                    o[i + j] = o[i] + (o[i + s] - o[i]) * j / (double)s;
+    }
+#undef PT_X
+#undef PT_Y
+    for (int i = 0; i < n; i++)
+        out[i] = (float)o[i];
+}
+
 /* The slalom path over the stretch of course distances [from, to]: its
  * corridor (the road less the edge, the pylons' sides) and the least
  * curved way through it. */
@@ -573,9 +660,9 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         if (!p->slalom || p->at < from || p->at > to)
             continue;
         pylons++;
-        const float c = p->radius + kPathPylon;
-        const int i0 = (int)ceilf((p->at - p->radius - kPathPylonLong - from) / kPathStep);
-        const int i1 = (int)floorf((p->at + p->radius + kPathPylonLong - from) / kPathStep);
+        const float c = kPathClear;
+        const int i0 = (int)ceilf((p->at - kPathPylonLong - from) / kPathStep);
+        const int i1 = (int)floorf((p->at + kPathPylonLong - from) / kPathStep);
         int im = (int)lroundf((p->at - from) / kPathStep);
         if (im < 0)
             im = 0;
@@ -603,32 +690,7 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         }
     }
     float *o = &l->pathOff[first];
-    for (int i = 0; i < n; i++)
-        o[i] = 0.0f < lo[i] ? lo[i] : 0.0f > hi[i] ? hi[i] : 0.0f;
-    o[0] = o[n - 1] = 0.0f;
-    /* each point onto its neighbours' curvature stencil (next to the ends:
-     * their middle), kept in the corridor */
-    for (int it = 0; it < kPathIter; it++) {
-        for (int i = 1; i < n - 1; i++) {
-            float qx, qy;
-
-            if (i < 2 || i > n - 3) {
-                qx = 0.5f * (lx[i - 1] + nx[i - 1] * o[i - 1] + lx[i + 1] + nx[i + 1] * o[i + 1]);
-                qy = 0.5f * (ly[i - 1] + ny[i - 1] * o[i - 1] + ly[i + 1] + ny[i + 1] * o[i + 1]);
-            } else {
-                qx = (4.0f * (lx[i - 1] + nx[i - 1] * o[i - 1] + lx[i + 1] + nx[i + 1] * o[i + 1])
-                      - (lx[i - 2] + nx[i - 2] * o[i - 2]) - (lx[i + 2] + nx[i + 2] * o[i + 2])) / 6.0f;
-                qy = (4.0f * (ly[i - 1] + ny[i - 1] * o[i - 1] + ly[i + 1] + ny[i + 1] * o[i + 1])
-                      - (ly[i - 2] + ny[i - 2] * o[i - 2]) - (ly[i + 2] + ny[i + 2] * o[i + 2])) / 6.0f;
-            }
-            float v = (qx - lx[i]) * nx[i] + (qy - ly[i]) * ny[i];
-            if (v < lo[i])
-                v = lo[i];
-            if (v > hi[i])
-                v = hi[i];
-            o[i] = v;
-        }
-    }
+    straighten(n, lx, ly, nx, ny, lo, hi, o);
     /* the corner cap's speeds: the path's curvature */
     for (int i = 0; i < n; i++) {
         const int a = i - kCapSpan < 0 ? 0 : i - kCapSpan;
@@ -640,9 +702,7 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         const float abc = sqrtf((ax * ax + ay * ay) * (bx * bx + by * by) * (cx * cx + cy * cy));
         const float k = abc > 1e-3f ? 2.0f * fabsf(ax * by - ay * bx) / abc : 0.0f;    /* Menger, 1/m */
 
-        /* where the path keeps to the racing line the computer's own
-         * corner speeds stand */
-        l->pathSpeed[first + i] = k > 1e-4f && fabsf(o[i]) >= kCapOff ? sqrtf(kCapLat / k) : 0.0f;
+        l->pathSpeed[first + i] = k > 1e-4f ? sqrtf(kCapLat / k) : 0.0f;
     }
     PathSeg *g = &l->seg[l->segCount++];
     g->from = from;
@@ -1002,37 +1062,35 @@ void pc_autopilot_license_guard(RaceCarState *car)
         else
             l->steerOffset = target;
     }
+    /* on the slalom path its speeds stand for the racing line's */
+    float cap = 0.0f;
+    if (surface && speed > 1.0f && !sliding && in_path(l, st->lapDistance)
+        && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
+        cap = corner_cap(l, st->lapDistance);
+        if (cap == 0.0f || speed < cap - kCapBand) {
+            ai->throttle = 1.0f;
+            ai->brake = 0.0f;
+        } else if (speed > cap) {
+            float b = (speed - cap) * kCapBrakeGain;
+
+            if (b < kCapBrakeMin)
+                b = kCapBrakeMin;
+            if (b > 1.0f)
+                b = 1.0f;
+            ai->throttle = 0.0f;
+            ai->brake = b;
+            if (l->capActed == 0 || cap < l->capMin)
+                l->capMin = cap;
+            l->capActed++;
+        } else {
+            ai->throttle = (cap - speed) / kCapBand;
+            ai->brake = 0.0f;
+        }
+    }
     if (act > 0.0f) {
         ai->throttle *= 1.0f - act;
         if (ai->brake < act * kGuardBrake)
             ai->brake = act * kGuardBrake;
-    }
-    /* the corner cap */
-    float cap = 0.0f;
-    if (surface && speed > 1.0f && l->segCount > 0
-        && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
-        cap = corner_cap(l, st->lapDistance);
-        if (cap > 0.0f && speed > cap - kCapBand) {
-            if (speed > cap) {
-                float b = (speed - cap) * kCapBrakeGain;
-
-                if (b < kCapBrakeMin)
-                    b = kCapBrakeMin;
-                if (b > 1.0f)
-                    b = 1.0f;
-                ai->throttle = 0.0f;
-                if (ai->brake < b)
-                    ai->brake = b;
-                if (l->capActed == 0 || cap < l->capMin)
-                    l->capMin = cap;
-                l->capActed++;
-            } else {
-                const float k = (cap - speed) / kCapBand;
-
-                if (ai->throttle > k)
-                    ai->throttle = k;
-            }
-        }
     }
     /* near the box the stop's braking stands */
     const bool stopNear = l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear;
@@ -1062,11 +1120,20 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
     if (o == 0.0f)
         return;
     CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
-    float x, y, h, nx, ny;
-    if (line_frame(cl, car->ai.corner > 0 ? car->ai.corner - 1 : 0, a, &x, &y, &h, &nx, &ny) < 0)
+    const int hint = car->ai.corner > 0 ? car->ai.corner - 1 : 0;
+    float x, y, h, nx, ny, cx, cy, cnx, cny;
+    if (line_frame(cl, hint, a, &x, &y, &h, &nx, &ny) < 0)
         return;
-    *dx += nx * o;
-    *dy += ny * o;
+    /* the car's own way off the path, taken back through the aim */
+    float err = 0.0f;
+    if (line_frame(cl, hint, st->lapDistance, &cx, &cy, &h, &cnx, &cny) >= 0)
+        err = (st->pos[0] - cx) * cnx + (st->pos[1] - cy) * cny - path_offset(l, st->lapDistance);
+    if (err > kAimErrMax)
+        err = kAimErrMax;
+    if (err < -kAimErrMax)
+        err = -kAimErrMax;
+    *dx += nx * (o - kAimErrGain * err);
+    *dy += ny * (o - kAimErrGain * err);
     l->aimTotal++;
 }
 

@@ -71,13 +71,15 @@
  * of cones is a gate the racing line already rounds at the computer's own
  * speeds).  Over each stretch of 6 or more lone pylons (250 m or less
  * apart; outside a stop test) a slalom path is laid every 4 m: the
- * road less 0.3 m each side, each pylon kept 1.6 m beyond its bounding
- * sphere on the racing line's side, and within that corridor the racing
- * line straightened by a curvature stencil, joining the line at both ends.
- * The computer driver's look-ahead point is moved onto it
- * (pc_autopilot_license_aim); the guard caps the speed where the path
- * leaves the line (the path's curvature at 12 m/s^2, a 7 m/s^2 braking to
- * it) and counts a wheel inside a pylon's sphere as off the course.
+ * road less 0.3 m each side, the path's centre kept 2.5 m from each
+ * pylon's centre on the racing line's side, and within that corridor the
+ * least curved way (each point moved to its neighbours' curvature, coarse
+ * to fine), joining the line at both ends.  The computer driver's
+ * look-ahead point is moved onto it, and across by the car's own offset
+ * from it the other way (pc_autopilot_license_aim); on the path the guard
+ * sets the speed from the path's curvature (16 m/s^2, a 7 m/s^2 braking
+ * to it) in place of the racing line's corner speeds, and counts a wheel
+ * inside a pylon's sphere as off the course.
  * "PC: autopilot: pylon <i> at ..." and "slalom path ..." log them at the
  * take; at the run's end "pylon <i> passed: ..." the car's centre nearest
  * each pylon it came within 20 m of. */
