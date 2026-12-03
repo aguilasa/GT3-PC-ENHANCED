@@ -16,6 +16,9 @@
 #include "game/enhanced.h"                  /* ENH_PHYSICS_TIMED_END_AT_LEADER */
 #include "game/race/modes/race_pod_rules.h"  /* pod_rules_lap_check (the enhanced engine's Pod race) */
 #include "game/app/pc_course_pick.h"        /* PC (2026-11-07): the course mode forcer (pc_race_mode) */
+#ifndef _WIN32
+#include "game/app/pc_autopilot.h"          /* PC (Linux only): no record of a run the autopilot drove */
+#endif
 // DATA_START 0x0033CCC0
 
 // FUNC 0x001EF8B8 DynamicsConductor::virtual_29
@@ -240,6 +243,10 @@ int DynamicsConductor::checkLapRecord(int car, u32 time)
         return 0;
     if (o->lapRecord.total < time)
         return 0;
+#ifndef _WIN32
+    if (pc_autopilot_used_this_run("lap record"))
+        return 0;                           /* PC (Linux only): no ghost save, logger or record event */
+#endif
     o->result.lapRecord = 1;
     if (o->result.rank != 0)
         o->eventQueue.post(RACE_EVENT_LAP_RECORD, 0, 0);
@@ -270,6 +277,13 @@ int DynamicsConductor::checkRunResult()
     if (o->loggerMode != 0)
         return 0;
     res = &o->result;
+#ifndef _WIN32
+    if (pc_autopilot_used_this_run("ghost")) {
+        res->lapRecord = 0;                 /* PC (Linux only): no ghost offered, none saved */
+        res->beatGhost = 0;
+        return 0;
+    }
+#endif
     rec = &o->race->virtual_26(INPUT_ID_PLAYER)->rec.rec;
     full = 0;
     if (rec->finished != 0)

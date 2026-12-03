@@ -115,6 +115,9 @@
 #include "game/data/T489_car_database.h"         /* race_name_split, RACE_KIND_* */
 #include "pc_ee.h"                          /* PC: ee_f2u, the EE's float -> unsigned conversion */
 #include "game/app/pc_course_pick.h"            /* PC: pc_course_career (the course randomizer / forcer) */
+#ifndef _WIN32
+#include "game/app/pc_autopilot.h"              /* PC (Linux only): no record of a run the autopilot drove */
+#endif
 
 /* T053's data starts unreferenced: its .rodata with <new>'s "bad_alloc" and
  * gtMenus' file names (only the table points at them), its .sdata with
@@ -334,7 +337,11 @@ int run_machine_test(void)
                     menuArgs.setCanSaveGhost(1);
                 }
                 RaceCarState *state = org->entries->cars[0]->state;
-                if (state->st.finished != 0) {
+                if (state->st.finished != 0
+#ifndef _WIN32
+                    && !pc_autopilot_used_this_run("machine test")  /* PC (Linux only): the run is not ranked */
+#endif
+                    ) {
                     f32 topSpeed = state->topSpeed;
                     machine_test_new_record(kind, car_best_lap(state), gcar, courseCode, topSpeed);
                 }
@@ -570,6 +577,10 @@ int run_license_test(void)
                     bestMedal = medal;
                 if (time > RECORD_TIME_MAX)
                     break;
+#ifndef _WIN32
+                if (pc_autopilot_used_this_run("licence ranking"))
+                    break;                                  /* PC (Linux only): the medal stays, the time is not ranked */
+#endif
                 int place = getGameStatus()->getLicenseRecords()->insertTime(licence, test, time);   /* s4 */
                 if (place < 0)
                     break;

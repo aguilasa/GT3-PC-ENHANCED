@@ -285,4 +285,12 @@ bool pc_autopilot_used(int carIndex)
     return carIndex >= 0 && carIndex < PC_RACE_CARS_MAX && g_cars[carIndex].used;
 }
 
+bool pc_autopilot_used_this_run(const char *what)
+{
+    if (!pc_autopilot_used(0))
+        return false;
+    pclog::write("PC: autopilot: records blocked: %s", what);
+    return true;
+}
+
 #endif /* !_WIN32 */

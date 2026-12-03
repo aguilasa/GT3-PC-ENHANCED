@@ -39,7 +39,9 @@
  * seconds) as the live race takes and gives back a car, "request waits
  * for the car" once when the request finds the car not yet the player's
  * (its control mode, pit timer and the countdown's frames left), "PC:
- * autopilot (replay): ..." the same in a replay; with [Debug]
+ * autopilot (replay): ..." the same in a replay, "PC: autopilot: records
+ * blocked: <what>" as a record of a run it drove is skipped
+ * (pc_autopilot_used_this_run); with [Debug]
  * ReplaySync=on also each pad-driven car's ctrlMode as it is seen to
  * change at the start of a frame ("PC: autopilot: control: car C frame
  * F mode M"; F as above, the mode at frame 0 too), for comparing a race's
@@ -65,6 +67,12 @@ void pc_autopilot_reset(RaceCarState *car);
 /* The autopilot drove car `carIndex' since its start (its run's records
  * are not the player's). */
 bool pc_autopilot_used(int carIndex);
+/* The autopilot drove the player's car (car 0) in this run: its records
+ * are not kept.  The callers skip the lap record, the ghost offer, the
+ * time / place / speed rankings and the licence ranking; the medals, the
+ * prize money and the prize cars stay.  When it is so, logs "PC:
+ * autopilot: records blocked: <what>" (the skipped record). */
+bool pc_autopilot_used_this_run(const char *what);
 
 #endif /* !_WIN32 */
 

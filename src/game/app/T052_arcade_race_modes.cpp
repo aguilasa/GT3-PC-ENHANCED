@@ -118,6 +118,9 @@
 #include "game/data/T489_car_database.h"         /* race_name_split */
 #include "game/app/arcade_race_modes_internal.h"
 #include "game/enhanced.h"                  /* ENH_MENU_FREE_RUN_ASSISTS */
+#ifndef _WIN32
+#include "game/app/pc_autopilot.h"          /* PC (Linux only): no record of a run the autopilot drove */
+#endif
 
 /* The short menus of the three sessions: {file, first page, BGM group}.
  * One array in T052's .data (12-byte elements: separate objects would be
@@ -224,6 +227,9 @@ int run_arcade_race(MenuArgs *args)
                         if (rank == 0)
                             trophy_prize_screen(0, 0 /* first */, trophy, 0);
                         result_list_by_rank(org, &res, 1);
+#ifndef _WIN32
+                        if (!pc_autopilot_used_this_run("arcade place"))  /* PC (Linux only) */
+#endif
                         getGameStatus()->getArcadeRecords()->updatePlace(raceName, courseCode, rank);
                     } else {
                         /* no result: every line empty (pad14 is left) */
@@ -390,6 +396,12 @@ int run_free_run(MenuArgs *args, int gtMode)
                         distance += race_get_entry_condition(gcar, org, 0);
                     org->entries->sortByRank();
                     result = org->result;
+#ifndef _WIN32
+                    if (pc_autopilot_used_this_run("ghost")) {    /* PC (Linux only): no ghost offered, none saved */
+                        result.beatGhost = 0;
+                        result.lapRecord = 0;
+                    }
+#endif
                     res.setCanReplay(1);
                     if (result.beatGhost != 0 && getGameStatus()->getGameOptions()->ghost == 0) {
                         res.setGhostAsk(1);
@@ -402,6 +414,10 @@ int run_free_run(MenuArgs *args, int gtMode)
                         res.setCanSaveGhost(1);
                     }
                     u32 bestLap = car_best_lap(org->entries->cars[0]->state);
+#ifndef _WIN32
+                    if (bestLap <= RECORD_TIME_MAX && pc_autopilot_used_this_run("free run time"))
+                        bestLap = RACE_TIME_INVALID;    /* PC (Linux only): the time is not ranked */
+#endif
                     if (bestLap <= RECORD_TIME_MAX) {
                         int place = getGameStatus()->getFreeRunRecords()->insertTime(courseName, bestLap);
                         if (place >= 0) {
@@ -571,6 +587,10 @@ int run_time_trial(MenuArgs *args)
                         res.setCanSaveGhost(1);
                     }
                     u32 bestLap = car_best_lap(org->entries->cars[0]->state);
+#ifndef _WIN32
+                    if (bestLap <= RECORD_TIME_MAX && pc_autopilot_used_this_run("time trial time"))
+                        bestLap = RACE_TIME_INVALID;    /* PC (Linux only): the time is not ranked */
+#endif
                     if (bestLap != RACE_TIME_INVALID) { /* redundant with the next test, as in the original */
                         if (bestLap <= RECORD_TIME_MAX) {
                             int place = getGameStatus()->getTimeTrialRecords()->enterTime(index, bestLap);
