@@ -58,6 +58,11 @@ EGCS_SIZE(CarInput, 0x10);
  * recorded with it (the whole flags byte is), so a replay takes and gives
  * back the car at the same frames. */
 #define CAR_INPUT_AUTOPILOT 0x20
+/* PC (Linux only): CarInput.flags bit 6, free in the game - the autopilot's
+ * FAST pace ([Game] AutopilotPace, read at the race's start), set on each of
+ * player 1's live frames and recorded with them, so a replay drives at the
+ * pace the race was driven at. */
+#define CAR_INPUT_AUTOPILOT_FAST 0x40
 #endif
 
 /* DynamicsConductor::virtual_20 (T317) passes its argument in $a0 (kept in

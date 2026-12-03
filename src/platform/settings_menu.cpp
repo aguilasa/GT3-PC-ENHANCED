@@ -1174,6 +1174,9 @@ void racing_line_set(int v) { settings::set_racing_line(v != 0); }
 /* the autopilot's request (platform/autopilot.h): never saved */
 int autopilot_get() { return autopilot::wanted() ? 1 : 0; }
 void autopilot_set(int v) { autopilot::set_wanted(v != 0); }
+int autopilot_pace_get() { return settings::autopilot_pace_fast() ? 1 : 0; }
+void autopilot_pace_set(int v) { settings::set_autopilot_pace_fast(v != 0); }
+const char *autopilot_pace_value(int v) { return v ? N_("FAST") : N_("NORMAL"); }
 #endif
 
 /* DEBUG: the launcher's Debug tab's new-game and unlock switches */
@@ -1491,6 +1494,8 @@ const Item kItems[] = {
      * state; not in gt3pc.ini */
     {1, N_("AUTOPILOT"), N_("THE COMPUTER DRIVES YOUR CAR IN A LIVE RACE, AND GIVES IT BACK\nWHEN TURNED OFF. NOT SAVED: THE GAME STARTS WITH IT OFF."),
      2, autopilot_get, autopilot_set, on_off_value, nullptr, nullptr, nullptr, input_map::kHotAutopilot},
+    {1, N_("AUTOPILOT PACE"), N_("HOW THE AUTOPILOT DRIVES A RACE. FAST: IT LIFTS AND BRAKES LESS\nWHEN THE CAR SLIDES IN A CORNER.\nFROM THE NEXT RACE'S START. NOT IN THE LICENSE TESTS."),
+     2, autopilot_pace_get, autopilot_pace_set, autopilot_pace_value},
 #endif
     {1, N_("HUD"), N_("THE RACE HUD'S WIDTH, SIZE AND METERS. THE REPLAY LOGO.\nITS COLORS."), kCategory},
     {2, N_("RACE HUD MAX WIDTH"), N_("ADJUST SIDE-ANCHORED HUD ELEMENTS."), kHudRatioCount, hud_get,
