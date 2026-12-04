@@ -446,6 +446,15 @@ and starts the game, `make install ISO=<image.iso> [TO=<folder>]` installs the g
 and `make` alone lists the targets. `GT3_DATA=<folder>/data_US` (on the command line or in the
 environment) gives the game its `--data`.
 
+`make build`, `make run`, `make play` and `make install` always use the `main` branch's code.
+On `main` they work in the clone. On any other branch they work in a separate worktree of `main`,
+`../GT3-PC-ENHANCED-main` (`MAIN_WT=<folder>` to change it), detached at `main`'s tip and moved to it
+by each `make build`. The current branch, its uncommitted changes and its `build-linux` are not touched.
+The worktree's first build is a full one (SDL3, DXVK-native and FFmpeg are fetched again).
+There the game keeps the clone's settings, saves and installed files: when `GT3PC_HOME` is not set
+it is the clone's `build-linux/bin`. `make build-here`, `make run-here` and `make play-here` build and
+run the current branch's code instead, and `make clean-main` removes the worktree.
+
 ### Linux-only: racing line
 The racing line draws the line the computer drivers follow on the road ahead of your car,
 red where you should brake, yellow where you should coast and green where you can stay on the throttle.
