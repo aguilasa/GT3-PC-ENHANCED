@@ -459,8 +459,9 @@ Press P during a race (`[Hotkeys] Autopilot` in `gt3pc.ini`) or use the F2 menu 
 so the game always starts with it off. An AUTOPILOT badge shows while it drives, also in the replay.
 GAME > AUTOPILOT PACE (`[Game] AutopilotPace=normal|fast`) picks the pace from the next race's start:
 FAST lifts and brakes less when the car slides in a corner. Licence tests always use NORMAL.
-A run the autopilot drove keeps its medals, prize money and prize cars, but sets no lap record,
-time trial or licence ranking and offers no ghost to save.
+A run the autopilot drove keeps its medals, prize money and the GT mode prize car, but sets no lap record,
+arcade place, time trial or licence ranking and offers no ghost to save. The arcade and time trial series
+prize cars come from those places and rankings, so a series needs its wins without the autopilot.
 It is not part of the Windows build.
 
 ### Known limitations on Linux
