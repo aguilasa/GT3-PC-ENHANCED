@@ -3515,6 +3515,10 @@ msgstr "BRAK (KS ZAJĘTY)"
 msgid "NONE"
 msgstr "BRAK"
 
+#: src/platform/autopilot.cpp src/platform/settings_menu.cpp src/platform/sdl/window_sdl.cpp
+msgid "AUTOPILOT"
+msgstr ""
+
 #: src/platform/challenge_osd.cpp src/platform/settings_menu.cpp
 msgid "MONEY DECAY"
 msgstr "UTRATA PIENIĘDZY"
@@ -4726,6 +4730,10 @@ msgid "HT WET: ROUTE 5 WET (WG). ENTER: THE GAME'S."
 msgstr "MOKRE HT: ROUTE 5 WET (WG). ENTER: WARTOŚĆ GRY."
 
 #: src/platform/settings_menu.cpp
+msgid "FAST"
+msgstr ""
+
+#: src/platform/settings_menu.cpp
 msgid "NOT KNOWN YET"
 msgstr "JESZCZE NIEZNANE"
 
@@ -5574,6 +5582,23 @@ msgstr ""
 "PIENIĄDZE NA START NOWEJ GRY: 0 .. 999 999 999.\n"
 "PRZYTRZYMAJ LEWO / PRAWO, BY ZMIENIAĆ SZYBCIEJ. ENTER: 18 000.\n"
 "NA ZAKŁADCE GRA LAUNCHERA MOŻNA WPISAĆ KWOTĘ."
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"THE COMPUTER DRIVES YOUR CAR IN A LIVE RACE, AND GIVES IT BACK\n"
+"WHEN TURNED OFF. NOT SAVED: THE GAME STARTS WITH IT OFF."
+msgstr ""
+
+#: src/platform/settings_menu.cpp
+msgid "AUTOPILOT PACE"
+msgstr ""
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"HOW THE AUTOPILOT DRIVES A RACE. FAST: IT LIFTS AND BRAKES LESS\n"
+"WHEN THE CAR SLIDES IN A CORNER.\n"
+"FROM THE NEXT RACE'S START. NOT IN THE LICENSE TESTS."
+msgstr ""
 
 #: src/platform/settings_menu.cpp
 msgid ""

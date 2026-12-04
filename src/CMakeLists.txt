@@ -193,6 +193,7 @@ if(NOT MSVC)
         platform/joy_names.cpp
         platform/clutch_input.cpp
         platform/debug_camera.cpp
+        platform/autopilot.cpp
         platform/memcard.cpp
         platform/save_folders.cpp
         platform/frame_step.cpp

@@ -340,6 +340,7 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
   - HUD layout settings
   - HUD element color customizer
   - Racing line (Linux only): the computer drivers' line on the road ahead, coloured by brake / coast / throttle
+- Autopilot (Linux only): the computer drives your car in a race, NORMAL or FAST pace
 - Extra features and modifiers
   - Course Scaler: Distort tracks by scaling their x, y, or z axes
   - Prize Car Randomizer: Awarded prize cars are fully random, not seeded.
@@ -450,6 +451,16 @@ The racing line draws the line the computer drivers follow on the road ahead of 
 red where you should brake, yellow where you should coast and green where you can stay on the throttle.
 Turn it on in the F2 menu (GAME > HUD > RACING LINE, saved as `[Graphics] RacingLine=on`)
 or with the T key during a race (`[Hotkeys] RacingLine` in `gt3pc.ini`).
+It is not part of the Windows build.
+
+### Linux-only: autopilot
+The autopilot lets the computer driver take your car in a live race or licence test, and gives it back when you turn it off.
+Press P during a race (`[Hotkeys] Autopilot` in `gt3pc.ini`) or use the F2 menu (GAME > AUTOPILOT); it is never saved,
+so the game always starts with it off. An AUTOPILOT badge shows while it drives, also in the replay.
+GAME > AUTOPILOT PACE (`[Game] AutopilotPace=normal|fast`) picks the pace from the next race's start:
+FAST lifts and brakes less when the car slides in a corner. Licence tests always use NORMAL.
+A run the autopilot drove keeps its medals, prize money and prize cars, but sets no lap record,
+time trial or licence ranking and offers no ghost to save.
 It is not part of the Windows build.
 
 ### Known limitations on Linux

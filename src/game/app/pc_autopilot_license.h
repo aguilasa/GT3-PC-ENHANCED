@@ -1,0 +1,144 @@
+/* pc_autopilot_license.h - PC (no original; Linux only: the whole module is
+ * left out of the Windows build): the autopilot in a licence test.
+ *
+ * When the autopilot takes a car in a licence test (the race rules'
+ * licenseType is not 0) it reads the test once (its context: the type, the
+ * race and its kind and index, the gold, silver and bronze times, a dirt
+ * course, the course's objects - the pylons -, the laps and the lap length)
+ * and logs "PC: autopilot: license mode <race> type <t> gold <ms> dirt
+ * <0|1> pylons <n> ...".  The context is kept until the car's next start
+ * (pc_autopilot_license_reset) for the code that drives the tests' parts.
+ *
+ * On a course that is not dirt the take also makes the computer driver
+ * careful (its AIParams: brakeScale at least 1.1, a braking margin;
+ * slideThrottle and slideBrake x 1.3, a stronger lift and brake beyond the
+ * steering limit; steerRate x 0.95); the give-back puts the original values
+ * back.  ("PC: autopilot: safe profile ..." logs them.)
+ *
+ * The guard, each frame the autopilot drives the car of a test, after the
+ * computer driver's decision and before it reaches the car: the four wheels
+ * are carried 0.4, 0.8 and 1.2 s ahead along the car's present arc (its
+ * speed and its heading's turn rate) and the road under each is probed
+ * (RaceCourse::getContact), with a point 0.6 m beyond each wheel on its
+ * side for the road's edge (the body against a wall).  At the nearest time
+ * two or more of them come out on an off-course surface
+ * (ground_is_off_course) or off the road, the throttle is cut by 1, 0.5 or
+ * 0.25 (the nearer the harder), the brake applied at 0.6 times that, and the steering
+ * eased away from the side they come out on (pc_autopilot_license_steer,
+ * after the computer's output); while the car slides (a body slip angle
+ * above 0.25 rad) the brake is capped at 0.3; while two or more wheels are
+ * already off the course the throttle is held at 0.2 at most.  On a dirt
+ * course (no course-out rule) only the road's edge counts.  Every input is
+ * the replayed race's (the car's state, the course), so a replay repeats
+ * it.  The car stays DRIVER_PAD and its fault byte is never touched: the
+ * tests' rules judge it as the player's.  When the autopilot's run ends
+ * (the test's end, the give-back) "PC: autopilot: guard <frames> <km/h>"
+ * logs the frames it acted on and the lowest speed it saw while acting (0
+ * frames: -1).
+ *
+ * The stop in the box (a licenseType 1 test): the box is not in the data
+ * but in the road - the triangles whose attr2 has bit 2 (car_stopped_in_box,
+ * T359).  At the take the racing line (6) is walked over the lap every
+ * 0.25 m (line_point_at) and the road under each point probed
+ * (RaceCourse::getContact); the first run of points on the box is the box
+ * along the line, its middle the stop point (its course distance from
+ * RaceCourse::getLapDistance).  "PC: autopilot: stop box at <m> ..." logs
+ * it (the run's ends, its length, and the box's width across the line at
+ * the stop point).  The computer driver starts braking for that point as
+ * it does for the Pod race's stop (T366 ai_brake_factor: the braking point
+ * from the tyres' grip, pc_autopilot_license_stop giving a point on the
+ * racing line in the box's far part - its middle plus the slack below -
+ * while the autopilot drives the car of such a test and it has not
+ * finished: the game's estimate of the braking is cautious).
+ * The approach then differs from the Pod's (10 km/h for the last 20 m,
+ * still within 0.5 m; a car slowed to 10 km/h farther off drives on at full
+ * throttle): it holds pc_autopilot_license_stop_speed, the speed a
+ * 10 m/s^2 braking would end at the box's middle from (at least 10 km/h),
+ * and brakes to a stop anywhere from half the box's run less 3 m (the
+ * slack) short of its middle.  The guard keeps
+ * its course-out and edge checks; within 30 m of the point it no longer
+ * eases the brake for a slide.  The approach's state (AIDriver unk_AE) is
+ * cleared at the give-back and the reset.  At the frame the test ends
+ * "PC: autopilot: stopped at <m> ..." logs where the car is, its
+ * wheels on the box, its speed and car_stopped_in_box.
+ *
+ * The pylons (a test with course objects): at the take each one's nearest
+ * point of the racing line (6, walked every 0.25 m), its offset from the
+ * line there and the road across the line there (RaceCourse::getContact
+ * every 0.25 m, the course-out rule's surfaces) are found; a pylon on the
+ * road or within 4 m of its edge belongs to a slalom; one with no other
+ * such pylon within 20 m along the line on its side is a lone one (a row
+ * of cones is a gate the racing line already rounds at the computer's own
+ * speeds).  Over each stretch of 6 or more lone pylons (250 m or less
+ * apart; outside a stop test) a slalom path is laid every 4 m: the
+ * road less 0.3 m each side, the path's centre kept 2.5 m from each
+ * pylon's centre on the racing line's side, and within that corridor the
+ * least curved way (each point moved to its neighbours' curvature, coarse
+ * to fine), joining the line at both ends.  The computer driver's
+ * look-ahead point is moved onto it, and across by the car's own offset
+ * from it the other way (pc_autopilot_license_aim); on the path the guard
+ * sets the speed from the path's curvature (16 m/s^2, a 7 m/s^2 braking
+ * to it) in place of the racing line's corner speeds, and counts a wheel
+ * inside a pylon's sphere as off the course.
+ * "PC: autopilot: pylon <i> at ..." and "slalom path ..." log them at the
+ * take; at the run's end "pylon <i> passed: ..." the car's centre nearest
+ * each pylon it came within 20 m of. */
+#ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
+#define GAME_APP_PC_AUTOPILOT_LICENSE_H
+
+#ifndef _WIN32
+
+class RaceCarState;
+
+/* The test, read at the take. */
+struct PcLicenseContext {
+    bool        known;                      /* read (a licence test, the autopilot took the car) */
+    int         type;                       /* RaceRuleOptions.licenseType: 1 stop in the box, 2 to the line,
+                                               3 multi-lap */
+    const char *race;                       /* the race's name (db_race_name: "L0A0006") */
+    int         kind;                       /* race_name_split: RACE_KIND_LICENSE_B .. _R */
+    int         index;                      /* race_name_split's index */
+    int         gold;                       /* ms (RaceOrganization::getTargetTime 1..3) */
+    int         silver;
+    int         bronze;
+    bool        dirt;                       /* DynamicsConductor::isDirtCourse */
+    int         pylons;                     /* the runway's objects (Runway.objectCount) */
+    int         laps;                       /* RaceRuleOptions.laps */
+    float       length;                     /* the lap's length, m */
+};
+
+/* The context of car `carIndex', NULL when it has none. */
+const PcLicenseContext *pc_autopilot_license(int carIndex);
+/* The autopilot took the car (pc_autopilot_update): the context and the
+ * safe profile. */
+void pc_autopilot_license_take(RaceCarState *car);
+/* The autopilot gave the car back: the original profile, the guard's log. */
+void pc_autopilot_license_give_back(RaceCarState *car);
+/* DynCar_initialize (pc_autopilot_reset): the car's licence state cleared. */
+void pc_autopilot_license_reset(RaceCarState *car);
+/* car_input_update (T342), between car_input_ai and car_input_ai_apply of a
+ * pad-driven car the computer drives: the guard. */
+void pc_autopilot_license_guard(RaceCarState *car);
+/* car_input_update (T342), after car_input_ai_apply of that car: the
+ * guard's steering offset added to the steering. */
+void pc_autopilot_license_steer(RaceCarState *car);
+/* T366 (ai_brake_factor, ai_drive): 1 while the autopilot drives car `car'
+ * in a stop-in-the-box test whose box was found (finished or not: the
+ * approach's state lasts until the give-back); *x, *y the point the
+ * braking starts for (world: the slack beyond the middle), *at the box's
+ * middle (course distance), *slack how far short of it (m) the car may
+ * already stop: half the box's run less 3 m. */
+int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float *at, float *slack);
+/* T366 (ai_drive), braking for the box's middle `d' m ahead (course
+ * distance): the speed to hold, m/s - 0 on the box (d under the slack +
+ * 0.5 m), else the speed from which a 10 m/s^2 braking ends 0.5 m short
+ * of the middle, at least 10 km/h. */
+float pc_autopilot_license_stop_speed(const RaceCarState *car, float d);
+/* T366 (ai_drive), the look-ahead point `look' m ahead found (*dx, *dy:
+ * relative to the car, world axes): moved across the racing line onto the
+ * slalom path there, while the autopilot drives the car on that line. */
+void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy);
+
+#endif /* !_WIN32 */
+
+#endif /* GAME_APP_PC_AUTOPILOT_LICENSE_H */

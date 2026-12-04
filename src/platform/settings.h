@@ -240,6 +240,12 @@
  *                           entered takes them (game/app/pc_car_tuning.h;
  *                           Game > Surfaces, GAME > EXTRAS > SURFACE GRIP /
  *                           SURFACE RESISTANCE)
+ *   AutopilotPace=normal    normal | fast (Linux only): how the autopilot
+ *                           drives a race's car - the computer driver's own
+ *                           pace, or less lift and brake when the car slides
+ *                           beyond its steering limit (game/app/
+ *                           pc_autopilot.cpp; GAME > AUTOPILOT PACE); the
+ *                           next race's start takes it
  *
  *   [Challenges]            PC (2026-11-14): the challenge modes (the
  *                           launcher's Game > Challenges, the settings menu's
@@ -827,6 +833,15 @@ void set_buy_not_for_sale(bool on);
 bool new_car_assists_off();
 void set_new_car_assists_off(bool on);
 
+#ifndef _WIN32
+/* [Game] AutopilotPace=normal | fast (Linux only): the autopilot's pace
+ * (game/app/pc_autopilot.h), normal by default.  Read at start; set (the
+ * settings menu's GAME > AUTOPILOT PACE): written at once, taken at the next
+ * race's start.  Any thread. */
+bool autopilot_pace_fast();
+void set_autopilot_pace_fast(bool fast);
+#endif
+
 /* PC (2026-11-14): [Challenges] MoneyDecay, CarDecay, CourseShrinkage: the
  * challenge modes (game/app/pc_challenge.h).  Read at start (the launcher's
  * Game > Challenges); set (the settings menu's CHALLENGE MODES): written at
@@ -958,6 +973,12 @@ bool debug_replay_sync();
  * ahead of the car of the view written into the log ("racing line: ...",
  * game/app/pc_racing_line.h).  Read at start. */
 bool debug_racing_line_log();
+/* [Debug] AutopilotToggle=<s>,<s>,... (Linux only; a test switch): the
+ * seconds of each race (from its first frame, the countdown included; 60
+ * frames a second) at which the autopilot's request turns over, off at the
+ * start ("0": on from the first frame); empty, none (game/app/
+ * pc_autopilot.h).  The raw text; read at start. */
+const char *debug_autopilot_toggle();
 #endif
 /* [Debug] CameraYLook: the debug camera moves forward and back along its
  * look, pitch included (else in the heading's horizontal plane). */

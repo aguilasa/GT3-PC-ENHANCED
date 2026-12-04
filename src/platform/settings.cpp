@@ -144,6 +144,7 @@ bool g_debugSyncLog;
 bool g_debugReplaySync;
 #ifndef _WIN32
 bool g_debugRacingLineLog;                      /* [Debug] RacingLineLog */
+char g_debugAutopilotToggle[256];               /* [Debug] AutopilotToggle */
 #endif
 std::atomic<bool> g_debugCameraYLook{false};
 std::atomic<bool> g_debugCameraGround{false};
@@ -178,6 +179,9 @@ std::atomic<bool> g_prizeCarRandomizer{false};  /* [Game] PrizeCarRandomizer */
 std::atomic<bool> g_unrestrictedWheels{false};  /* PC (2026-11-13): [Game] UnrestrictedWheels */
 std::atomic<bool> g_buyNotForSale{false};       /* PC (2026-11-14): [Game] BuyNotForSale */
 std::atomic<bool> g_newCarAssistsOff{false};    /* PC (2026-11-23): [Game] NewCarAssistsOff */
+#ifndef _WIN32
+std::atomic<bool> g_autopilotPaceFast{false};   /* [Game] AutopilotPace */
+#endif
 /* PC (2026-11-14): [Challenges] MoneyDecay, CarDecay, CourseShrinkage */
 const char kChallenges[] = "Challenges";
 const char *const kChallengeKeys[kChallengeCount] = {"MoneyDecay", "CarDecay", "CourseShrinkage"};
@@ -693,6 +697,11 @@ void load()
         g_debugRacingLineLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         if (g_debugRacingLineLog)
             pclog::write("settings: the racing line's strip logged (racing line: ...)");
+        GetPrivateProfileStringA("Debug", "AutopilotToggle", "", g_debugAutopilotToggle,
+                                 sizeof(g_debugAutopilotToggle), ini_path().c_str());
+        if (g_debugAutopilotToggle[0] != '\0')
+            pclog::write("settings: the autopilot's request turned over at %s s of each race (AutopilotToggle)",
+                         g_debugAutopilotToggle);
 #endif
         GetPrivateProfileStringA("Debug", "CameraYLook", "off", con, sizeof(con), ini_path().c_str());
         g_debugCameraYLook = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
@@ -852,6 +861,12 @@ void load()
         g_newCarAssistsOff = _stricmp(on, "on") == 0 || strcmp(on, "1") == 0;
         if (g_newCarAssistsOff.load())
             pclog::write("settings: new cars without assists on");
+#ifndef _WIN32
+        GetPrivateProfileStringA(kGame, "AutopilotPace", "normal", on, sizeof(on), ini_path().c_str());
+        g_autopilotPaceFast = _stricmp(on, "fast") == 0;
+        if (g_autopilotPaceFast.load())
+            pclog::write("settings: autopilot pace fast");
+#endif
         /* PC (2026-11-14): [Challenges] */
         for (int c = 0; c < kChallengeCount; c++) {
             GetPrivateProfileStringA(kChallenges, kChallengeKeys[c], "off", on, sizeof(on), ini_path().c_str());
@@ -1071,6 +1086,21 @@ void set_new_car_assists_off(bool on)
     WritePrivateProfileStringA(kGame, "NewCarAssistsOff", on ? "on" : "off", ini_path().c_str());
     pclog::write("settings: new cars without assists %s (from the next car added to the garage)", on ? "on" : "off");
 }
+
+#ifndef _WIN32
+bool autopilot_pace_fast()
+{
+    return g_autopilotPaceFast.load(std::memory_order_relaxed);
+}
+
+void set_autopilot_pace_fast(bool fast)
+{
+    if (g_autopilotPaceFast.exchange(fast) == fast)
+        return;
+    WritePrivateProfileStringA(kGame, "AutopilotPace", fast ? "fast" : "normal", ini_path().c_str());
+    pclog::write("settings: autopilot pace %s (from the next race's start)", fast ? "fast" : "normal");
+}
+#endif
 
 /* PC (2026-11-14): [Challenges] */
 bool challenge(Challenge c)
@@ -1521,6 +1551,11 @@ bool debug_replay_sync()
 bool debug_racing_line_log()
 {
     return g_debugRacingLineLog;
+}
+
+const char *debug_autopilot_toggle()
+{
+    return g_debugAutopilotToggle;
 }
 #endif
 

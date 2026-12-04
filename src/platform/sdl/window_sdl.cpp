@@ -17,6 +17,7 @@
  * VK_CONTROL / VK_MENU of Windows' messages, the side's (VK_LSHIFT ..
  * VK_RMENU) are down while their key is. */
 #include "platform/window.h"
+#include "platform/autopilot.h"
 #include "platform/cockpit_osd.h"
 #include "platform/debug_camera.h"
 #include "platform/frame_monitor.h"
@@ -449,6 +450,19 @@ void racing_line_key()
     osd::show(text);
 }
 
+/* The autopilot on / off (platform/autopilot.h: in a race only; the F2
+ * menu's GAME > AUTOPILOT), said over the picture for 2 s as the debug
+ * camera's F7 (settings_menu::notice). */
+void autopilot_key()
+{
+    if (!autopilot::in_race())
+        return;
+    autopilot::key();
+    char text[96];
+    snprintf(text, sizeof(text), "%s %s", tr("AUTOPILOT"), autopilot::wanted() ? tr("ON") : tr("OFF"));
+    settings_menu::notice(text, 2.0);
+}
+
 void run_hotkey(int h, bool repeat)
 {
     switch (h) {
@@ -474,6 +488,10 @@ void run_hotkey(int h, bool repeat)
     case input_map::kHotRacingLine:
         if (!repeat)
             racing_line_key();
+        break;
+    case input_map::kHotAutopilot:
+        if (!repeat)
+            autopilot_key();
         break;
     case input_map::kHotSettingsMenu:
         if (!repeat) {
@@ -577,7 +595,7 @@ void key_down_event(int vk, int side, bool repeat, SDL_Keymod mod)
                                  input_map::kHotTrace, input_map::kHotFrameCapture,
                                  input_map::kHotTextureMenu, input_map::kHotTextureRefresh,
                                  input_map::kHotTextureToggle, input_map::kHotScreenshot,
-                                 input_map::kHotRacingLine};
+                                 input_map::kHotRacingLine, input_map::kHotAutopilot};
     for (int h : kFirst)
         if (hot(h)) {
             run_hotkey(h, repeat);

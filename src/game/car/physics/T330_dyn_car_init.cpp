@@ -16,6 +16,9 @@
 #include "game/app/pc_shift.h"                      /* PC (2026-11-08): the realistic gear shift's */
 #include "game/app/pc_clutch.h"                     /* PC (2026-11-09): its clutch mode's */
 #include "game/app/pc_rake.h"                       /* PC (2026-11-14): a rolling start's direction */
+#ifndef _WIN32
+#include "game/app/pc_autopilot.h"                  /* PC (Linux only): the autopilot's state of the car */
+#endif
 // DATA_START 0x0033C3C0
 
 // FUNC 0x001DD0C8 DynCarState_setDriver
@@ -594,6 +597,9 @@ int DynCar_initialize(RaceCarState *car, CarSpec *spec, int sector, int driver,
         car_mode_pit_box(car);                    /* control mode 3: at the box */
         st->pitTimer = 0x78;
     }
+#ifndef _WIN32
+    pc_autopilot_reset(car);                /* PC (Linux only): the autopilot's latch cleared */
+#endif
     car->countdown = 0;
     if (driver == 0 && ((u32)(startType - 2) < 3 || startType == 8)) {
         car_mode_computer(car);                    /* control mode 1: the computer drives first */
