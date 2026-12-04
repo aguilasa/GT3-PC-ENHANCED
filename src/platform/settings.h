@@ -979,6 +979,11 @@ bool debug_racing_line_log();
  * start ("0": on from the first frame); empty, none (game/app/
  * pc_autopilot.h).  The raw text; read at start. */
 const char *debug_autopilot_toggle();
+/* [Debug] TuningAdvisorLog=off | on (Linux only): on, the tuning advisor's
+ * car, event, course and profile written into the log as they change on the
+ * GT mode menus ("PC: tuning: ...", game/app/pc_tuning_advisor.h).  Read at
+ * start. */
+bool debug_tuning_advisor_log();
 #endif
 /* [Debug] CameraYLook: the debug camera moves forward and back along its
  * look, pitch included (else in the heading's horizontal plane). */

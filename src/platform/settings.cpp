@@ -145,6 +145,7 @@ bool g_debugReplaySync;
 #ifndef _WIN32
 bool g_debugRacingLineLog;                      /* [Debug] RacingLineLog */
 char g_debugAutopilotToggle[256];               /* [Debug] AutopilotToggle */
+bool g_debugTuningAdvisorLog;                   /* [Debug] TuningAdvisorLog */
 #endif
 std::atomic<bool> g_debugCameraYLook{false};
 std::atomic<bool> g_debugCameraGround{false};
@@ -702,6 +703,10 @@ void load()
         if (g_debugAutopilotToggle[0] != '\0')
             pclog::write("settings: the autopilot's request turned over at %s s of each race (AutopilotToggle)",
                          g_debugAutopilotToggle);
+        GetPrivateProfileStringA("Debug", "TuningAdvisorLog", "off", con, sizeof(con), ini_path().c_str());
+        g_debugTuningAdvisorLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
+        if (g_debugTuningAdvisorLog)
+            pclog::write("settings: the tuning advisor's car, event and course logged (PC: tuning: ...)");
 #endif
         GetPrivateProfileStringA("Debug", "CameraYLook", "off", con, sizeof(con), ini_path().c_str());
         g_debugCameraYLook = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
@@ -1556,6 +1561,11 @@ bool debug_racing_line_log()
 const char *debug_autopilot_toggle()
 {
     return g_debugAutopilotToggle;
+}
+
+bool debug_tuning_advisor_log()
+{
+    return g_debugTuningAdvisorLog;
 }
 #endif
 
