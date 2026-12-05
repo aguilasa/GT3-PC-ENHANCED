@@ -1,8 +1,5 @@
 /* pc_racing_line.cpp - PC: the racing line on the road (pc_racing_line.h).
- * No original: new PC code.  Linux only: the whole body is left out of the
- * Windows build (this file is compiled there too, by the game's GLOB). */
-#ifndef _WIN32
-
+ * No original: new PC code. */
 #include "libc.h"
 #include "game/app/pc_racing_line.h"
 #include "game/race/core/T130_race_ps2_base.h"        /* RacePS2Base (getReplayMode) */
@@ -24,9 +21,12 @@
 #include "game/app/pc_debugcam.h"                     /* pc_debugcam_owns */
 #include "engine/pgl/G001_flare.h"                    /* GsContext, gfx_alloc_tail, strip_*, gfx_* */
 #include "platform/log.h"
+#include "platform/osd.h"
 #include "platform/settings.h"
+#include "platform/ui_text.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 /* The drawing context (engine/pgl/pgl_port.h): its state is read to be put
@@ -569,4 +569,11 @@ void pc_racing_line_draw(RacePS2Base *race, CameraManager *cm)
         log_frame(race, cm, car, cl, vs, lap, dist, carTarget);
 }
 
-#endif /* !_WIN32 */
+void pc_racing_line_toggle()
+{
+    const bool on = !settings::racing_line();
+    settings::set_racing_line(on);
+    char text[96];
+    snprintf(text, sizeof(text), "%s: %s", tr("RACING LINE"), on ? tr("ON") : tr("OFF"));
+    osd::show(text);
+}
