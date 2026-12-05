@@ -1859,6 +1859,7 @@ void build_options()
         {{L"4:3", L"4:3"}, {L"16:10", L"16:10"}, {L"16:9", L"16:9"}, {L"21:9", L"21:9"}, {L"32:9", L"32:9"}});
     add_slider(TAB_GAME, tr(L"HUD safe zone"), L"Graphics", L"HudSafeZone", L"100", 75, 100, 1, 0, safe_zone_text);
     add(TAB_GAME, tr(L"Replay logo"), L"Graphics", L"ReplayLogo", L"on", {{tr(L"On"), L"on"}, {tr(L"Off"), L"off"}});
+    add(TAB_GAME, tr(L"Racing line"), L"Graphics", L"RacingLine", L"off", {{tr(L"Off"), L"off"}, {tr(L"On"), L"on"}});
     for (const HudColorInfo &c : kHudColors) {
         Option o;
         o.tab = TAB_GAME;

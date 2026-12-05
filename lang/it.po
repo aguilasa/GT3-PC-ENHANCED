@@ -2832,6 +2832,10 @@ msgid "Replay logo"
 msgstr "Logo replay"
 
 #: src/launcher/ui.cpp
+msgid "Racing line"
+msgstr ""
+
+#: src/launcher/ui.cpp
 msgid "Field of view"
 msgstr "Campo visivo"
 
