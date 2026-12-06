@@ -2833,7 +2833,7 @@ msgstr "Logo des replays"
 
 #: src/launcher/ui.cpp
 msgid "Racing line"
-msgstr ""
+msgstr "Trajectoire idéale"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"

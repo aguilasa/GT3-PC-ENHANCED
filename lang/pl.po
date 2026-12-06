@@ -2833,7 +2833,7 @@ msgstr "Logo powtórki"
 
 #: src/launcher/ui.cpp
 msgid "Racing line"
-msgstr ""
+msgstr "Linia wyścigowa"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"

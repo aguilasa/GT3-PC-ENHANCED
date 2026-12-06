@@ -2833,7 +2833,7 @@ msgstr "Логотип в повторах"
 
 #: src/launcher/ui.cpp
 msgid "Racing line"
-msgstr ""
+msgstr "Гоночная траектория"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"

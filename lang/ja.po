@@ -2833,7 +2833,7 @@ msgstr "リプレイロゴ"
 
 #: src/launcher/ui.cpp
 msgid "Racing line"
-msgstr ""
+msgstr "レコードライン"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"

@@ -2833,7 +2833,7 @@ msgstr "Logotipo de repetición"
 
 #: src/launcher/ui.cpp
 msgid "Racing line"
-msgstr ""
+msgstr "Trazada ideal"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"

@@ -2833,7 +2833,7 @@ msgstr "Wiederholungslogo"
 
 #: src/launcher/ui.cpp
 msgid "Racing line"
-msgstr ""
+msgstr "Ideallinie"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"
