@@ -300,11 +300,25 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
         }
     }
 
+    /* required by the event (EVENT filter): the dirt tyres of a needTire 9
+     * race the car does not own (check_regulation's flag [0]) */
+    Candidate required;
+    bool hasRequired = false;
+    if (event && (regBase & 1u) != 0 && real->partExists(PART_FRONT_TIRE_DIRT) != 0) {
+        required.part = PART_FRONT_TIRE_DIRT;
+        required.category = real->getPartCategory(PART_FRONT_TIRE_DIRT);
+        required.price = real->getPartPrice(PART_FRONT_TIRE_DIRT);
+        required.after = b;
+        required.prio = tuning_priority(PART_FRONT_TIRE_DIRT);
+        hasRequired = required.price > 0;
+    }
+
     char regText[0x60];
     regulation_text(regBase, regText, sizeof(regText));
-    pclog::write("PC: tuning: analysis car %s (%016llX) money %lld power %d %s (%d PS) weight %d kg kg/PS %.2f "
+    pclog::write("PC: tuning: analysis car %s (%016llX) %s money %lld power %d %s (%d PS) weight %d kg kg/PS %.2f "
                  "event %s regulation %s candidates %zu wP=%.1f wW=%.3f",
-                 ctx.carName, (unsigned long long)ctx.carCode, (long long)money, b.shown, unit, b.ps, b.kg,
+                 ctx.carName, (unsigned long long)ctx.carCode, real->isTurbo() != 0 ? "turbo" : "NA",
+                 (long long)money, b.shown, unit, b.ps, b.kg,
                  b.ps > 0 ? (double)b.kg / b.ps : 0.0, event ? ctx.event : "none",
                  event ? (regBase == 0 ? "ok" : regText) : "-", cands.size(), wP, wW);
     pclog::write("PC: tuning: real car before equip=%016llX owned=%016llX", (unsigned long long)equipBefore,
@@ -314,9 +328,9 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
     for (const Candidate &c : cands) {
         tuning_adjust_text(c.unlocks, unlocks, sizeof(unlocks));
         regulation_text(c.regNew, regText, sizeof(regText));
-        pclog::write("PC: tuning: cand %s (0x%02X) price=%d dPS=%+d dKg=%+d after=%d %s unlocks: %s reg=%s tier=%s "
-                     "score=%.3f%s%s",
-                     tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, c.after.shown, unit, unlocks,
+        pclog::write("PC: tuning: cand %s (0x%02X) price=%d dPS=%+d dKg=%+d power %d->%d %s unlocks: %s reg=%s "
+                     "tier=%s score=%.3f%s%s",
+                     tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, b.shown, c.after.shown, unit, unlocks,
                      !event ? "-" : (c.regNew == 0 ? "ok" : regText), tier_name(c.prio.tier), c.score,
                      c.price > money ? " over-balance" : "", c.prio.controlWarning ? " warn:control" : "");
     }
@@ -326,6 +340,10 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
                      "(fit it on the Settings screen)",
                      tuning_part_name(c.part), c.part, c.dPS, c.dKg, c.after.shown, unit, unlocks);
     }
+    if (hasRequired)
+        pclog::write("PC: tuning: required %s (0x%02X) price=%d (the event needs them)%s",
+                     tuning_part_name(required.part), required.part, required.price,
+                     required.price > money ? " over-balance" : "");
 
     /* the oil change: its service price, the power of fresh oil */
     {
@@ -343,8 +361,6 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
         for (const Candidate &c : cands) {
             if (c.price > money)
                 continue;               /* BALANCE */
-            if (fs.event && c.regNew != 0)
-                continue;               /* EVENT: not allowed in this event */
             if (fs.value ? (c.gain <= 0.0 && c.prio.tier == TUNING_TIER_OTHER && c.unlocks == 0) : c.gain <= 0.0)
                 continue;
             list.push_back(&c);
@@ -362,6 +378,8 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
                 return x->price < y->price;
             return x->part < y->part;
         });
+        if (fs.event && hasRequired && required.price <= money)
+            list.insert(list.begin(), &required);      /* EVENT: what the event needs, first */
 
         /* greedy: in that order, what fits in the money left */
         s64 left = money;
@@ -374,11 +392,13 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
         order[0] = '\0';
         for (size_t i = 0; i < list.size(); i++) {
             const Candidate &c = *list[i];
-            const char *why = "pick";
+            const char *why = &c == &required ? "pick:required" : "pick";
             bool clash = false;
             for (int cat : taken)
                 clash = clash || conflicts(cat, c.category);
-            if (clash)
+            if (fs.event && c.regNew != 0)
+                why = "skip:not-allowed-in-event";      /* EVENT: the regulation's mark */
+            else if (clash)
                 why = "skip:same-category";
             else if (c.price > left)
                 why = "skip:money-left";
@@ -389,10 +409,11 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
                 picks++;
             }
             const int bonus = fs.value ? (TUNING_TIER_POWER - c.prio.tier) * 100 - c.prio.rank : 0;
-            pclog::write("PC: tuning: buy[%s] #%zu %s (0x%02X) price=%d dPS=%+d dKg=%+d score=%.3f bonus=%d %s "
-                         "left=%lld",
-                         fs.name, i + 1, tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, c.score, bonus,
-                         why, (long long)left);
+            tuning_adjust_text(c.unlocks, unlocks, sizeof(unlocks));
+            pclog::write("PC: tuning: buy[%s] #%zu %s (0x%02X) price=%d dPS=%+d dKg=%+d unlocks: %s score=%.3f "
+                         "bonus=%d %s left=%lld%s",
+                         fs.name, i + 1, tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, unlocks, c.score,
+                         bonus, why, (long long)left, c.prio.controlWarning ? " warn:control" : "");
             if (on < sizeof(order))
                 on += snprintf(order + on, sizeof(order) - on, "%s%02X", on > 0 ? "," : "", c.part);
         }
