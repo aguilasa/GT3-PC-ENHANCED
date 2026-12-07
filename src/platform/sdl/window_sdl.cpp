@@ -17,6 +17,7 @@
  * VK_CONTROL / VK_MENU of Windows' messages, the side's (VK_LSHIFT ..
  * VK_RMENU) are down while their key is. */
 #include "platform/window.h"
+#include "game/app/pc_racing_line.h"
 #include "platform/autopilot.h"
 #include "platform/cockpit_osd.h"
 #include "platform/debug_camera.h"
@@ -443,11 +444,7 @@ void apply_mode_now(settings::DisplayMode m, bool remember)
  * (F12's message, platform/osd.h). */
 void racing_line_key()
 {
-    const bool on = !settings::racing_line();
-    settings::set_racing_line(on);
-    char text[96];
-    snprintf(text, sizeof(text), "%s: %s", tr("RACING LINE"), on ? tr("ON") : tr("OFF"));
-    osd::show(text);
+    pc_racing_line_toggle();
 }
 
 /* The autopilot on / off (platform/autopilot.h: in a race only; the F2

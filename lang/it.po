@@ -355,8 +355,8 @@ msgstr "%+7.1f°"
 msgid "%s   COCKPIT%s"
 msgstr "%s   ABITACOLO%s"
 
-#: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
-#: src/platform/sdl/window_sdl.cpp
+#: src/game/app/pc_headcam.cpp src/game/app/pc_racing_line.cpp src/platform/settings_menu.cpp
+#: src/platform/texture_menu.cpp src/platform/sdl/window_sdl.cpp
 msgid "OFF"
 msgstr "NO"
 
@@ -364,10 +364,14 @@ msgstr "NO"
 msgid "ON (NOT FOUND)"
 msgstr "SÌ (NON TROVATO)"
 
-#: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
-#: src/platform/sdl/window_sdl.cpp
+#: src/game/app/pc_headcam.cpp src/game/app/pc_racing_line.cpp src/platform/settings_menu.cpp
+#: src/platform/texture_menu.cpp src/platform/sdl/window_sdl.cpp
 msgid "ON"
 msgstr "SÌ"
+
+#: src/game/app/pc_racing_line.cpp src/platform/settings_menu.cpp
+msgid "RACING LINE"
+msgstr ""
 
 #: src/game/camera/T378_onboard_camera.cpp
 msgid "Driver"
@@ -2826,6 +2830,10 @@ msgstr "Area sicura HUD"
 #: src/launcher/ui.cpp
 msgid "Replay logo"
 msgstr "Logo replay"
+
+#: src/launcher/ui.cpp
+msgid "Racing line"
+msgstr "Traiettoria ideale"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"
@@ -5657,10 +5665,6 @@ msgid ""
 msgstr ""
 "IL LOGO GT NELL'ANGOLO IN BASSO A DESTRA\n"
 "DEI REPLAY E DELLE DEMO."
-
-#: src/platform/settings_menu.cpp src/platform/sdl/window_sdl.cpp
-msgid "RACING LINE"
-msgstr ""
 
 #: src/platform/settings_menu.cpp
 msgid ""

@@ -1,5 +1,6 @@
 /* window.cpp - the game window of GT3 PC (window.h). */
 #include "platform/window.h"
+#include "game/app/pc_racing_line.h"            /* PC (2026-12-05): the racing line's hotkey */
 #include "platform/cockpit_osd.h"              /* PC (2026-11-08): the cockpit camera's calibration */
 #include "platform/debug_camera.h"
 #include "platform/frame_monitor.h"
@@ -214,6 +215,12 @@ void run_hotkey(HWND hwnd, int h, bool repeat)
         if (!repeat)
             screenshot::request();
         break;
+    case input_map::kHotRacingLine:
+        /* PC (2026-12-05): T, not repeated: the racing line on the road off /
+         * on (game/app/pc_racing_line.h), the menus shown too */
+        if (!repeat)
+            pc_racing_line_toggle();
+        break;
     case input_map::kHotSettingsMenu:
         /* F2, not repeated: the settings menu, which takes the keys while it
          * is shown (the game's held keys let go) */
@@ -389,7 +396,8 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                                      input_map::kHotDebugCamera, input_map::kHotFlickerCapture,
                                      input_map::kHotTrace, input_map::kHotFrameCapture,
                                      input_map::kHotTextureMenu, input_map::kHotTextureRefresh,
-                                     input_map::kHotTextureToggle, input_map::kHotScreenshot};
+                                     input_map::kHotTextureToggle, input_map::kHotScreenshot,
+                                     input_map::kHotRacingLine};
         for (int h : kFirst)
             if (hot(h)) {
                 run_hotkey(hwnd, h, repeat);

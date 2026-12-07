@@ -355,8 +355,8 @@ msgstr "%+7.1f°"
 msgid "%s   COCKPIT%s"
 msgstr "%s   КОКПИТ%s"
 
-#: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
-#: src/platform/sdl/window_sdl.cpp
+#: src/game/app/pc_headcam.cpp src/game/app/pc_racing_line.cpp src/platform/settings_menu.cpp
+#: src/platform/texture_menu.cpp src/platform/sdl/window_sdl.cpp
 msgid "OFF"
 msgstr "ВЫКЛ."
 
@@ -364,10 +364,14 @@ msgstr "ВЫКЛ."
 msgid "ON (NOT FOUND)"
 msgstr "ВКЛ. (НЕ НАЙДЕНА)"
 
-#: src/game/app/pc_headcam.cpp src/platform/settings_menu.cpp src/platform/texture_menu.cpp
-#: src/platform/sdl/window_sdl.cpp
+#: src/game/app/pc_headcam.cpp src/game/app/pc_racing_line.cpp src/platform/settings_menu.cpp
+#: src/platform/texture_menu.cpp src/platform/sdl/window_sdl.cpp
 msgid "ON"
 msgstr "ВКЛ."
+
+#: src/game/app/pc_racing_line.cpp src/platform/settings_menu.cpp
+msgid "RACING LINE"
+msgstr ""
 
 #: src/game/camera/T378_onboard_camera.cpp
 msgid "Driver"
@@ -2826,6 +2830,10 @@ msgstr "Безопасная зона HUD"
 #: src/launcher/ui.cpp
 msgid "Replay logo"
 msgstr "Логотип в повторах"
+
+#: src/launcher/ui.cpp
+msgid "Racing line"
+msgstr "Гоночная траектория"
 
 #: src/launcher/ui.cpp
 msgid "Field of view"
@@ -5656,10 +5664,6 @@ msgid ""
 msgstr ""
 "ЛОГОТИП GT В ПРАВОМ НИЖНЕМ УГЛУ\n"
 "ПОВТОРОВ И ДЕМО."
-
-#: src/platform/settings_menu.cpp src/platform/sdl/window_sdl.cpp
-msgid "RACING LINE"
-msgstr ""
 
 #: src/platform/settings_menu.cpp
 msgid ""
