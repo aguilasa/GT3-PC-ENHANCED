@@ -11,6 +11,7 @@
 #include "game/data/T518_unit_settings.h"        /* g_002F59D8 (the shown power unit) */
 #include "game/menu/gtmode/T045_reguration_result.h"    /* RegurationResult */
 #include "game/car/model/T278_show_room_car.h"   /* ShowRoomCar (power, weight) */
+#include "game/car/physics/T280_car_condition.h"  /* CarCondition (a rival's: a new car) */
 #include "game/app/pc_tuning_rules.h"
 #include "platform/log.h"
 #include "platform/settings.h"
@@ -46,6 +47,7 @@ bool g_resolved;                        /* g_ctx was resolved once */
 char g_page[0x40];                      /* the page of the last log line */
 bool g_logPending;                      /* g_ctx changed since the last log line */
 double g_ms;                            /* the milliseconds its last resolution took */
+unsigned g_runs;                        /* purchase analyses run since the start */
 
 unsigned long long now_ms()
 {
@@ -94,15 +96,16 @@ void log_context(const Context &ctx, const char *page, double ms)
     else
         snprintf(car, sizeof(car), "%s (%016llX)", ctx.carName, (unsigned long long)ctx.carCode);
     if (ctx.event[0] == '\0')
-        pclog::write("PC: tuning: car %s event none profile %s page %s ms=%.3f", car, ctx.profile, page, ms);
+        pclog::write("PC: tuning: car %s event none profile %s page %s ms=%.3f analyses=%u", car, ctx.profile, page,
+                     ms, g_runs);
     else if (!ctx.known)
-        pclog::write("PC: tuning: car %s event %s unknown profile %s page %s ms=%.3f", car, ctx.event,
-                     ctx.profile, page, ms);
+        pclog::write("PC: tuning: car %s event %s unknown profile %s page %s ms=%.3f analyses=%u", car, ctx.event,
+                     ctx.profile, page, ms, g_runs);
     else
         pclog::write("PC: tuning: car %s event %s course %s kind %d reverse %d profile %s (\"%s\") page %s "
-                     "ms=%.3f",
+                     "ms=%.3f analyses=%u",
                      car, ctx.event, ctx.course, ctx.kind, ctx.reverse ? 1 : 0, ctx.profile, ctx.courseName,
-                     page, ms);
+                     page, ms, g_runs);
 }
 
 /* ---- the purchase analysis ----------------------------------------------
@@ -150,6 +153,12 @@ struct Candidate {
     double score = 0.0;                 /* gain per 1000 credits */
 };
 
+/* The optional filters the player chose (BALANCE is always on): both on
+ * until the panel's filter row sets them.  The log shows the four states
+ * anyway; the key holds the choice so that a change runs it again. */
+const unsigned kFilterEvent = 1u, kFilterValue = 2u;
+std::atomic<unsigned> g_filters{kFilterEvent | kFilterValue};
+
 /* The last analysis' key: it runs again only when one of these changes. */
 struct AnalysisKey {
     const GarageCar *car = nullptr;
@@ -159,6 +168,19 @@ struct AnalysisKey {
     s64 money = 0;
     float oil = 0.0f;
     char event[0x40] = "";
+    unsigned filters = 0;
+};
+
+/* The event's rivals: each entry car set up as RaceDataBase::setupEntryCar
+ * does (T484), on a CarEquipments of its own, its power and weight from a
+ * ShowRoomCar in a new condition (as the grid order by power, T102).  An
+ * estimate: the AI's boost and restrictor are not counted. */
+struct Rivals {
+    int count = 0;                      /* entry cars with a record */
+    double best = 0.0;                  /* the lowest kg/PS */
+    double median = 0.0;
+    char bestName[0x80] = "";
+    int bestPS = 0, bestKg = 0;
 };
 
 ShowRoomCar g_showroom;                 /* 0x1344 bytes: kept off the stack */
@@ -249,9 +271,67 @@ void regulation_text(unsigned flags, char *buf, size_t size)
         snprintf(buf, size, "-");
 }
 
+Rivals rivals_of(u64 eventCode)
+{
+    Rivals r;
+    const RaceEvent *ev = (const RaceEvent *)g_002EBD88.getRecord(CARDB_RACE, eventCode);
+    if (ev == nullptr)
+        return r;
+    const u64 none = nameToCode("-");
+    std::vector<double> ratios;
+    CarEquipments rival;
+    for (int i = 0; i < 0x20 && ev->entries[i] != none; i++) {
+        const PresetCarRecord *preset =
+            (const PresetCarRecord *)g_002EBD88.getRecord(CARDB_ENTRY_CAR, ev->entries[i]);
+        if (preset == nullptr || rival.setPreset(preset) == 0)
+            continue;
+        rival.setColorCode(ev->entryColor[i]);
+        rival.loadPresetSettings(preset);
+        rival.presetCar = 1;
+        CarCondition cond;              /* a new car */
+        int rpm;
+        g_showroom.SetupShowRoomCar(&rival, &cond);
+        const int ps = g_showroom.pcPowerPS(&rpm, 0);
+        const int kg = g_showroom.spec.weight;
+        if (ps <= 0)
+            continue;
+        const double ratio = (double)kg / ps;
+        char name[0x80];
+        snprintf(name, sizeof(name), "%s %s", rival.getName1(), rival.getName2());
+        size_t n = strlen(name);
+        while (n > 0 && name[n - 1] == ' ')
+            name[--n] = '\0';
+        pclog::write("PC: tuning: rival #%d %s %d PS %d kg kg/PS %.2f", i + 1, name, ps, kg, ratio);
+        if (ratios.empty() || ratio < r.best) {
+            r.best = ratio;
+            r.bestPS = ps;
+            r.bestKg = kg;
+            copy(r.bestName, sizeof(r.bestName), name);
+        }
+        ratios.push_back(ratio);
+    }
+    r.count = (int)ratios.size();
+    if (!ratios.empty()) {
+        std::sort(ratios.begin(), ratios.end());
+        const size_t m = ratios.size() / 2;
+        r.median = ratios.size() % 2 != 0 ? ratios[m] : (ratios[m - 1] + ratios[m]) / 2.0;
+    }
+    return r;
+}
+
+/* The power the car needs, at its weight, to reach kg/PS `target'. */
+int deficit_ps(int kg, int ps, double target)
+{
+    if (target <= 0.0 || kg <= 0)
+        return 0;
+    const double need = kg / target - ps;
+    return need > 0.0 ? (int)(need + 0.999) : 0;
+}
+
 void analyse(GarageCar *real, const Context &ctx, s64 money)
 {
     const auto t0 = std::chrono::steady_clock::now();
+    g_runs++;
     const u64 equipBefore = equip_hash(*real);
     const u64 ownedBefore = owned_hash(*real);
     const char *unit = g_002F59D8.powerName();
@@ -323,6 +403,22 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
                  event ? (regBase == 0 ? "ok" : regText) : "-", cands.size(), wP, wW);
     pclog::write("PC: tuning: real car before equip=%016llX owned=%016llX", (unsigned long long)equipBefore,
                  (unsigned long long)ownedBefore);
+
+    /* the event's rivals (EVENT filter) */
+    double rivalsMs = 0.0;
+    if (event) {
+        const auto r0 = std::chrono::steady_clock::now();
+        const Rivals rv = rivals_of(eventCode);
+        rivalsMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
+        const double mine = b.ps > 0 ? (double)b.kg / b.ps : 0.0;
+        if (rv.count == 0)
+            pclog::write("PC: tuning: rivals: none (event %s) player %.2f kg/PS", ctx.event, mine);
+        else
+            pclog::write("PC: tuning: rivals: best %.2f median %.2f deficit %d PS player %.2f kg/PS "
+                         "median-deficit %d PS n=%d best-car %s (%d PS %d kg) estimate ms=%.3f",
+                         rv.best, rv.median, deficit_ps(b.kg, b.ps, rv.best), mine,
+                         deficit_ps(b.kg, b.ps, rv.median), rv.count, rv.bestName, rv.bestPS, rv.bestKg, rivalsMs);
+    }
 
     char unlocks[0x100];
     for (const Candidate &c : cands) {
@@ -428,9 +524,11 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
     const u64 equipAfter = equip_hash(*real);
     const u64 ownedAfter = owned_hash(*real);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    pclog::write("PC: tuning: real car after equip=%016llX owned=%016llX %s ms=%.3f",
+    pclog::write("PC: tuning: real car after equip=%016llX owned=%016llX %s run=%u event %s rivals-ms=%.3f "
+                 "ms=%.3f",
                  (unsigned long long)equipAfter, (unsigned long long)ownedAfter,
-                 equipAfter == equipBefore && ownedAfter == ownedBefore ? "same" : "CHANGED", ms);
+                 equipAfter == equipBefore && ownedAfter == ownedBefore ? "same" : "CHANGED", g_runs,
+                 event ? ctx.event : "none", rivalsMs, ms);
 }
 
 } // namespace
@@ -480,7 +578,7 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     }
 
     /* the purchase analysis, again when the car, its parts, its oil, the
-     * money or the event changed */
+     * money, the event or the filters changed */
     if (car == nullptr)
         return;
     AnalysisKey key;
@@ -492,9 +590,10 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     key.money = gs->getMoney();
     key.oil = car->getOilMileage();
     copy(key.event, sizeof(key.event), event);
+    key.filters = g_filters.load(std::memory_order_relaxed);
     if (g_analysed && key.car == g_key.car && key.index == g_key.index && key.carCode == g_key.carCode &&
         key.equip == g_key.equip && key.owned == g_key.owned && key.money == g_key.money && key.oil == g_key.oil &&
-        strcmp(key.event, g_key.event) == 0)
+        strcmp(key.event, g_key.event) == 0 && key.filters == g_key.filters)
         return;
     g_key = key;
     g_analysed = true;
