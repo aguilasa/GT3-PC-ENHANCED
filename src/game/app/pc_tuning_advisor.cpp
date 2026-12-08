@@ -13,6 +13,7 @@
 #include "game/car/model/T278_show_room_car.h"   /* ShowRoomCar (power, weight) */
 #include "game/car/physics/T280_car_condition.h"  /* CarCondition (a rival's: a new car) */
 #include "game/app/pc_tuning_rules.h"
+#include "platform/fpu.h"
 #include "platform/log.h"
 #include "platform/settings.h"
 #include "platform/tuning_osd.h"
@@ -53,13 +54,31 @@ double g_ms;                            /* the milliseconds its last resolution 
 unsigned g_runs;                        /* purchase analyses run since the start */
 bool g_logOn;                           /* [Debug] TuningAdvisorLog (the analysis' lines) */
 
+/* Text is formatted in the default FPU mode (round to nearest): the game
+ * thread runs in the EE's (round toward zero, platform/fpu.h), where printf
+ * truncates "%.2f" (7.65625 would print 7.65).  The figures themselves are
+ * still computed in the game's mode, before the call. */
+
 /* An analysis line, with [Debug] TuningAdvisorLog=on only (the analysis
  * also runs for the panel alone). */
-#define TLOG(...)                       \
-    do {                                \
-        if (g_logOn)                    \
-            pclog::write(__VA_ARGS__);  \
+#define TLOG(...)                               \
+    do {                                        \
+        if (g_logOn) {                          \
+            fpu::DefaultFpuMode tlogNearest;    \
+            pclog::write(__VA_ARGS__);          \
+        }                                       \
     } while (0)
+
+/* A panel line: ui_text's trf in the default FPU mode.  Same name, so the
+ * calls below stay trf("...", ...) for lang_sync's extraction; inside this
+ * namespace it hides ::trf, and outside it the template is the better match
+ * for any call with arguments. */
+template <typename... Args>
+std::string trf(const char *english, Args... args)
+{
+    fpu::DefaultFpuMode nearest;
+    return ::trf(english, args...);
+}
 
 unsigned long long now_ms()
 {
@@ -107,6 +126,7 @@ void log_context(const Context &ctx, const char *page, double ms)
         copy(car, sizeof(car), "none");
     else
         snprintf(car, sizeof(car), "%s (%016llX)", ctx.carName, (unsigned long long)ctx.carCode);
+    fpu::DefaultFpuMode nearest;
     if (ctx.event[0] == '\0')
         pclog::write("PC: tuning: car %s event none profile %s page %s ms=%.3f analyses=%u", car, ctx.profile, page,
                      ms, g_runs);
