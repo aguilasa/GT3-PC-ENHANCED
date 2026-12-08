@@ -14,7 +14,9 @@
  *   intercooler), then the parts that unlock settings (fully customizable
  *   suspension, transmission and LSD, brake controller, VCD, AYC), last
  *   the expensive power (NA tune 2 / 3, turbo 2 / 3 / 4; NA tune 3 and
- *   turbo 4 carry a car control warning). */
+ *   turbo 4 carry a car control warning).
+ * - The setting proposals: a profile per course and the shared rules,
+ *   mapped onto each setting's range (below). */
 #ifndef GAME_APP_PC_TUNING_RULES_H
 #define GAME_APP_PC_TUNING_RULES_H
 
@@ -78,6 +80,86 @@ TuningPriority tuning_priority(int part);
 
 /* The tyre parts (front and rear, 0x38 .. 0x4D): left to the tyre advice. */
 bool tuning_is_tire(int part);
+
+/* ---- the setting proposals (the SETTINGS tab) ---------------------------
+ * A profile per course (its base label, "r_" dropped), plus GENERAL (no
+ * event, or a course without a row) and DIRT (any dirt course).  Each
+ * figure is a step of 1 .. 5 on the setting's own range, front and rear
+ * apart where the course wants a bias: 1 the softest / lowest / shortest /
+ * least, 5 the stiffest / highest / longest / most.  The step becomes a
+ * value as v = lo + round((q - 1) / 4 x (hi - lo)), clamped to lo .. hi.
+ *
+ * Rules every profile shares:
+ * - rebound about twice the bound (the bound taken from the lower half of
+ *   its range so that twice it still fits);
+ * - camber: front 3.0 .. 4.5 deg by the profile's camber step, rear 2.5;
+ * - toe zero (the stored 0x80);
+ * - LSD moderate (initial and deceleration low, acceleration middle; a
+ *   step more acceleration on dirt);
+ * - VCD: on tarmac towards the rear, on dirt even (the setting is the front
+ *   axle's share of the torque, 50 = even: see kTuningVcdIsFrontShare);
+ * - the auto gear level: step 1 the shortest (sport) .. 5 the longest
+ *   (wide); the Test Course never gets the longest;
+ * - the final gear stays as it is (shown, never changed). */
+struct TuningProfile {
+    const char *label;                  /* base course label, "GENERAL" or "DIRT" */
+    signed char spring[2];              /* [0] front, [1] rear */
+    signed char height[2];
+    signed char damper[2];              /* sports / semi-racing damper, full custom bound */
+    signed char stabilizer[2];
+    signed char brake[2];
+    signed char downforce[2];
+    signed char gear;                   /* the auto gear level */
+    signed char camber;                 /* front camber: 1 = 3.0 deg .. 5 = 4.5 deg */
+    bool dirt;
+    bool notLongestGear;                /* never the auto level's maximum */
+};
+
+/* The profile of `label' (a course's base label, "GENERAL" or "DIRT");
+ * GENERAL when the table has no row for it (*found false). */
+const TuningProfile &tuning_profile(const char *label, bool *found);
+
+/* lo + round((q - 1) / 4 x (hi - lo)), clamped to lo .. hi (q 1 .. 5). */
+int tuning_scale(int q, int lo, int hi);
+
+/* How a setting's stored value reads on the Settings screen. */
+enum TuningUnit {
+    TUNING_UNIT_PLAIN,                  /* the number */
+    TUNING_UNIT_TENTH,                  /* x 0.1 (spring rate, camber) */
+    TUNING_UNIT_HUNDREDTH,              /* x 0.01 (downforce) */
+    TUNING_UNIT_THOUSANDTH,             /* x 0.001 (gear ratios) */
+    TUNING_UNIT_TOE,                    /* (v - 0x80) x 0.5 */
+    TUNING_UNIT_PERCENT,                /* "v %" (VCD) */
+    TUNING_UNIT_ASM,                    /* level v - 1 */
+    TUNING_UNIT_TCS                     /* level count - v (aux: count) */
+};
+
+/* One adjustable setting of the car: its stored value now, the proposal,
+ * and the range the Settings screen allows (stored units). */
+struct TuningSetting {
+    int adjust;                         /* its TuningAdjust bit index */
+    const char *key;                    /* the log's name ("spring-f") */
+    const char *label;                  /* the panel's (English, N_ marked) */
+    int cur, sug, lo, hi;
+    int unit;                           /* TuningUnit */
+    int aux;
+};
+
+/* The settings of `car' its fitted parts unlock (tuning_adjust_mask), each
+ * side whose range is a single value left out, with the proposal of
+ * profile `p', into out[0 .. max - 1]; returns how many.  Reads the car
+ * only (the auto gear's ratios through getSpec and gear_auto_ratios, as the
+ * Settings screen's level slider sets them). */
+int tuning_settings(CarEquipments &car, const TuningProfile &p, TuningSetting *out, int max);
+
+/* Stored value v of `s' as the Settings screen shows it ("4.5", "-0.5",
+ * "3.250", "40 %"), integers only. */
+void tuning_setting_text(const TuningSetting &s, int v, char *buf, int size);
+
+/* The VCD setting is the front axle's share of the drive torque (T293
+ * drivetrain_layout: awdSplit x 0.01 is the front torque asked for, T344;
+ * 50 and over lock the centre): a higher number sends more to the front. */
+constexpr bool kTuningVcdIsFrontShare = true;
 
 #endif /* !_WIN32 */
 

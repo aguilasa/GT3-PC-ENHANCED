@@ -426,6 +426,56 @@ std::string part_line(const char *lead, const Candidate &c)
                credits(c.price).c_str(), c.dPS, c.dKg);
 }
 
+/* The SETTINGS tab's proposals (pc_tuning_rules.h) on the copy `car' of the
+ * car in use, by the AUTO profile: the event's course (GENERAL without an
+ * event or a row for the course, DIRT on dirt).  The log gets a "settings"
+ * line (the profile, the adjustable and the locked settings) and a
+ * "setting" line per adjustable setting, with its value now, the proposal
+ * and the range; locked settings are in neither the log nor the panel. */
+std::vector<std::string> settings_tab(GarageCar &car, const Context &ctx, unsigned adjust)
+{
+    bool found = false;
+    const TuningProfile &prof = tuning_profile(ctx.profile, &found);
+    TuningSetting list[64];
+    const int n = tuning_settings(car, prof, list, (int)(sizeof(list) / sizeof(list[0])));
+
+    char adjustable[0x100], locked[0x100];
+    tuning_adjust_text(adjust, adjustable, sizeof(adjustable));
+    tuning_adjust_text(~adjust & ((1u << TUNING_ADJ_COUNT) - 1), locked, sizeof(locked));
+    TLOG("PC: tuning: settings car %s (%016llX) profile %s (%s) course %s adjustable %s locked %s lines %d",
+         ctx.carName, (unsigned long long)ctx.carCode, prof.label,
+         ctx.event[0] == '\0' ? "auto: no event"
+                              : !ctx.known ? "auto: event not in the database"
+                              : prof.dirt  ? "auto: a dirt course"
+                              : found      ? "auto: the course's row"
+                                           : "auto: no row for the course",
+         ctx.known ? ctx.course : "-", adjustable, locked, n);
+
+    std::vector<std::string> tab;
+    if (ctx.event[0] == '\0' || !ctx.known)
+        tab.push_back(tr("PROFILE: AUTO - GENERAL (NO EVENT)"));
+    else if (prof.dirt)
+        tab.push_back(trf("PROFILE: AUTO - DIRT (%s)", upper(ctx.course).c_str()));
+    else if (found)
+        tab.push_back(trf("PROFILE: AUTO - %s", upper(prof.label).c_str()));
+    else
+        tab.push_back(trf("PROFILE: AUTO - GENERAL (NO TABLE FOR %s)", upper(ctx.course).c_str()));
+    for (int i = 0; i < n; i++) {
+        const TuningSetting &s = list[i];
+        char cur[24], sug[24], lo[24], hi[24];
+        tuning_setting_text(s, s.cur, cur, sizeof(cur));
+        tuning_setting_text(s, s.sug, sug, sizeof(sug));
+        tuning_setting_text(s, s.lo, lo, sizeof(lo));
+        tuning_setting_text(s, s.hi, hi, sizeof(hi));
+        TLOG("PC: tuning: setting %s %s cur=%d sug=%d lo=%d hi=%d shown %s -> %s (%s .. %s) profile %s",
+             tuning_adjust_name(s.adjust), s.key, s.cur, s.sug, s.lo, s.hi, cur, sug, lo, hi, prof.label);
+        tab.push_back(trf("%s  %s -> %s", tr(s.label), cur, sug));
+    }
+    if (n == 0)
+        tab.push_back(tr("NOTHING TO ADJUST WITH THE FITTED PARTS"));
+    return tab;
+}
+
 void analyse(GarageCar *real, const Context &ctx, s64 money)
 {
     const auto t0 = std::chrono::steady_clock::now();
@@ -670,9 +720,9 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
     }
     buy.push_back(trf("OIL CHANGE  CR. %s  %+d PS", credits(oilPrice).c_str(), oilPS));
 
-    /* the SETTINGS tab: what can be adjusted now, and what unlocks more */
-    std::vector<std::string> settingsTab;
-    settingsTab.push_back(trf("ADJUSTABLE NOW: %s", b.adjust != 0 ? adjust_list(b.adjust).c_str() : "-"));
+    /* the SETTINGS tab: the profile, each adjustable setting now -> as the
+     * profile proposes, and what unlocks more */
+    std::vector<std::string> settingsTab = settings_tab(base, ctx, b.adjust);
     for (const Candidate &c : cands)
         if (c.unlocks != 0)
             settingsTab.push_back(trf("BUY %s (CR. %s) TO UNLOCK: %s", upper(tuning_part_name(c.part)).c_str(),

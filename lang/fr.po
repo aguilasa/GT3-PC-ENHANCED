@@ -398,6 +398,26 @@ msgid "%s%s  CR. %s  %+d PS  %+d KG"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+msgid "PROFILE: AUTO - GENERAL (NO EVENT)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "PROFILE: AUTO - DIRT (%s)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "PROFILE: AUTO - %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "PROFILE: AUTO - GENERAL (NO TABLE FOR %s)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "NOTHING TO ADJUST WITH THE FITTED PARTS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
 msgid "RIVAL (ESTIMATE): %.2f KG/PS - ABOUT %d PS SHORT"
 msgstr ""
 
@@ -450,10 +470,6 @@ msgid "OIL CHANGE  CR. %s  %+d PS"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
-msgid "ADJUSTABLE NOW: %s"
-msgstr ""
-
-#: src/game/app/pc_tuning_advisor.cpp
 msgid "BUY %s (CR. %s) TO UNLOCK: %s"
 msgstr ""
 
@@ -463,6 +479,166 @@ msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
 msgid "NO CAR IN USE"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR 1"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR 2"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR 3"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR 4"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR 5"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR 6"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "GEAR 7"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "SPRING RATE F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "SPRING RATE R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "RIDE HEIGHT F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "RIDE HEIGHT R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "DAMPER F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "DAMPER R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "BOUND F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "BOUND R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "REBOUND F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "REBOUND R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "CAMBER F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "CAMBER R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "TOE F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "TOE R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "STABILIZER F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "STABILIZER R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "BRAKE BALANCE F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "BRAKE BALANCE R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "LSD INITIAL F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "LSD INITIAL R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "LSD ACCEL F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "LSD ACCEL R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "LSD DECEL F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "LSD DECEL R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "AYC"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "FINAL GEAR"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "AUTO GEAR LEVEL"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "DOWNFORCE F"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "DOWNFORCE R"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "ASM"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "TCS"
+msgstr ""
+
+#: src/game/app/pc_tuning_rules.cpp
+msgid "VCD (FRONT SHARE)"
 msgstr ""
 
 #: src/game/camera/T378_onboard_camera.cpp
