@@ -15,12 +15,15 @@
 #include "game/app/pc_tuning_rules.h"
 #include "platform/log.h"
 #include "platform/settings.h"
+#include "platform/tuning_osd.h"
+#include "platform/ui_text.h"
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <stdio.h>
 #include <string.h>
+#include <string>
 #include <vector>
 
 namespace {
@@ -48,6 +51,15 @@ char g_page[0x40];                      /* the page of the last log line */
 bool g_logPending;                      /* g_ctx changed since the last log line */
 double g_ms;                            /* the milliseconds its last resolution took */
 unsigned g_runs;                        /* purchase analyses run since the start */
+bool g_logOn;                           /* [Debug] TuningAdvisorLog (the analysis' lines) */
+
+/* An analysis line, with [Debug] TuningAdvisorLog=on only (the analysis
+ * also runs for the panel alone). */
+#define TLOG(...)                       \
+    do {                                \
+        if (g_logOn)                    \
+            pclog::write(__VA_ARGS__);  \
+    } while (0)
 
 unsigned long long now_ms()
 {
@@ -186,6 +198,12 @@ struct Rivals {
 ShowRoomCar g_showroom;                 /* 0x1344 bytes: kept off the stack */
 AnalysisKey g_key;
 bool g_analysed;
+bool g_noCarShown;                      /* the panel says there is no car in use */
+/* The last analysis' panel strings (shown again after "no car"). */
+struct PanelText {
+    std::vector<std::string> header, buy, settings;
+};
+PanelText g_panel;
 
 u64 fnv1a(const void *data, size_t size)
 {
@@ -301,7 +319,7 @@ Rivals rivals_of(u64 eventCode)
         size_t n = strlen(name);
         while (n > 0 && name[n - 1] == ' ')
             name[--n] = '\0';
-        pclog::write("PC: tuning: rival #%d %s %d PS %d kg kg/PS %.2f", i + 1, name, ps, kg, ratio);
+        TLOG("PC: tuning: rival #%d %s %d PS %d kg kg/PS %.2f", i + 1, name, ps, kg, ratio);
         if (ratios.empty() || ratio < r.best) {
             r.best = ratio;
             r.bestPS = ps;
@@ -326,6 +344,67 @@ int deficit_ps(int kg, int ps, double target)
         return 0;
     const double need = kg / target - ps;
     return need > 0.0 ? (int)(need + 0.999) : 0;
+}
+
+/* ---- the panel's strings (platform/tuning_osd.h) ------------------------ */
+
+/* "43,100": credits as the game writes them */
+std::string credits(long long v)
+{
+    char digits[32];
+    snprintf(digits, sizeof(digits), "%lld", v < 0 ? -v : v);
+    std::string out = v < 0 ? "-" : "";
+    const size_t n = strlen(digits);
+    for (size_t i = 0; i < n; i++) {
+        if (i > 0 && (n - i) % 3 == 0)
+            out += ',';
+        out += digits[i];
+    }
+    return out;
+}
+
+std::string upper(const char *s)
+{
+    std::string out = s != nullptr ? s : "";
+    for (char &c : out)
+        if (c >= 'a' && c <= 'z')
+            c = (char)(c - 'a' + 'A');
+    return out;
+}
+
+/* The settings of a TuningAdjust mask, upper case, ", " between them. */
+std::string adjust_list(unsigned mask)
+{
+    std::string out;
+    for (int i = 0; i < TUNING_ADJ_COUNT; i++)
+        if ((mask & (1u << i)) != 0)
+            out += (out.empty() ? "" : ", ") + upper(tuning_adjust_name(i));
+    return out;
+}
+
+/* The header: the car, its power, weight and kg/PS, the credits, the event
+ * and the course. */
+std::vector<std::string> panel_header(const Context &ctx, s64 money, int ps, int kg)
+{
+    std::vector<std::string> h;
+    h.push_back(upper(ctx.carName));
+    h.push_back(trf("%d PS   %d KG   %.2f KG/PS", ps, kg, ps > 0 ? (double)kg / ps : 0.0));
+    h.push_back(trf("CREDITS  CR. %s", credits((long long)money).c_str()));
+    if (ctx.event[0] == '\0')
+        h.push_back(tr("NO EVENT SELECTED (GENERAL PROFILE)"));
+    else if (!ctx.known)
+        h.push_back(trf("EVENT %s - NOT IN THE DATABASE (GENERAL PROFILE)", upper(ctx.event).c_str()));
+    else
+        h.push_back(trf("EVENT %s - %s (PROFILE %s)", upper(ctx.event).c_str(), upper(ctx.courseName).c_str(),
+                        upper(ctx.profile).c_str()));
+    return h;
+}
+
+/* A part's line: its price, power and weight change. */
+std::string part_line(const char *lead, const Candidate &c)
+{
+    return trf("%s%s  CR. %s  %+d PS  %+d KG", lead, upper(tuning_part_name(c.part)).c_str(),
+               credits(c.price).c_str(), c.dPS, c.dKg);
 }
 
 void analyse(GarageCar *real, const Context &ctx, s64 money)
@@ -395,64 +474,81 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
 
     char regText[0x60];
     regulation_text(regBase, regText, sizeof(regText));
-    pclog::write("PC: tuning: analysis car %s (%016llX) %s money %lld power %d %s (%d PS) weight %d kg kg/PS %.2f "
-                 "event %s regulation %s candidates %zu wP=%.1f wW=%.3f",
-                 ctx.carName, (unsigned long long)ctx.carCode, real->isTurbo() != 0 ? "turbo" : "NA",
-                 (long long)money, b.shown, unit, b.ps, b.kg,
-                 b.ps > 0 ? (double)b.kg / b.ps : 0.0, event ? ctx.event : "none",
-                 event ? (regBase == 0 ? "ok" : regText) : "-", cands.size(), wP, wW);
-    pclog::write("PC: tuning: real car before equip=%016llX owned=%016llX", (unsigned long long)equipBefore,
-                 (unsigned long long)ownedBefore);
+    TLOG("PC: tuning: analysis car %s (%016llX) %s money %lld power %d %s (%d PS) weight %d kg kg/PS %.2f "
+         "event %s regulation %s candidates %zu wP=%.1f wW=%.3f",
+         ctx.carName, (unsigned long long)ctx.carCode, real->isTurbo() != 0 ? "turbo" : "NA",
+         (long long)money, b.shown, unit, b.ps, b.kg,
+         b.ps > 0 ? (double)b.kg / b.ps : 0.0, event ? ctx.event : "none",
+         event ? (regBase == 0 ? "ok" : regText) : "-", cands.size(), wP, wW);
+    TLOG("PC: tuning: real car before equip=%016llX owned=%016llX", (unsigned long long)equipBefore,
+         (unsigned long long)ownedBefore);
 
     /* the event's rivals (EVENT filter) */
     double rivalsMs = 0.0;
+    Rivals rv;
     if (event) {
         const auto r0 = std::chrono::steady_clock::now();
-        const Rivals rv = rivals_of(eventCode);
+        rv = rivals_of(eventCode);
         rivalsMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
         const double mine = b.ps > 0 ? (double)b.kg / b.ps : 0.0;
         if (rv.count == 0)
-            pclog::write("PC: tuning: rivals: none (event %s) player %.2f kg/PS", ctx.event, mine);
+            TLOG("PC: tuning: rivals: none (event %s) player %.2f kg/PS", ctx.event, mine);
         else
-            pclog::write("PC: tuning: rivals: best %.2f median %.2f deficit %d PS player %.2f kg/PS "
-                         "median-deficit %d PS n=%d best-car %s (%d PS %d kg) estimate ms=%.3f",
-                         rv.best, rv.median, deficit_ps(b.kg, b.ps, rv.best), mine,
-                         deficit_ps(b.kg, b.ps, rv.median), rv.count, rv.bestName, rv.bestPS, rv.bestKg, rivalsMs);
+            TLOG("PC: tuning: rivals: best %.2f median %.2f deficit %d PS player %.2f kg/PS "
+                 "median-deficit %d PS n=%d best-car %s (%d PS %d kg) estimate ms=%.3f",
+                 rv.best, rv.median, deficit_ps(b.kg, b.ps, rv.best), mine,
+                 deficit_ps(b.kg, b.ps, rv.median), rv.count, rv.bestName, rv.bestPS, rv.bestKg, rivalsMs);
     }
 
     char unlocks[0x100];
     for (const Candidate &c : cands) {
         tuning_adjust_text(c.unlocks, unlocks, sizeof(unlocks));
         regulation_text(c.regNew, regText, sizeof(regText));
-        pclog::write("PC: tuning: cand %s (0x%02X) price=%d dPS=%+d dKg=%+d power %d->%d %s unlocks: %s reg=%s "
-                     "tier=%s score=%.3f%s%s",
-                     tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, b.shown, c.after.shown, unit, unlocks,
-                     !event ? "-" : (c.regNew == 0 ? "ok" : regText), tier_name(c.prio.tier), c.score,
-                     c.price > money ? " over-balance" : "", c.prio.controlWarning ? " warn:control" : "");
+        TLOG("PC: tuning: cand %s (0x%02X) price=%d dPS=%+d dKg=%+d power %d->%d %s unlocks: %s reg=%s "
+             "tier=%s score=%.3f%s%s",
+             tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, b.shown, c.after.shown, unit, unlocks,
+             !event ? "-" : (c.regNew == 0 ? "ok" : regText), tier_name(c.prio.tier), c.score,
+             c.price > money ? " over-balance" : "", c.prio.controlWarning ? " warn:control" : "");
     }
     for (const Candidate &c : ownedUnfitted) {
         tuning_adjust_text(c.unlocks, unlocks, sizeof(unlocks));
-        pclog::write("PC: tuning: owned-not-fitted %s (0x%02X) dPS=%+d dKg=%+d after=%d %s unlocks: %s "
-                     "(fit it on the Settings screen)",
-                     tuning_part_name(c.part), c.part, c.dPS, c.dKg, c.after.shown, unit, unlocks);
+        TLOG("PC: tuning: owned-not-fitted %s (0x%02X) dPS=%+d dKg=%+d after=%d %s unlocks: %s "
+             "(fit it on the Settings screen)",
+             tuning_part_name(c.part), c.part, c.dPS, c.dKg, c.after.shown, unit, unlocks);
     }
     if (hasRequired)
-        pclog::write("PC: tuning: required %s (0x%02X) price=%d (the event needs them)%s",
-                     tuning_part_name(required.part), required.part, required.price,
-                     required.price > money ? " over-balance" : "");
+        TLOG("PC: tuning: required %s (0x%02X) price=%d (the event needs them)%s",
+             tuning_part_name(required.part), required.part, required.price,
+             required.price > money ? " over-balance" : "");
 
     /* the oil change: its service price, the power of fresh oil */
+    const int oilPrice = product_config()->servicePrice("oil_change");
+    int oilPS = 0;
     {
         GarageCar copy;
         copy.assign(*real);
         copy.changeOil();
         const Eval o = evaluate(copy);
-        pclog::write("PC: tuning: oil-change price=%d dPS=%+d after=%d %s oil-dirt=%.3f",
-                     product_config()->servicePrice("oil_change"), o.ps - b.ps, o.shown, unit,
-                     (double)real->getOilDirt());
+        oilPS = o.ps - b.ps;
+        TLOG("PC: tuning: oil-change price=%d dPS=%+d after=%d %s oil-dirt=%.3f", oilPrice, oilPS, o.shown, unit,
+             (double)real->getOilDirt());
+    }
+
+    /* the panel: the BUY tab for the filters the player chose */
+    const unsigned chosen = g_filters.load(std::memory_order_relaxed);
+    const bool panelEvent = (chosen & kFilterEvent) != 0, panelValue = (chosen & kFilterValue) != 0;
+    std::vector<std::string> buy;
+    if (panelEvent && event) {
+        if (rv.count == 1)
+            buy.push_back(trf("RIVAL (ESTIMATE): %.2f KG/PS - ABOUT %d PS SHORT", rv.best,
+                              deficit_ps(b.kg, b.ps, rv.best)));
+        else if (rv.count > 1)
+            buy.push_back(trf("RIVALS (ESTIMATE): BEST %.2f  MEDIAN %.2f KG/PS - ABOUT %d PS SHORT OF THE BEST",
+                              rv.best, rv.median, deficit_ps(b.kg, b.ps, rv.best)));
     }
 
     for (const FilterState &fs : kFilterStates) {
+        const bool panel = fs.event == panelEvent && fs.value == panelValue;
         std::vector<const Candidate *> list;
         for (const Candidate &c : cands) {
             if (c.price > money)
@@ -504,31 +600,82 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
                 plan.fitPart(c.part);
                 picks++;
             }
+            if (panel) {
+                if (why[0] == 'p') {
+                    char lead[16];
+                    snprintf(lead, sizeof(lead), "%d. ", picks);
+                    buy.push_back(part_line(lead, c));
+                    if (&c == &required)
+                        buy.push_back(std::string("     ") + tr("REQUIRED BY THE EVENT"));
+                } else {
+                    buy.push_back(part_line("-  ", c));
+                    buy.push_back(std::string("     ") +
+                                  tr(why[5] == 'n' ? N_("NOT ALLOWED IN THIS EVENT")
+                                                   : why[5] == 's' ? N_("SAME KIND AS A PART ABOVE")
+                                                                   : N_("OVER THE CREDITS LEFT")));
+                }
+                if (c.unlocks != 0)
+                    buy.push_back(std::string("     ") + trf("UNLOCKS: %s", adjust_list(c.unlocks).c_str()));
+                if (c.prio.controlWarning)
+                    buy.push_back(std::string("     ") + tr("HARDER TO CONTROL"));
+            }
             const int bonus = fs.value ? (TUNING_TIER_POWER - c.prio.tier) * 100 - c.prio.rank : 0;
             tuning_adjust_text(c.unlocks, unlocks, sizeof(unlocks));
-            pclog::write("PC: tuning: buy[%s] #%zu %s (0x%02X) price=%d dPS=%+d dKg=%+d unlocks: %s score=%.3f "
-                         "bonus=%d %s left=%lld%s",
-                         fs.name, i + 1, tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, unlocks, c.score,
-                         bonus, why, (long long)left, c.prio.controlWarning ? " warn:control" : "");
+            TLOG("PC: tuning: buy[%s] #%zu %s (0x%02X) price=%d dPS=%+d dKg=%+d unlocks: %s score=%.3f "
+                 "bonus=%d %s left=%lld%s",
+                 fs.name, i + 1, tuning_part_name(c.part), c.part, c.price, c.dPS, c.dKg, unlocks, c.score,
+                 bonus, why, (long long)left, c.prio.controlWarning ? " warn:control" : "");
             if (on < sizeof(order))
                 on += snprintf(order + on, sizeof(order) - on, "%s%02X", on > 0 ? "," : "", c.part);
         }
         const Eval p = evaluate(plan);
-        pclog::write("PC: tuning: order filters=%s n=%zu: %s", fs.name, list.size(), order[0] ? order : "-");
-        pclog::write("PC: tuning: plan filters=%s parts=%d cost=%lld left=%lld power %d->%d %s (%d->%d PS) "
-                     "weight %d->%d kg",
-                     fs.name, picks, (long long)(money - left), (long long)left, b.shown, p.shown, unit, b.ps,
-                     p.ps, b.kg, p.kg);
+        if (panel) {
+            if (list.empty())
+                buy.push_back(tr("NOTHING TO BUY WITHIN THE CREDITS"));
+            else
+                buy.push_back(trf("PLAN: %d PART(S)  CR. %s  %d -> %d PS  %d -> %d KG", picks,
+                                  credits((long long)(money - left)).c_str(), b.ps, p.ps, b.kg, p.kg));
+        }
+        TLOG("PC: tuning: order filters=%s n=%zu: %s", fs.name, list.size(), order[0] ? order : "-");
+        TLOG("PC: tuning: plan filters=%s parts=%d cost=%lld left=%lld power %d->%d %s (%d->%d PS) "
+             "weight %d->%d kg",
+             fs.name, picks, (long long)(money - left), (long long)left, b.shown, p.shown, unit, b.ps,
+             p.ps, b.kg, p.kg);
     }
+
+    if (!ownedUnfitted.empty()) {
+        buy.push_back(tr("BOUGHT, NOT FITTED - FIT THEM ON THE SETTINGS SCREEN"));
+        for (const Candidate &c : ownedUnfitted)
+            buy.push_back(std::string("   ") + trf("%s  %+d PS  %+d KG", upper(tuning_part_name(c.part)).c_str(),
+                                                 c.dPS, c.dKg));
+    }
+    buy.push_back(trf("OIL CHANGE  CR. %s  %+d PS", credits(oilPrice).c_str(), oilPS));
+
+    /* the SETTINGS tab: what can be adjusted now, and what unlocks more */
+    std::vector<std::string> settingsTab;
+    settingsTab.push_back(trf("ADJUSTABLE NOW: %s", b.adjust != 0 ? adjust_list(b.adjust).c_str() : "-"));
+    for (const Candidate &c : cands)
+        if (c.unlocks != 0)
+            settingsTab.push_back(trf("BUY %s (CR. %s) TO UNLOCK: %s", upper(tuning_part_name(c.part)).c_str(),
+                                      credits(c.price).c_str(), adjust_list(c.unlocks).c_str()));
+    for (const Candidate &c : ownedUnfitted)
+        if (c.unlocks != 0)
+            settingsTab.push_back(trf("FIT %s (BOUGHT) TO UNLOCK: %s", upper(tuning_part_name(c.part)).c_str(),
+                                      adjust_list(c.unlocks).c_str()));
+    g_panel.header = panel_header(ctx, money, b.ps, b.kg);
+    g_panel.buy = buy;
+    g_panel.settings = settingsTab;
+    tuning_osd::set_filters(panelEvent, panelValue);
+    tuning_osd::publish(g_panel.header, g_panel.buy, g_panel.settings);
 
     const u64 equipAfter = equip_hash(*real);
     const u64 ownedAfter = owned_hash(*real);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    pclog::write("PC: tuning: real car after equip=%016llX owned=%016llX %s run=%u event %s rivals-ms=%.3f "
-                 "ms=%.3f",
-                 (unsigned long long)equipAfter, (unsigned long long)ownedAfter,
-                 equipAfter == equipBefore && ownedAfter == ownedBefore ? "same" : "CHANGED", g_runs,
-                 event ? ctx.event : "none", rivalsMs, ms);
+    TLOG("PC: tuning: real car after equip=%016llX owned=%016llX %s run=%u event %s rivals-ms=%.3f "
+         "ms=%.3f",
+         (unsigned long long)equipAfter, (unsigned long long)ownedAfter,
+         equipAfter == equipBefore && ownedAfter == ownedBefore ? "same" : "CHANGED", g_runs,
+         event ? ctx.event : "none", rivalsMs, ms);
 }
 
 } // namespace
@@ -536,6 +683,7 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
 void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
 {
     g_heartbeat.store(now_ms(), std::memory_order_relaxed);
+    tuning_osd::beat();                 /* the panel: the GT mode menus are up */
 
     gt2k_game::GameStatus *gs = getGameStatus();
     GarageCar *car = gs->getRunningCar();
@@ -564,14 +712,16 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
         g_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
 
-    if (!settings::debug_tuning_advisor_log())
+    /* the log, the panel open, or neither: then nothing more */
+    g_logOn = settings::debug_tuning_advisor_log();
+    if (!g_logOn && !tuning_osd::open())
         return;
     /* no page yet (the frames before a GtmodeControl's first page): the
      * line waits for it */
     const char *page = ctl->getPageManager()->getCurrentPage();
     if (page == nullptr || page[0] == '\0')
         return;
-    if (g_logPending || strncmp(page, g_page, sizeof(g_page)) != 0) {
+    if (g_logOn && (g_logPending || strncmp(page, g_page, sizeof(g_page)) != 0)) {
         copy(g_page, sizeof(g_page), page);
         log_context(g_ctx, g_page, g_logPending ? g_ms : 0.0);
         g_logPending = false;
@@ -579,8 +729,14 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
 
     /* the purchase analysis, again when the car, its parts, its oil, the
      * money, the event or the filters changed */
-    if (car == nullptr)
+    if (car == nullptr) {
+        if (!g_noCarShown)
+            tuning_osd::publish({tr("NO CAR IN USE")}, {}, {});
+        g_noCarShown = true;
         return;
+    }
+    const bool republish = g_noCarShown;
+    g_noCarShown = false;
     AnalysisKey key;
     key.car = car;
     key.index = index;
@@ -593,8 +749,11 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     key.filters = g_filters.load(std::memory_order_relaxed);
     if (g_analysed && key.car == g_key.car && key.index == g_key.index && key.carCode == g_key.carCode &&
         key.equip == g_key.equip && key.owned == g_key.owned && key.money == g_key.money && key.oil == g_key.oil &&
-        strcmp(key.event, g_key.event) == 0 && key.filters == g_key.filters)
+        strcmp(key.event, g_key.event) == 0 && key.filters == g_key.filters) {
+        if (republish)
+            tuning_osd::publish(g_panel.header, g_panel.buy, g_panel.settings);
         return;
+    }
     g_key = key;
     g_analysed = true;
     analyse(car, g_ctx, key.money);

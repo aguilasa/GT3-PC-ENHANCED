@@ -373,6 +373,98 @@ msgstr "EIN"
 msgid "RACING LINE"
 msgstr ""
 
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "%d PS   %d KG   %.2f KG/PS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "CREDITS  CR. %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "NO EVENT SELECTED (GENERAL PROFILE)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "EVENT %s - NOT IN THE DATABASE (GENERAL PROFILE)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "EVENT %s - %s (PROFILE %s)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "%s%s  CR. %s  %+d PS  %+d KG"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "RIVAL (ESTIMATE): %.2f KG/PS - ABOUT %d PS SHORT"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "RIVALS (ESTIMATE): BEST %.2f  MEDIAN %.2f KG/PS - ABOUT %d PS SHORT OF THE BEST"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "REQUIRED BY THE EVENT"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "NOT ALLOWED IN THIS EVENT"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "SAME KIND AS A PART ABOVE"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "OVER THE CREDITS LEFT"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "UNLOCKS: %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "HARDER TO CONTROL"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "NOTHING TO BUY WITHIN THE CREDITS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "PLAN: %d PART(S)  CR. %s  %d -> %d PS  %d -> %d KG"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "BOUGHT, NOT FITTED - FIT THEM ON THE SETTINGS SCREEN"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "%s  %+d PS  %+d KG"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "OIL CHANGE  CR. %s  %+d PS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "ADJUSTABLE NOW: %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "BUY %s (CR. %s) TO UNLOCK: %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "FIT %s (BOUGHT) TO UNLOCK: %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+msgid "NO CAR IN USE"
+msgstr ""
+
 #: src/game/camera/T378_onboard_camera.cpp
 msgid "Driver"
 msgstr "Fahrer"
@@ -6723,6 +6815,34 @@ msgstr "AUF / AB  LINKS / RECHTS  %s%sESC SCHLIESSEN"
 #: src/platform/texture_menu.cpp
 msgid "TEXTURES"
 msgstr "TEXTUREN"
+
+#: src/platform/tuning_osd.cpp
+msgid "BUY"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+msgid "SETTINGS"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+msgid "TUNING ADVISOR UNAVAILABLE - ONLY IN THE GT MODE MENUS"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+msgid "TUNING ADVISOR"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+msgid "[%s] BALANCE  [%s] EVENT  [%s] VALUE FOR MONEY"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+msgid "... %d MORE"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+msgid "NOTHING TO SHOW"
+msgstr ""
 
 #~ msgid ""
 #~ "FOR A WHEEL WHOSE FORCES STOP PARTWAY INTO A RACE:\n"
