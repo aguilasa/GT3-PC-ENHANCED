@@ -246,6 +246,14 @@
  *                           beyond its steering limit (game/app/
  *                           pc_autopilot.cpp; GAME > AUTOPILOT PACE); the
  *                           next race's start takes it
+ *   TuningAdvisor=on | off  (Linux only) on: the [Hotkeys] TuningAdvisor key
+ *                           (H) opens the tuning advisor's panel on the GT
+ *                           mode menus (platform/tuning_osd.h; GAME > TUNING
+ *                           ADVISOR); off: the key only says it is off
+ *   TuningAdvisorFilters=event,value   (Linux only) the panel's BUY tab's
+ *                           optional filters on (BALANCE is always on):
+ *                           event, value, both or neither (empty); missing:
+ *                           both.  The panel's keys 1 and 2 write it
  *
  *   [Challenges]            PC (2026-11-14): the challenge modes (the
  *                           launcher's Game > Challenges, the settings menu's
@@ -838,6 +846,20 @@ void set_new_car_assists_off(bool on);
  * race's start.  Any thread. */
 bool autopilot_pace_fast();
 void set_autopilot_pace_fast(bool fast);
+/* [Game] TuningAdvisor=on | off (Linux only): the tuning advisor's panel
+ * (platform/tuning_osd.h) opened by its hotkey, on by default.  Read at
+ * start; set (the settings menu's GAME > TUNING ADVISOR): written at once.
+ * Any thread. */
+bool tuning_advisor();
+void set_tuning_advisor(bool on);
+/* [Game] TuningAdvisorFilters=event,value (Linux only): the advisor's
+ * optional purchase filters on, bits kTuningFilterEvent | kTuningFilterValue
+ * (both by default; BALANCE is always on).  Read at start; set (the panel's
+ * keys): written at once ("event,value", "event", "value" or empty), taken
+ * by the next GT mode menu frame.  Any thread. */
+enum : unsigned { kTuningFilterEvent = 1u, kTuningFilterValue = 2u };
+unsigned tuning_advisor_filters();
+void set_tuning_advisor_filters(unsigned filters);
 #endif
 
 /* PC (2026-11-14): [Challenges] MoneyDecay, CarDecay, CourseShrinkage: the
@@ -982,6 +1004,10 @@ const char *debug_autopilot_toggle();
  * GT mode menus ("PC: tuning: ...", game/app/pc_tuning_advisor.h).  Read at
  * start. */
 bool debug_tuning_advisor_log();
+/* [Debug] TuningAdvisorShow=off | on (Linux only; a test switch): on, the
+ * tuning advisor's panel drawn from the first GT mode menu frame without
+ * taking the keys or the controllers (its hotkey's panel takes them).  Read
+ * by platform/tuning_osd.cpp at that frame, once. */
 #endif
 /* [Debug] CameraYLook: the debug camera moves forward and back along its
  * look, pitch included (else in the heading's horizontal plane). */

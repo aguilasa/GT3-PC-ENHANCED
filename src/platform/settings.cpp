@@ -180,6 +180,14 @@ std::atomic<bool> g_buyNotForSale{false};       /* PC (2026-11-14): [Game] BuyNo
 std::atomic<bool> g_newCarAssistsOff{false};    /* PC (2026-11-23): [Game] NewCarAssistsOff */
 #ifndef _WIN32
 std::atomic<bool> g_autopilotPaceFast{false};   /* [Game] AutopilotPace */
+std::atomic<bool> g_tuningAdvisor{true};        /* [Game] TuningAdvisor */
+std::atomic<unsigned> g_tuningAdvisorFilters{kTuningFilterEvent | kTuningFilterValue};  /* [Game] TuningAdvisorFilters */
+/* TuningAdvisorFilters' text: the filters on, by name, comma separated */
+const char *tuning_filters_text(unsigned bits)
+{
+    static const char *const kText[4] = {"", "event", "value", "event,value"};
+    return kText[bits & 3u];
+}
 #endif
 /* PC (2026-11-14): [Challenges] MoneyDecay, CarDecay, CourseShrinkage */
 const char kChallenges[] = "Challenges";
@@ -867,6 +875,24 @@ void load()
         g_autopilotPaceFast = _stricmp(on, "fast") == 0;
         if (g_autopilotPaceFast.load())
             pclog::write("settings: autopilot pace fast");
+        GetPrivateProfileStringA(kGame, "TuningAdvisor", "on", on, sizeof(on), ini_path().c_str());
+        g_tuningAdvisor = !(_stricmp(on, "off") == 0 || strcmp(on, "0") == 0);
+        if (!g_tuningAdvisor.load())
+            pclog::write("settings: tuning advisor off");
+        {
+            /* a missing key: both; an empty one: neither */
+            char f[64];
+            GetPrivateProfileStringA(kGame, "TuningAdvisorFilters", "\x01", f, sizeof(f), ini_path().c_str());
+            unsigned bits = kTuningFilterEvent | kTuningFilterValue;
+            if (strcmp(f, "\x01") != 0) {
+                bits = 0;
+                char *save = nullptr;
+                for (char *t = strtok_r(f, ", ", &save); t != nullptr; t = strtok_r(nullptr, ", ", &save))
+                    bits |= _stricmp(t, "event") == 0 ? kTuningFilterEvent : _stricmp(t, "value") == 0 ? kTuningFilterValue : 0u;
+            }
+            g_tuningAdvisorFilters = bits;
+            pclog::write("settings: tuning advisor filters \"%s\"", tuning_filters_text(bits));
+        }
 #endif
         /* PC (2026-11-14): [Challenges] */
         for (int c = 0; c < kChallengeCount; c++) {
@@ -1100,6 +1126,33 @@ void set_autopilot_pace_fast(bool fast)
         return;
     WritePrivateProfileStringA(kGame, "AutopilotPace", fast ? "fast" : "normal", ini_path().c_str());
     pclog::write("settings: autopilot pace %s (from the next race's start)", fast ? "fast" : "normal");
+}
+
+bool tuning_advisor()
+{
+    return g_tuningAdvisor.load(std::memory_order_relaxed);
+}
+
+void set_tuning_advisor(bool on)
+{
+    if (g_tuningAdvisor.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "TuningAdvisor", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: tuning advisor %s", on ? "on" : "off");
+}
+
+unsigned tuning_advisor_filters()
+{
+    return g_tuningAdvisorFilters.load(std::memory_order_relaxed);
+}
+
+void set_tuning_advisor_filters(unsigned filters)
+{
+    filters &= kTuningFilterEvent | kTuningFilterValue;
+    if (g_tuningAdvisorFilters.exchange(filters) == filters)
+        return;
+    WritePrivateProfileStringA(kGame, "TuningAdvisorFilters", tuning_filters_text(filters), ini_path().c_str());
+    pclog::write("settings: tuning advisor filters \"%s\"", tuning_filters_text(filters));
 }
 #endif
 

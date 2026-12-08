@@ -1177,6 +1177,9 @@ void autopilot_set(int v) { autopilot::set_wanted(v != 0); }
 int autopilot_pace_get() { return settings::autopilot_pace_fast() ? 1 : 0; }
 void autopilot_pace_set(int v) { settings::set_autopilot_pace_fast(v != 0); }
 const char *autopilot_pace_value(int v) { return v ? N_("FAST") : N_("NORMAL"); }
+/* [Game] TuningAdvisor: its hotkey's panel on the GT mode menus */
+int tuning_advisor_get() { return settings::tuning_advisor() ? 1 : 0; }
+void tuning_advisor_set(int v) { settings::set_tuning_advisor(v != 0); }
 #endif
 
 /* DEBUG: the launcher's Debug tab's new-game and unlock switches */
@@ -1496,6 +1499,9 @@ const Item kItems[] = {
      2, autopilot_get, autopilot_set, on_off_value, nullptr, nullptr, nullptr, input_map::kHotAutopilot},
     {1, N_("AUTOPILOT PACE"), N_("HOW THE AUTOPILOT DRIVES A RACE. FAST: IT LIFTS AND BRAKES LESS\nWHEN THE CAR SLIDES IN A CORNER.\nFROM THE NEXT RACE'S START. NOT IN THE LICENSE TESTS."),
      2, autopilot_pace_get, autopilot_pace_set, autopilot_pace_value},
+    /* the tuning advisor's panel (platform/tuning_osd.h) */
+    {1, N_("TUNING ADVISOR"), N_("ITS KEY OPENS A PANEL ON THE GT MODE MENUS: WHAT TO BUY\nFOR YOUR CAR WITHIN YOUR CREDITS, AND WHAT IT CAN ADJUST.\nOFF: THE KEY ONLY SAYS SO."),
+     2, tuning_advisor_get, tuning_advisor_set, on_off_value, nullptr, nullptr, nullptr, input_map::kHotTuningAdvisor},
 #endif
     {1, N_("HUD"), N_("THE RACE HUD'S WIDTH, SIZE AND METERS. THE REPLAY LOGO.\nITS COLORS."), kCategory},
     {2, N_("RACE HUD MAX WIDTH"), N_("ADJUST SIDE-ANCHORED HUD ELEMENTS."), kHudRatioCount, hud_get,

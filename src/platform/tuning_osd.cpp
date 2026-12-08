@@ -5,6 +5,7 @@
 #include "platform/overlay.h"
 #include "platform/paths.h"
 #include "platform/settings.h"
+#include "platform/settings_menu.h"
 #include "platform/ui_text.h"
 #include "platform/os/win_compat.h"
 
@@ -22,6 +23,11 @@ using Clock = std::chrono::steady_clock;
 /* A GT mode menu frame this recent: the menus run (a race, a demo or the
  * arcade menus leave it older). */
 constexpr auto kLive = std::chrono::milliseconds(250);
+/* Opened by its key and no GT mode menu frame for this long: the menus are
+ * gone (the panel then closes and lets the keys go). */
+constexpr auto kGone = std::chrono::milliseconds(2000);
+
+const char kUnavailable[] = N_("TUNING ADVISOR UNAVAILABLE - ONLY IN THE GT MODE MENUS");
 
 const char *const kTabNames[kTabCount] = {N_("BUY"), N_("SETTINGS")};
 
@@ -30,11 +36,45 @@ std::vector<std::string> g_header;      /* (under g_lock) */
 std::vector<std::string> g_tabs[kTabCount];     /* (under g_lock) */
 std::atomic<long long> g_beat{0};       /* Clock's ticks of the last beat(); 0: none */
 std::atomic<bool> g_open{false};
+std::atomic<bool> g_held{false};        /* opened by its key: it takes the keys */
+std::atomic<int> g_scroll{0};           /* the first line of the tab's list shown */
+std::atomic<int> g_page{1};             /* the list's lines last shown at once */
 std::atomic<int> g_tab{kTabBuy};
 std::atomic<bool> g_filterEvent{true};
 std::atomic<bool> g_filterValue{true};
 std::once_flag g_debugRead;
 int g_logged = -1;                      /* the state last logged: 0 unavailable, 1 drawn (the render thread) */
+
+bool logging()
+{
+    return settings::debug_tuning_advisor_log();
+}
+
+/* Whether a GT mode menu frame came in the last `age'. */
+bool beat_within(Clock::duration age)
+{
+    const long long last = g_beat.load();
+    return last != 0 && Clock::now().time_since_epoch().count() - last < age.count();
+}
+
+void close_panel(const char *why)
+{
+    const bool was = g_open.exchange(false);
+    g_held = false;
+    if (was && logging())
+        pclog::write("PC: tuning panel: closed (%s)", why);
+}
+
+/* The BUY tab's optional filters, from [Game] TuningAdvisorFilters. */
+void set_filter_bits(unsigned bits)
+{
+    settings::set_tuning_advisor_filters(bits);
+    g_filterEvent = (bits & settings::kTuningFilterEvent) != 0;
+    g_filterValue = (bits & settings::kTuningFilterValue) != 0;
+    if (logging())
+        pclog::write("PC: tuning panel: filters event=%s value=%s", g_filterEvent.load() ? "on" : "off",
+                     g_filterValue.load() ? "on" : "off");
+}
 
 void log_state(int state)
 {
@@ -52,7 +92,7 @@ void notice(ID3D11RenderTargetView *bb)
     using overlay::rgba;
     int bw, bh;
     overlay::size(&bw, &bh);
-    const char *text = tr("TUNING ADVISOR UNAVAILABLE - ONLY IN THE GT MODE MENUS");
+    const char *text = tr(kUnavailable);
     const int s = std::max(1, (bh * 2 + 540) / 1080), unit = std::max(1, bh / 540);
     const float pad = 6.0f * unit;
     const float w = overlay::text_width(text, s) + 2.0f * pad + 2.0f * unit, h = 7.0f * s + 2.0f * pad;
@@ -98,7 +138,92 @@ void set_filters(bool event, bool value)
 
 void set_open(bool open)
 {
-    g_open = open;
+    if (open)
+        g_open = true;
+    else
+        close_panel("another menu");
+}
+
+void hotkey()
+{
+    if (g_held.load()) {
+        close_panel("its key");
+        return;
+    }
+    if (!settings::tuning_advisor()) {
+        settings_menu::notice(tr("TUNING ADVISOR IS OFF (SETTINGS MENU, GAME)"), 2.0);
+        if (logging())
+            pclog::write("PC: tuning panel: key refused (the option is off)");
+        return;
+    }
+    if (!beat_within(std::chrono::duration_cast<Clock::duration>(kLive))) {
+        settings_menu::notice(tr(kUnavailable), 2.0);
+        if (logging())
+            pclog::write("PC: tuning panel: key refused (no GT mode menu frame for 250 ms)");
+        return;
+    }
+    g_scroll = 0;
+    g_open = true;
+    g_held = true;
+    if (logging())
+        pclog::write("PC: tuning panel: opened by its key");
+}
+
+bool holds_input()
+{
+    return g_held.load(std::memory_order_relaxed);
+}
+
+void key(int vk, bool repeat)
+{
+    const int page = std::max(1, g_page.load());
+    switch (vk) {
+    case VK_ESCAPE:
+    case VK_BACK:
+        if (!repeat)
+            close_panel(vk == VK_ESCAPE ? "Esc" : "Backspace");
+        break;
+    case VK_TAB:
+    case VK_LEFT:
+    case VK_RIGHT:
+        if (!repeat) {
+            const int step = vk == VK_LEFT ? kTabCount - 1 : 1;
+            g_tab = (g_tab.load() + step) % kTabCount;
+            g_scroll = 0;
+        }
+        break;
+    case VK_UP:
+    case VK_DOWN:
+    case VK_PRIOR:
+    case VK_NEXT: {
+        const int step = vk == VK_UP ? -1 : vk == VK_DOWN ? 1 : vk == VK_PRIOR ? -page : page;
+        g_scroll = std::max(0, g_scroll.load() + step);     /* (the end: present's) */
+        break;
+    }
+    case '1':
+    case '2':
+    case VK_NUMPAD1:
+    case VK_NUMPAD2:
+    case VK_SPACE:
+        if (!repeat && g_tab.load() == kTabBuy) {
+            static const unsigned kSteps[4] = {
+                settings::kTuningFilterEvent | settings::kTuningFilterValue, settings::kTuningFilterEvent,
+                settings::kTuningFilterValue, 0u};
+            unsigned bits = settings::tuning_advisor_filters();
+            if (vk == VK_SPACE) {
+                int i = 0;
+                while (i < 4 && kSteps[i] != bits)
+                    i++;
+                bits = kSteps[(i + 1) % 4];
+            } else {
+                bits ^= vk == '1' || vk == VK_NUMPAD1 ? settings::kTuningFilterEvent : settings::kTuningFilterValue;
+            }
+            set_filter_bits(bits);
+        }
+        break;
+    default:
+        break;                          /* taken: the menu below does not move */
+    }
 }
 
 bool open()
@@ -122,9 +247,11 @@ void present(ID3D11RenderTargetView *bb)
     using overlay::rgba;
     if (bb == nullptr || !g_open.load())
         return;
-    const long long last = g_beat.load();
-    const bool alive = last != 0 && Clock::now().time_since_epoch().count() - last <
-                                        std::chrono::duration_cast<Clock::duration>(kLive).count();
+    const bool alive = beat_within(std::chrono::duration_cast<Clock::duration>(kLive));
+    if (g_held.load() && !beat_within(std::chrono::duration_cast<Clock::duration>(kGone))) {
+        close_panel("no GT mode menu frame for 2 s");
+        return;
+    }
     log_state(alive ? 1 : 0);
     if (!overlay::begin())
         return;
@@ -172,12 +299,21 @@ void present(ID3D11RenderTargetView *bb)
                         (tab == kTabBuy ? pitch + section : 0.0f);
     int room = (int)((bottom - top - fixedH) / pitch);
     room = std::max(room, 1);
-    std::vector<std::string> shown = lines;
-    if ((int)shown.size() > room) {
-        const int more = (int)lines.size() - (room - 1);
-        shown.resize(room - 1);
-        shown.push_back(trf("... %d MORE", more));
-    }
+    /* scrolled (Up / Down): from line `first', the lines above and below
+     * counted on a line of their own */
+    const int total = (int)lines.size();
+    int first = std::min(g_scroll.load(), std::max(0, total - std::max(1, room - 1)));
+    first = std::max(first, 0);
+    g_scroll = first;
+    std::vector<std::string> shown;
+    if (first > 0)
+        shown.push_back(trf("... %d ABOVE", first));
+    int at = first;
+    while (at < total && (int)shown.size() < room - (total - at > room - (int)shown.size() ? 1 : 0))
+        shown.push_back(lines[at++]);
+    if (at < total)
+        shown.push_back(trf("... %d MORE", total - at));
+    g_page = std::max(1, at - first);
     const float h = fixedH + pitch * (float)(shown.empty() ? 1 : shown.size());
     const float x = ((float)bw - w) * 0.5f, y = top;
 

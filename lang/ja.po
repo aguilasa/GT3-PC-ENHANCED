@@ -5701,6 +5701,17 @@ msgid ""
 "FROM THE NEXT RACE'S START. NOT IN THE LICENSE TESTS."
 msgstr ""
 
+#: src/platform/settings_menu.cpp src/platform/tuning_osd.cpp
+msgid "TUNING ADVISOR"
+msgstr ""
+
+#: src/platform/settings_menu.cpp
+msgid ""
+"ITS KEY OPENS A PANEL ON THE GT MODE MENUS: WHAT TO BUY\n"
+"FOR YOUR CAR WITHIN YOUR CREDITS, AND WHAT IT CAN ADJUST.\n"
+"OFF: THE KEY ONLY SAYS SO."
+msgstr ""
+
 #: src/platform/settings_menu.cpp
 msgid ""
 "THE RACE HUD'S WIDTH, SIZE AND METERS. THE REPLAY LOGO.\n"
@@ -6814,6 +6825,10 @@ msgid "TEXTURES"
 msgstr "テクスチャ"
 
 #: src/platform/tuning_osd.cpp
+msgid "TUNING ADVISOR UNAVAILABLE - ONLY IN THE GT MODE MENUS"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
 msgid "BUY"
 msgstr ""
 
@@ -6822,15 +6837,15 @@ msgid "SETTINGS"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
-msgid "TUNING ADVISOR UNAVAILABLE - ONLY IN THE GT MODE MENUS"
-msgstr ""
-
-#: src/platform/tuning_osd.cpp
-msgid "TUNING ADVISOR"
+msgid "TUNING ADVISOR IS OFF (SETTINGS MENU, GAME)"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
 msgid "[%s] BALANCE  [%s] EVENT  [%s] VALUE FOR MONEY"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+msgid "... %d ABOVE"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp

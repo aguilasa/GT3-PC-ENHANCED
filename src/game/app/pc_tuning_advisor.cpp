@@ -165,11 +165,10 @@ struct Candidate {
     double score = 0.0;                 /* gain per 1000 credits */
 };
 
-/* The optional filters the player chose (BALANCE is always on): both on
- * until the panel's filter row sets them.  The log shows the four states
- * anyway; the key holds the choice so that a change runs it again. */
-const unsigned kFilterEvent = 1u, kFilterValue = 2u;
-std::atomic<unsigned> g_filters{kFilterEvent | kFilterValue};
+/* The optional filters the player chose (BALANCE is always on): [Game]
+ * TuningAdvisorFilters, which the panel's keys set.  The log shows the four
+ * states anyway; the key holds the choice so that a change runs it again. */
+const unsigned kFilterEvent = settings::kTuningFilterEvent, kFilterValue = settings::kTuningFilterValue;
 
 /* The last analysis' key: it runs again only when one of these changes. */
 struct AnalysisKey {
@@ -535,7 +534,7 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
     }
 
     /* the panel: the BUY tab for the filters the player chose */
-    const unsigned chosen = g_filters.load(std::memory_order_relaxed);
+    const unsigned chosen = settings::tuning_advisor_filters();
     const bool panelEvent = (chosen & kFilterEvent) != 0, panelValue = (chosen & kFilterValue) != 0;
     std::vector<std::string> buy;
     if (panelEvent && event) {
@@ -746,7 +745,7 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     key.money = gs->getMoney();
     key.oil = car->getOilMileage();
     copy(key.event, sizeof(key.event), event);
-    key.filters = g_filters.load(std::memory_order_relaxed);
+    key.filters = settings::tuning_advisor_filters();
     if (g_analysed && key.car == g_key.car && key.index == g_key.index && key.carCode == g_key.carCode &&
         key.equip == g_key.equip && key.owned == g_key.owned && key.money == g_key.money && key.oil == g_key.oil &&
         strcmp(key.event, g_key.event) == 0 && key.filters == g_key.filters) {

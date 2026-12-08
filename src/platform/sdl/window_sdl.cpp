@@ -34,6 +34,7 @@
 #include "platform/song_osd.h"
 #include "platform/system_menu.h"
 #include "platform/texture_menu.h"
+#include "platform/tuning_osd.h"
 #include "platform/ui_text.h"
 
 #include <SDL3/SDL.h>
@@ -467,6 +468,7 @@ void run_hotkey(int h, bool repeat)
         if (!repeat) {
             system_menu::hide();
             settings_menu::hide();
+            tuning_osd::set_open(false);
             texture_menu::toggle();
         }
         break;
@@ -490,10 +492,20 @@ void run_hotkey(int h, bool repeat)
         if (!repeat)
             autopilot_key();
         break;
+    case input_map::kHotTuningAdvisor:
+        /* the tuning advisor's panel; not over the settings or Esc menus
+         * (they have the keys) */
+        if (!repeat && !settings_menu::shown() && !system_menu::shown()) {
+            texture_menu::hide();
+            tuning_osd::hotkey();
+            clear_keys();
+        }
+        break;
     case input_map::kHotSettingsMenu:
         if (!repeat) {
             texture_menu::hide();
             system_menu::hide();
+            tuning_osd::set_open(false);
             settings_menu::toggle();
             clear_keys();
         }
@@ -534,6 +546,7 @@ void run_hotkey(int h, bool repeat)
         break;
     case input_map::kHotSystemMenu:
         if (!repeat) {
+            tuning_osd::set_open(false);
             system_menu::toggle();
             clear_keys();
         }
@@ -592,7 +605,8 @@ void key_down_event(int vk, int side, bool repeat, SDL_Keymod mod)
                                  input_map::kHotTrace, input_map::kHotFrameCapture,
                                  input_map::kHotTextureMenu, input_map::kHotTextureRefresh,
                                  input_map::kHotTextureToggle, input_map::kHotScreenshot,
-                                 input_map::kHotRacingLine, input_map::kHotAutopilot};
+                                 input_map::kHotRacingLine, input_map::kHotAutopilot,
+                                 input_map::kHotTuningAdvisor};
     for (int h : kFirst)
         if (hot(h)) {
             run_hotkey(h, repeat);
@@ -600,6 +614,12 @@ void key_down_event(int vk, int side, bool repeat, SDL_Keymod mod)
         }
     if (texture_menu::shown() && !sys && texture_menu::key(vk, repeat))
         return;
+    /* the tuning advisor's panel, opened by its key: every other key is its
+     * (the menu below must not move) */
+    if (tuning_osd::holds_input()) {
+        tuning_osd::key(vk, repeat);
+        return;
+    }
     if (settings_menu::shown() && !sys) {
         settings_menu::key(vk, repeat);
         return;

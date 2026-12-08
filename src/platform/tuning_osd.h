@@ -15,7 +15,16 @@
  * [Debug] TuningAdvisorLog=on (platform/settings.h) logs the panel's
  * changes between drawn and unavailable ("PC: tuning panel: ...").
  * [Debug] TuningAdvisorShow=on opens it at the first heartbeat (read then,
- * once). */
+ * once), drawn only: it takes no keys.
+ *
+ * Its hotkey ([Hotkeys] TuningAdvisor, H; [Game] TuningAdvisor=on) opens
+ * and closes it wherever the GT mode's menu frames run (the title's page
+ * too, which is the same menu control); elsewhere, or with the option off,
+ * the key only says so.  Opened by the key, the panel takes every key that
+ * is not a hotkey and the controllers stay at rest (holds_input): Tab, Left
+ * and Right the tab; Up, Down, Page Up and Page Down scroll; on the BUY tab
+ * 1 and 2 turn EVENT and VALUE FOR MONEY over and Space steps through the
+ * four states ([Game] TuningAdvisorFilters); Esc and Backspace close it. */
 #pragma once
 
 #include <string>
@@ -36,7 +45,17 @@ void publish(const std::vector<std::string> &header, const std::vector<std::stri
 /* The optional filters of the BUY tab's row (BALANCE is always on). */
 void set_filters(bool event, bool value);
 
-/* Whether the panel is open; the tab shown.  Any thread. */
+/* The hotkey (the window's thread): opens or closes the panel, or says why
+ * it does not open. */
+void hotkey();
+/* The window's thread, while holds_input(): a key going down. */
+void key(int vk, bool repeat);
+/* Whether the panel was opened by its key (it takes the keys and the
+ * controllers).  Any thread. */
+bool holds_input();
+
+/* Whether the panel is open (set_open(false) closes it, the key's too); the
+ * tab shown.  Any thread. */
 void set_open(bool open);
 bool open();
 void set_tab(int tab);

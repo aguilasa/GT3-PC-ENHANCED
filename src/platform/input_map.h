@@ -99,6 +99,11 @@
  *                        the F2 menu's GAME > AUTOPILOT; platform/
  *                        autopilot.h.  Never saved: the game starts with it
  *                        off.  No default control has P)
+ *   TuningAdvisor=H      (off Windows only: the tuning advisor's panel on the
+ *                        GT mode menus open / closed, platform/tuning_osd.h;
+ *                        [Game] TuningAdvisor=off, the F2 menu's GAME >
+ *                        TUNING ADVISOR, keeps it closed.  No default
+ *                        control has H)
  * `Key=Ctrl+Shift+F5': Ctrl+, Alt+, Shift+ before a key's name (key:<name>'s;
  * not a modifier alone); `Key=none' (or empty) none; a missing or unreadable
  * value the default.  A hotkey's key does not reach the game, and the
@@ -438,6 +443,7 @@ enum Hotkey {
     kHotRacingLine,                                         /* PC (2026-11-28): the racing line on / off */
 #ifndef _WIN32
     kHotAutopilot,                                          /* PC (2026-12-01): the autopilot on / off (off Windows) */
+    kHotTuningAdvisor,                                      /* the tuning advisor's panel (off Windows) */
 #endif
     kHotkeyCount
 };

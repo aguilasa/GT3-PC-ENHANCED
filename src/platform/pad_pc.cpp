@@ -42,6 +42,9 @@
 #include "platform/pad_pc.h"
 #include "platform/settings_menu.h"
 #include "platform/system_menu.h"
+#ifndef _WIN32
+#include "platform/tuning_osd.h"               /* the tuning advisor's panel (Linux only) */
+#endif
 #include "platform/window.h"
 
 #include <windows.h>
@@ -192,7 +195,11 @@ void fill_answer(int port, unsigned char *d)
     d[2] = 0xFF;
     d[3] = 0xFF;
     d[4] = d[5] = d[6] = d[7] = 0x80;
-    if (settings_menu::shown() || system_menu::shown() || debug_camera::holds_input())
+    if (settings_menu::shown() || system_menu::shown() || debug_camera::holds_input()
+#ifndef _WIN32
+        || tuning_osd::holds_input()        /* the tuning advisor's panel, opened by its key */
+#endif
+    )
         return;                     /* the settings / Esc menu (or the debug camera, unlocked) has the keyboard and
                                        the controllers: nothing pressed */
     const Profile &p = profile(kController1 + port);
@@ -303,7 +310,11 @@ void take_taps()
                     g_taps[port] |= 1u << c;
             }
     }
-    if (settings_menu::shown() || system_menu::shown() || debug_camera::holds_input())
+    if (settings_menu::shown() || system_menu::shown() || debug_camera::holds_input()
+#ifndef _WIN32
+        || tuning_osd::holds_input()        /* the tuning advisor's panel, opened by its key */
+#endif
+    )
         g_taps[0] = g_taps[1] = 0;  /* the settings / Esc menu's, the debug camera's (taken, dropped) */
 }
 

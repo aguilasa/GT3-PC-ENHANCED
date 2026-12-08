@@ -6,6 +6,9 @@
 #include "platform/input_map.h"
 #include "platform/settings_menu.h"
 #include "platform/system_menu.h"
+#ifndef _WIN32
+#include "platform/tuning_osd.h"               /* the tuning advisor's panel (Linux only) */
+#endif
 #include "platform/window.h"
 
 #include <atomic>
@@ -41,7 +44,11 @@ bool read(int port, State *out)
     memset(out, 0, sizeof(*out));
     out->x = 0x200;
     out->hat = 8;
-    if (settings_menu::shown() || system_menu::shown() || debug_camera::holds_input())
+    if (settings_menu::shown() || system_menu::shown() || debug_camera::holds_input()
+#ifndef _WIN32
+        || tuning_osd::holds_input()        /* the tuning advisor's panel, opened by its key */
+#endif
+    )
         return true;                        /* the menus (or the debug camera, unlocked) have the input: at rest */
     const int prof = kWheel1 + port;
     const Profile &p = profile(prof);

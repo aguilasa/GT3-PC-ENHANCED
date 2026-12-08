@@ -406,6 +406,8 @@ const HotkeyInfo kHotkeys[kHotkeyCount] = {
      * translation (the catalogues, built into the Windows executable too,
      * keep no text of it) */
     {"Autopilot", "Autopilot on / off (in a race)", {'P'}, {}},
+    /* platform/tuning_osd.h; not marked for translation either */
+    {"TuningAdvisor", "Tuning advisor (GT mode menus)", {'H'}, {}},
 #endif
 };
 KeyCombo g_hotkeys[kHotkeyCount];
