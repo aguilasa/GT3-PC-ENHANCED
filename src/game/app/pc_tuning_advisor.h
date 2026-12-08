@@ -17,10 +17,42 @@
  * label without "r_").  It is resolved again only when the car, its
  * carCode or the event change.
  *
- * [Debug] TuningAdvisorLog=on (platform/settings.h) writes it to the log
- * as it changes, and on each change of menu page ("PC: tuning: car <name>
- * (<carCode>) event <code> course <label> kind <n> reverse <0|1> profile
- * <profile> page <page>", or "event none profile GENERAL"). */
+ * Then, with the panel open (platform/tuning_osd.h) or the log on, the
+ * purchase analysis.  Every figure comes from a copy of the car in use
+ * (GarageCar::assign): each part the car can take (tyres aside) is fitted
+ * to its own copy and its power, weight, newly adjustable settings and, with an event, new
+ * regulation failures measured there, so nothing is ever fitted to the real
+ * car (its equipment and owned-parts hashes are logged before and after).
+ * A part's gain is its PS plus the PS-equivalent of its weight change, its
+ * score that gain per 1000 credits.  The parts are ranked for the four
+ * states of the optional filters (EVENT: what the event needs first, parts
+ * it does not allow skipped; VALUE FOR MONEY: the tier and rank of
+ * pc_tuning_rules.h before the score); BALANCE is always on, and a greedy
+ * plan takes, in that order, what fits in the credits left, one part per
+ * category (an NA tune and a turbo kit exclude each other).  The panel
+ * shows the state the player chose ([Game] TuningAdvisorFilters), with the
+ * parts bought but not fitted, the oil change and the SETTINGS tab.
+ *
+ * With an event, its rivals: each entry car set up as
+ * RaceDataBase::setupEntryCar does, new, its kg/PS from a ShowRoomCar; the
+ * best and the median kg/PS and the PS the player's car lacks to reach
+ * them (an estimate: the AI's boost and restrictor are not counted).
+ *
+ * The analysis runs again only when the car, its carCode, its parts (the
+ * hash of its fitted equipment or of its owned parts), its oil, the money,
+ * the event or the chosen filters change.
+ *
+ * [Debug] TuningAdvisorLog=on (platform/settings.h) writes the context to
+ * the log as it changes, and on each change of menu page ("PC: tuning: car
+ * <name> (<carCode>) event <code> course <label> kind <n> reverse <0|1>
+ * profile <profile> page <page>", or "event none profile GENERAL"), and
+ * each analysis: "PC: tuning: analysis ..." (the car, money, power, weight,
+ * regulation), "real car before/after ..." (the hashes, "same" or
+ * "CHANGED"), "rival #<n> ...", "rivals: best ... median ... deficit ..."
+ * (or "rivals: none"), one "cand ..." per part to buy, "owned-not-fitted
+ * ...", "required ...", "oil-change ...", and per filter state "buy[<state>]
+ * #<n> ... pick|skip:<why>", "order filters=<state> ..." and "plan
+ * filters=<state> parts=<n> cost=<cr> left=<cr> ...". */
 #ifndef GAME_APP_PC_TUNING_ADVISOR_H
 #define GAME_APP_PC_TUNING_ADVISOR_H
 
@@ -31,7 +63,8 @@ class GtmodeControl;
 }
 
 /* GtmodeControl::waitFrame, after the frame: the heartbeat, then the car,
- * the event and the course resolved again if they changed. */
+ * the event and the course resolved again if they changed, then (panel open
+ * or log on) the purchase analysis run again if its inputs changed. */
 void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl);
 
 /* The heartbeat: the monotonic milliseconds of the last GT mode menu frame

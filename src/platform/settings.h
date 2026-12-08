@@ -1000,9 +1000,11 @@ bool debug_racing_line_log();
  * pc_autopilot.h).  The raw text; read at start. */
 const char *debug_autopilot_toggle();
 /* [Debug] TuningAdvisorLog=off | on (Linux only): on, the tuning advisor's
- * car, event, course and profile written into the log as they change on the
- * GT mode menus ("PC: tuning: ...", game/app/pc_tuning_advisor.h).  Read at
- * start. */
+ * purchase analysis written into the log each time it runs (each candidate
+ * part, the event's rivals, the order and plan for each filter state), with
+ * its car, event, course and profile as they change on the GT mode menus
+ * ("PC: tuning: ...", game/app/pc_tuning_advisor.h) and the panel's changes
+ * ("PC: tuning panel: ...", platform/tuning_osd.h).  Read at start. */
 bool debug_tuning_advisor_log();
 /* [Debug] TuningAdvisorShow=off | on (Linux only; a test switch): on, the
  * tuning advisor's panel drawn from the first GT mode menu frame without

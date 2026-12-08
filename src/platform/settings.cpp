@@ -710,7 +710,7 @@ void load()
         GetPrivateProfileStringA("Debug", "TuningAdvisorLog", "off", con, sizeof(con), ini_path().c_str());
         g_debugTuningAdvisorLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         if (g_debugTuningAdvisorLog)
-            pclog::write("settings: the tuning advisor's car, event and course logged (PC: tuning: ...)");
+            pclog::write("settings: the tuning advisor's context and purchase analysis logged (PC: tuning: ...)");
 #endif
         GetPrivateProfileStringA("Debug", "CameraYLook", "off", con, sizeof(con), ini_path().c_str());
         g_debugCameraYLook = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
