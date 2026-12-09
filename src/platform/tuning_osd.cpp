@@ -15,6 +15,10 @@
 #include <mutex>
 #include <string.h>
 
+/* game/app/pc_tuning_advisor.cpp: the SETTINGS tab's apply (1) or undo (2),
+ * done by the next GT mode menu frame on the game's thread. */
+void pc_tuning_advisor_request(int what);
+
 namespace tuning_osd {
 namespace {
 
@@ -42,6 +46,7 @@ std::atomic<int> g_page{1};             /* the list's lines last shown at once *
 std::atomic<int> g_tab{kTabBuy};
 std::atomic<bool> g_filterEvent{true};
 std::atomic<bool> g_filterValue{true};
+std::atomic<bool> g_confirm{false};     /* the SETTINGS tab asks "APPLY ...?" */
 std::once_flag g_debugRead;
 int g_logged = -1;                      /* the state last logged: 0 unavailable, 1 drawn (the render thread) */
 
@@ -61,6 +66,7 @@ void close_panel(const char *why)
 {
     const bool was = g_open.exchange(false);
     g_held = false;
+    g_confirm = false;
     if (was && logging())
         pclog::write("PC: tuning panel: closed (%s)", why);
 }
@@ -74,6 +80,22 @@ void set_filter_bits(unsigned bits)
     if (logging())
         pclog::write("PC: tuning panel: filters event=%s value=%s", g_filterEvent.load() ? "on" : "off",
                      g_filterValue.load() ? "on" : "off");
+}
+
+/* The SETTINGS tab's apply (1) or undo (2) sent to the game's thread, or
+ * turned down at once without a GT mode menu frame. */
+void request(int what)
+{
+    const char *name = what == 1 ? "apply" : "undo";
+    if (!beat_within(std::chrono::duration_cast<Clock::duration>(kLive))) {
+        pclog::write("PC: tuning: refused %s (no GT mode menu frame for 250 ms)", name);
+        settings_menu::notice(tr(what == 1 ? N_("SETUP NOT APPLIED - ONLY IN THE GT MODE MENUS")
+                                           : N_("CANNOT UNDO - ONLY IN THE GT MODE MENUS")),
+                              3.0);
+        return;
+    }
+    pclog::write("PC: tuning panel: %s sent", name);
+    pc_tuning_advisor_request(what);
 }
 
 void log_state(int state)
@@ -177,6 +199,19 @@ bool holds_input()
 void key(int vk, bool repeat)
 {
     const int page = std::max(1, g_page.load());
+    if (g_confirm.load()) {
+        /* "APPLY ...? ENTER YES / ESC NO": the other keys wait */
+        if (repeat)
+            return;
+        if (vk == VK_RETURN) {
+            g_confirm = false;
+            request(1);
+        } else if (vk == VK_ESCAPE || vk == VK_BACK) {
+            g_confirm = false;
+            pclog::write("PC: tuning panel: apply cancelled");
+        }
+        return;
+    }
     switch (vk) {
     case VK_ESCAPE:
     case VK_BACK:
@@ -220,6 +255,17 @@ void key(int vk, bool repeat)
             }
             set_filter_bits(bits);
         }
+        break;
+    case 'A':
+    case VK_RETURN:
+        if (!repeat && g_tab.load() == kTabSettings) {
+            g_confirm = true;
+            pclog::write("PC: tuning panel: apply asked (Enter yes, Esc no)");
+        }
+        break;
+    case 'U':
+        if (!repeat && g_tab.load() == kTabSettings)
+            request(2);
         break;
     default:
         break;                          /* taken: the menu below does not move */
@@ -290,13 +336,20 @@ void present(ID3D11RenderTargetView *bb)
         textW = std::max(textW, overlay::text_width(filters.c_str(), s));
     for (const std::string &l : lines)
         textW = std::max(textW, overlay::text_width(l.c_str(), s));
+    /* the SETTINGS tab's last line: its keys, or the apply's question */
+    const bool asking = tab == kTabSettings && g_confirm.load();
+    const std::string foot = tab != kTabSettings ? std::string()
+                             : asking ? std::string(tr("APPLY THE SUGGESTED SETUP? ENTER YES / ESC NO"))
+                                      : std::string(tr("A OR ENTER: APPLY   U: UNDO"));
+    if (!foot.empty())
+        textW = std::max(textW, overlay::text_width(foot.c_str(), s));
     const float maxW = (float)bw - 16.0f * unit;
     const float w = std::min(textW + 2.0f * pad + 2.0f * unit, maxW);
 
     /* the lines that fit in the picture's height; the rest counted */
     const float top = 8.0f * unit, bottom = (float)bh - 8.0f * unit;
     const float fixedH = 2.0f * pad + pitch * (1 + (float)header.size()) + section + (pitch + gap) + section +
-                        (tab == kTabBuy ? pitch + section : 0.0f);
+                        (tab == kTabBuy ? pitch + section : 0.0f) + (foot.empty() ? 0.0f : section + pitch);
     int room = (int)((bottom - top - fixedH) / pitch);
     room = std::max(room, 1);
     /* scrolled (Up / Down): from line `first', the lines above and below
@@ -351,6 +404,10 @@ void present(ID3D11RenderTargetView *bb)
         overlay::text(tx, ty, s, l.c_str(), text);
         ty += pitch;
     }
+    if (shown.empty())
+        ty += pitch;
+    if (!foot.empty())
+        overlay::text(tx, ty + section, s, foot.c_str(), asking ? amber : dim);
     overlay::end(bb);
 }
 

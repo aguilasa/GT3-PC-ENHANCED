@@ -505,6 +505,76 @@ msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
 #, linux-only
+msgid "SETUP NOT APPLIED - NO CAR IN USE"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "CANNOT UNDO - NO CAR IN USE"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "SETUP NOT APPLIED - THE CAR IN USE IS NOT A GARAGE CAR"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "CANNOT UNDO - THE CAR IN USE IS NOT A GARAGE CAR"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "SETUP NOT APPLIED - NOTHING TO ADJUST WITH THE FITTED PARTS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "SETUP NOT APPLIED - IT BREAKS THE EVENT REGULATIONS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "SETUP APPLIED - SAVE THE GAME TO KEEP IT"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "CANNOT UNDO - THE CAR IN USE CHANGED"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "NOTHING TO UNDO"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "CANNOT UNDO - THE FITTED PARTS CHANGED"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "CANNOT UNDO - IT BREAKS THE EVENT REGULATIONS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "SETUP UNDONE"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp src/platform/tuning_osd.cpp
+#, linux-only
+msgid "SETUP NOT APPLIED - ONLY IN THE GT MODE MENUS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp src/platform/tuning_osd.cpp
+#, linux-only
+msgid "CANNOT UNDO - ONLY IN THE GT MODE MENUS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "NO CAR IN USE"
 msgstr ""
 
@@ -7097,6 +7167,16 @@ msgstr ""
 #: src/platform/tuning_osd.cpp
 #, linux-only
 msgid "[%s] BALANCE  [%s] EVENT  [%s] VALUE FOR MONEY"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+#, linux-only
+msgid "APPLY THE SUGGESTED SETUP? ENTER YES / ESC NO"
+msgstr ""
+
+#: src/platform/tuning_osd.cpp
+#, linux-only
+msgid "A OR ENTER: APPLY   U: UNDO"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp

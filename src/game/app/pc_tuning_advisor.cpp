@@ -12,10 +12,13 @@
 #include "game/menu/gtmode/T045_reguration_result.h"    /* RegurationResult */
 #include "game/car/model/T278_show_room_car.h"   /* ShowRoomCar (power, weight) */
 #include "game/car/physics/T280_car_condition.h"  /* CarCondition (a rival's: a new car) */
+#include "game/car/physics/T294_gear_auto.h"     /* gear_auto_ratios (the auto gear level applied) */
+#include "game/menu/car_settings/T084_setting_checks.h" /* car_meets_event_regulations */
 #include "game/app/pc_tuning_rules.h"
 #include "platform/fpu.h"
 #include "platform/log.h"
 #include "platform/settings.h"
+#include "platform/settings_menu.h"              /* notice */
 #include "platform/tuning_osd.h"
 #include "platform/ui_text.h"
 
@@ -747,7 +750,322 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
          event ? ctx.event : "none", rivalsMs, ms);
 }
 
+/* ---- apply and undo ------------------------------------------------------
+ * The panel's keys (platform/tuning_osd.cpp, the window's thread) ask through
+ * pc_tuning_advisor_request: one atomic word holds the request's serial and
+ * kind, another the monotonic time it was asked at.  The hook takes a new
+ * serial on the next GT mode menu frame and does the work there, on the
+ * game's thread: only with a car in use that is a garage car
+ * (GameStatus::isRunningCarEditable), never for a request older than
+ * kRequestMaxAge (no menu frame ran since: a race, a demo).
+ *
+ * Applying writes each proposal of the SETTINGS tab (the AUTO profile),
+ * clamped to its range, into the car in use as the Settings screen's sliders
+ * do (T082: a damper level sets bound and rebound, the auto gear level the
+ * ratios of that level and the final gear it was set with), after a
+ * snapshot of its CarSaveEquipments (0x1D0 bytes, plain data); then
+ * car_meets_event_regulations (T084), and the snapshot back when it fails.
+ * Undoing puts the snapshot back, only on the same car (pointer, serial
+ * number, carCode) with the same fitted parts.  The snapshot is in memory
+ * only: dropped when the car in use changes, gone with the game. */
+enum { kRequestApply = 1, kRequestUndo = 2 };
+const unsigned long long kRequestMaxAge = 1000;     /* ms */
+std::atomic<unsigned> g_request{0};     /* serial << 2 | kind (the window's thread writes it) */
+std::atomic<unsigned long long> g_requestMs{0};
+unsigned g_requestTaken;                /* the serial last taken (the game's thread) */
+
+struct Undo {
+    bool valid;
+    const GarageCar *car;
+    int index;
+    u64 carCode;
+    CarSaveEquipments before;           /* the car before the setup was applied */
+    CarSaveEquipments after;            /* and after it (its fitted parts) */
+    char lost[0x60];                    /* why it was dropped ("" never applied) */
+};
+Undo g_undo;
+
+u64 save_hash(const CarSaveEquipments &e)
+{
+    return fnv1a(&e, sizeof(CarSaveEquipments));
+}
+
+bool same_fitted(const CarSaveEquipments &a, const CarSaveEquipments &b)
+{
+    return memcmp((const u8 *)&a + kPartBegin, (const u8 *)&b + kPartBegin, kPartEnd - kPartBegin) == 0;
+}
+
+/* The settings of a car, for the log (stored units; front/rear). */
+void values_text(const CarSaveEquipments &e, char *buf, size_t size)
+{
+    snprintf(buf, size,
+             "spring %d/%d height %d/%d bound %d,%d/%d,%d rebound %d,%d/%d,%d camber %d/%d toe %d/%d "
+             "stabilizer %d/%d brake %d/%d lsd %d,%d,%d/%d,%d,%d final %d auto-gear %d last-final %d "
+             "gears %d,%d,%d,%d,%d,%d,%d,%d downforce %d/%d asm %d tcs %d vcd %d",
+             e.frontSpringrate, e.rearSpringrate, e.frontRideheight, e.rearRideheight, e.frontDamperF1B,
+             e.frontDamperF2B, e.rearDamperF1B, e.rearDamperF2B, e.frontDamperF1R, e.frontDamperF2R,
+             e.rearDamperF1R, e.rearDamperF2R, e.frontCamber, e.rearCamber, e.frontToe, e.rearToe,
+             e.frontStabilizer, e.rearStabilizer, e.frontABS, e.rearABS, e.frontLSDparam, e.frontLSDparam2,
+             e.frontLSDparam3, e.rearLSDparam, e.rearLSDparam2, e.rearLSDparam3, e.finalGearRatio, e.maxSpeed,
+             e.lastFinalGearRatio, e.gearRatio[0], e.gearRatio[1], e.gearRatio[2], e.gearRatio[3],
+             e.gearRatio[4], e.gearRatio[5], e.gearRatio[6], e.gearRatio[7], e.clF, e.clR, e.settingASCC,
+             e.settingTCSC, e.param4WD);
+}
+
+void log_values(const char *stage, const CarSaveEquipments &e)
+{
+    char values[0x200];
+    values_text(e, values, sizeof(values));
+    pclog::write("PC: tuning: values %s car %s (%016llX) equip=%016llX %s", stage, g_ctx.carName,
+                 (unsigned long long)g_ctx.carCode, (unsigned long long)save_hash(e), values);
+}
+
+/* A request turned down: the log's reason, the notice's text (English, N_
+ * marked; translated here). */
+void refuse(int kind, const char *why, const char *notice)
+{
+    pclog::write("PC: tuning: refused %s (%s)", kind == kRequestApply ? "apply" : "undo", why);
+    settings_menu::notice(tr(notice), 3.0);
+}
+
+/* Setting `s' set to v on the car, as the Settings screen's slider does;
+ * false for one that is not written (the final gear stays as it is). */
+bool write_setting(GarageCar &car, const TuningSetting &s, int v)
+{
+    CarSaveEquipments &e = car;
+    const char *k = s.key;
+    if (strcmp(k, "spring-f") == 0)
+        e.frontSpringrate = v;
+    else if (strcmp(k, "spring-r") == 0)
+        e.rearSpringrate = v;
+    else if (strcmp(k, "height-f") == 0)
+        e.frontRideheight = v;
+    else if (strcmp(k, "height-r") == 0)
+        e.rearRideheight = v;
+    else if (strcmp(k, "damper-f") == 0)     /* one level: bound and rebound */
+        e.frontDamperF1B = e.frontDamperF2B = e.frontDamperF1R = e.frontDamperF2R = v;
+    else if (strcmp(k, "damper-r") == 0)
+        e.rearDamperF1B = e.rearDamperF2B = e.rearDamperF1R = e.rearDamperF2R = v;
+    else if (strcmp(k, "bound-f") == 0)
+        e.frontDamperF1B = e.frontDamperF2B = v;
+    else if (strcmp(k, "bound-r") == 0)
+        e.rearDamperF1B = e.rearDamperF2B = v;
+    else if (strcmp(k, "rebound-f") == 0)
+        e.frontDamperF1R = e.frontDamperF2R = v;
+    else if (strcmp(k, "rebound-r") == 0)
+        e.rearDamperF1R = e.rearDamperF2R = v;
+    else if (strcmp(k, "camber-f") == 0)
+        e.frontCamber = v;
+    else if (strcmp(k, "camber-r") == 0)
+        e.rearCamber = v;
+    else if (strcmp(k, "toe-f") == 0)
+        e.frontToe = v;
+    else if (strcmp(k, "toe-r") == 0)
+        e.rearToe = v;
+    else if (strcmp(k, "stabilizer-f") == 0)
+        e.frontStabilizer = v;
+    else if (strcmp(k, "stabilizer-r") == 0)
+        e.rearStabilizer = v;
+    else if (strcmp(k, "brake-f") == 0)
+        e.frontABS = v;
+    else if (strcmp(k, "brake-r") == 0)
+        e.rearABS = v;
+    else if (strcmp(k, "lsd-initial-f") == 0)
+        e.frontLSDparam = v;
+    else if (strcmp(k, "lsd-initial-r") == 0 || strcmp(k, "ayc") == 0)     /* the AYC level is the rear initial */
+        e.rearLSDparam = v;
+    else if (strcmp(k, "lsd-accel-f") == 0)
+        e.frontLSDparam2 = v;
+    else if (strcmp(k, "lsd-accel-r") == 0)
+        e.rearLSDparam2 = v;
+    else if (strcmp(k, "lsd-decel-f") == 0)
+        e.frontLSDparam3 = v;
+    else if (strcmp(k, "lsd-decel-r") == 0)
+        e.rearLSDparam3 = v;
+    else if (strcmp(k, "auto-gear") == 0) {
+        /* the level slider (T082 setting_slider_set_gear_auto_level): the
+         * level, the ratios of that level (as the gear sliders take them),
+         * then the final gear the level was set with */
+        e.maxSpeed = v;
+        const TransmissionRecord *gear = car.getGearRecord();
+        if (gear != nullptr && car.isCVT() == 0) {
+            static CarSpec spec;        /* 0x3E2 bytes: kept off the stack (the game's thread only) */
+            s16 ratios[8];
+            car.getSpec(&spec);
+            gear_auto_ratios(&spec, v * 10, ratios, 1);
+            const int gears = gear->gears < 8 ? gear->gears : 7;
+            for (int g = 1; g <= gears; g++)
+                e.gearRatio[g] = ratios[g];
+        }
+        e.lastFinalGearRatio = e.finalGearRatio;
+    } else if (strncmp(k, "gear-", 5) == 0 && k[5] >= '1' && k[5] <= '7' && k[6] == '\0')
+        e.gearRatio[k[5] - '0'] = v;
+    else if (strcmp(k, "downforce-f") == 0)
+        e.clF = v;
+    else if (strcmp(k, "downforce-r") == 0)
+        e.clR = v;
+    else if (strcmp(k, "asm") == 0)
+        e.settingASCC = v;
+    else if (strcmp(k, "tcs") == 0)
+        e.settingTCSC = v;
+    else if (strcmp(k, "vcd") == 0)
+        e.param4WD = v;
+    else
+        return false;                   /* final-gear */
+    return true;
+}
+
+/* Whether the car in use may be written now (the log and the notice
+ * otherwise). */
+bool writable(gt2k_game::GameStatus *gs, GarageCar *car, int kind)
+{
+    if (car == nullptr) {
+        refuse(kind, "no car in use", kind == kRequestApply ? N_("SETUP NOT APPLIED - NO CAR IN USE")
+                                                            : N_("CANNOT UNDO - NO CAR IN USE"));
+        return false;
+    }
+    if (gs->isRunningCarEditable() == 0) {
+        refuse(kind, "the car in use is not a garage car (isRunningCarEditable 0)",
+               kind == kRequestApply ? N_("SETUP NOT APPLIED - THE CAR IN USE IS NOT A GARAGE CAR")
+                                     : N_("CANNOT UNDO - THE CAR IN USE IS NOT A GARAGE CAR"));
+        return false;
+    }
+    return true;
+}
+
+void apply(gt2k_game::GameStatus *gs, GarageCar *car)
+{
+    if (!writable(gs, car, kRequestApply))
+        return;
+    bool found = false;
+    const TuningProfile &prof = tuning_profile(g_ctx.profile, &found);
+    TuningSetting list[64];
+    const int n = tuning_settings(*car, prof, list, (int)(sizeof(list) / sizeof(list[0])));
+    if (n == 0) {
+        refuse(kRequestApply, "nothing to adjust with the fitted parts",
+               N_("SETUP NOT APPLIED - NOTHING TO ADJUST WITH THE FITTED PARTS"));
+        return;
+    }
+    CarSaveEquipments &real = *car;
+    CarSaveEquipments before;
+    memcpy(&before, &real, sizeof(CarSaveEquipments));
+    log_values("before-apply", before);
+    int written = 0, changed = 0;
+    for (int i = 0; i < n; i++) {
+        const TuningSetting &s = list[i];
+        const int v = s.sug < s.lo ? s.lo : s.sug > s.hi ? s.hi : s.sug;
+        if (!write_setting(*car, s, v))
+            continue;
+        written++;
+        changed += v != s.cur ? 1 : 0;
+        pclog::write("PC: tuning: applied setting %s %d -> %d (%d .. %d)%s", s.key, s.cur, v, s.lo, s.hi,
+                     v != s.cur ? "" : " same");
+    }
+    if (car_meets_event_regulations(car) == 0) {
+        memcpy(&real, &before, sizeof(CarSaveEquipments));
+        refuse(kRequestApply, "the event's regulations fail with it; the car's settings restored",
+               N_("SETUP NOT APPLIED - IT BREAKS THE EVENT REGULATIONS"));
+        log_values("restored", real);
+        return;
+    }
+    g_undo.valid = true;
+    g_undo.car = car;
+    g_undo.index = car->index;
+    g_undo.carCode = car->getCarCode();
+    memcpy(&g_undo.before, &before, sizeof(CarSaveEquipments));
+    memcpy(&g_undo.after, &real, sizeof(CarSaveEquipments));
+    g_undo.lost[0] = '\0';
+    pclog::write("PC: tuning: applied car %s (%016llX) profile %s settings %d written %d changed %d "
+                 "equip %016llX -> %016llX regulations %s",
+                 g_ctx.carName, (unsigned long long)g_ctx.carCode, prof.label, n, written, changed,
+                 (unsigned long long)save_hash(before), (unsigned long long)save_hash(real),
+                 g_ctx.event[0] == '\0' ? "no event" : "ok");
+    log_values("after-apply", real);
+    settings_menu::notice(tr("SETUP APPLIED - SAVE THE GAME TO KEEP IT"), 3.0);
+}
+
+void undo(gt2k_game::GameStatus *gs, GarageCar *car)
+{
+    if (!writable(gs, car, kRequestUndo))
+        return;
+    if (!g_undo.valid) {
+        if (g_undo.lost[0] != '\0')
+            refuse(kRequestUndo, g_undo.lost, N_("CANNOT UNDO - THE CAR IN USE CHANGED"));
+        else
+            refuse(kRequestUndo, "nothing applied", N_("NOTHING TO UNDO"));
+        return;
+    }
+    CarSaveEquipments &real = *car;
+    if (car != g_undo.car || car->index != g_undo.index || car->getCarCode() != g_undo.carCode) {
+        refuse(kRequestUndo, "the car in use changed since the setup was applied",
+               N_("CANNOT UNDO - THE CAR IN USE CHANGED"));
+        return;
+    }
+    if (!same_fitted(real, g_undo.after)) {
+        refuse(kRequestUndo, "the fitted parts changed since the setup was applied",
+               N_("CANNOT UNDO - THE FITTED PARTS CHANGED"));
+        return;
+    }
+    CarSaveEquipments now;
+    memcpy(&now, &real, sizeof(CarSaveEquipments));
+    log_values("before-undo", now);
+    memcpy(&real, &g_undo.before, sizeof(CarSaveEquipments));
+    if (car_meets_event_regulations(car) == 0) {
+        memcpy(&real, &now, sizeof(CarSaveEquipments));
+        refuse(kRequestUndo, "the event's regulations fail with the old settings; the car left as it was",
+               N_("CANNOT UNDO - IT BREAKS THE EVENT REGULATIONS"));
+        return;
+    }
+    g_undo.valid = false;
+    copy(g_undo.lost, sizeof(g_undo.lost), "");
+    pclog::write("PC: tuning: undone car %s (%016llX) equip %016llX -> %016llX", g_ctx.carName,
+                 (unsigned long long)g_ctx.carCode, (unsigned long long)save_hash(now),
+                 (unsigned long long)save_hash(real));
+    log_values("after-undo", real);
+    settings_menu::notice(tr("SETUP UNDONE"), 3.0);
+}
+
+/* The hook's part: a new request taken and done (or turned down); the undo
+ * snapshot dropped when the car in use changed. */
+void take_request(gt2k_game::GameStatus *gs, GarageCar *car, const char *page)
+{
+    if (g_undo.valid && (car != g_undo.car || (car != nullptr && (car->index != g_undo.index ||
+                                                                   car->getCarCode() != g_undo.carCode)))) {
+        g_undo.valid = false;
+        copy(g_undo.lost, sizeof(g_undo.lost), "the car in use changed since the setup was applied");
+        pclog::write("PC: tuning: undo dropped (the car in use changed)");
+    }
+    const unsigned r = g_request.load(std::memory_order_acquire);
+    if (r >> 2 == g_requestTaken)
+        return;
+    g_requestTaken = r >> 2;
+    const int kind = (int)(r & 3u);
+    const unsigned long long age = now_ms() - g_requestMs.load(std::memory_order_relaxed);
+    pclog::write("PC: tuning: %s requested (serial %u, %llu ms ago) page %s", kind == kRequestApply ? "apply" : "undo",
+                 r >> 2, age, page != nullptr && page[0] != '\0' ? page : "-");
+    if (age > kRequestMaxAge) {
+        refuse(kind, "no GT mode menu frame since the key", kind == kRequestApply
+                                                                ? N_("SETUP NOT APPLIED - ONLY IN THE GT MODE MENUS")
+                                                                : N_("CANNOT UNDO - ONLY IN THE GT MODE MENUS"));
+        return;
+    }
+    if (kind == kRequestApply)
+        apply(gs, car);
+    else if (kind == kRequestUndo)
+        undo(gs, car);
+}
+
 } // namespace
+
+/* The panel's keys (platform/tuning_osd.cpp, the window's thread; declared
+ * there): 1 apply the SETTINGS tab's proposals, 2 undo; done by the next GT
+ * mode menu frame (take_request). */
+void pc_tuning_advisor_request(int what)
+{
+    g_requestMs.store(now_ms(), std::memory_order_relaxed);
+    const unsigned r = g_request.load(std::memory_order_relaxed);
+    g_request.store((((r >> 2) + 1) << 2) | ((unsigned)what & 3u), std::memory_order_release);
+}
 
 void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
 {
@@ -780,6 +1098,9 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
         g_resolved = true;
         g_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
+
+    /* the panel's apply / undo, asked since the last frame */
+    take_request(gs, car, ctl->getPageManager()->getCurrentPage());
 
     /* the log, the panel open, or neither: then nothing more */
     g_logOn = settings::debug_tuning_advisor_log();
