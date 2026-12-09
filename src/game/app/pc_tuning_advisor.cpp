@@ -767,7 +767,8 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
  * car_meets_event_regulations (T084), and the snapshot back when it fails.
  * Undoing puts the snapshot back, only on the same car (pointer, serial
  * number, carCode) with the same fitted parts.  The snapshot is in memory
- * only: dropped when the car in use changes, gone with the game. */
+ * only: dropped when the car in use changes or a saved game is loaded (the
+ * root page's Load Game, watch_load), gone with the game. */
 enum { kRequestApply = 1, kRequestUndo = 2 };
 const unsigned long long kRequestMaxAge = 1000;     /* ms */
 std::atomic<unsigned> g_request{0};     /* serial << 2 | kind (the window's thread writes it) */
@@ -782,6 +783,7 @@ struct Undo {
     CarSaveEquipments before;           /* the car before the setup was applied */
     CarSaveEquipments after;            /* and after it (its fitted parts) */
     char lost[0x60];                    /* why it was dropped ("" never applied) */
+    const char *lostNotice;             /* and the notice of an undo asked since (N_ marked) */
 };
 Undo g_undo;
 
@@ -985,13 +987,17 @@ void apply(gt2k_game::GameStatus *gs, GarageCar *car)
     settings_menu::notice(tr("SETUP APPLIED - SAVE THE GAME TO KEEP IT"), 3.0);
 }
 
+/* The notices of an undo after the snapshot was dropped */
+const char *const kLostCarNotice = N_("CANNOT UNDO - THE CAR IN USE CHANGED");
+const char *const kLostLoadNotice = N_("NOTHING TO UNDO");
+
 void undo(gt2k_game::GameStatus *gs, GarageCar *car)
 {
     if (!writable(gs, car, kRequestUndo))
         return;
     if (!g_undo.valid) {
         if (g_undo.lost[0] != '\0')
-            refuse(kRequestUndo, g_undo.lost, N_("CANNOT UNDO - THE CAR IN USE CHANGED"));
+            refuse(kRequestUndo, g_undo.lost, g_undo.lostNotice);
         else
             refuse(kRequestUndo, "nothing applied", N_("NOTHING TO UNDO"));
         return;
@@ -1026,6 +1032,45 @@ void undo(gt2k_game::GameStatus *gs, GarageCar *car)
     settings_menu::notice(tr("SETUP UNDONE"), 3.0);
 }
 
+/* A saved game loaded drops the undo snapshot: the car in use keeps its
+ * pointer, serial number and carCode across the load (GameStatus is loaded
+ * in place, the cars into the same slots), so take_request's check does not
+ * see it, and an undo would write the settings from before the apply over
+ * the loaded ones.  The root page's Load Game (action_go_load_game_menu,
+ * T037) sets MenuStatus::nextMode to MAIN_MODE_GAME_LOAD and the GT mode
+ * menus end; main() runs the memory card's load (T000) and starts them
+ * again.  A load done resets MenuStatus (GameStatus::load, T429: nextMode
+ * 0), and the new GtmodeControl's root page is entered as
+ * ROOT_ENTRY_DEFAULT; nothing loaded (cancelled, a damaged save refused)
+ * leaves nextMode at MAIN_MODE_GAME_LOAD for the new session's first frame
+ * (begin), then the root page is entered as ROOT_ENTRY_GAME_LOAD
+ * (GtmodeControl::mainLoop, T043): the snapshot kept. */
+const int kMainModeGameLoad = 26;      /* MAIN_MODE_GAME_LOAD (gtmode_control_internal.h) */
+const int kRootEntryGameLoad = 3;      /* ROOT_ENTRY_GAME_LOAD (gtmode_control_internal.h) */
+bool g_loadAsked;                      /* a frame saw nextMode MAIN_MODE_GAME_LOAD */
+
+void watch_load(gt2k_game::GameStatus *gs, gt2k_menu::GtmodeControl *ctl)
+{
+    if (gs->getMenuStatus()->nextMode == kMainModeGameLoad) {
+        g_loadAsked = true;
+        return;
+    }
+    if (!g_loadAsked)
+        return;
+    g_loadAsked = false;
+    if (ctl->getMode() == kRootEntryGameLoad) {
+        if (g_undo.valid)
+            pclog::write("PC: tuning: undo kept (no saved game loaded)");
+        return;
+    }
+    if (!g_undo.valid)
+        return;
+    g_undo.valid = false;
+    copy(g_undo.lost, sizeof(g_undo.lost), "a saved game was loaded since the setup was applied");
+    g_undo.lostNotice = kLostLoadNotice;
+    pclog::write("PC: tuning: undo dropped (a saved game was loaded)");
+}
+
 /* The hook's part: a new request taken and done (or turned down); the undo
  * snapshot dropped when the car in use changed. */
 void take_request(gt2k_game::GameStatus *gs, GarageCar *car, const char *page)
@@ -1034,6 +1079,7 @@ void take_request(gt2k_game::GameStatus *gs, GarageCar *car, const char *page)
                                                                    car->getCarCode() != g_undo.carCode)))) {
         g_undo.valid = false;
         copy(g_undo.lost, sizeof(g_undo.lost), "the car in use changed since the setup was applied");
+        g_undo.lostNotice = kLostCarNotice;
         pclog::write("PC: tuning: undo dropped (the car in use changed)");
     }
     const unsigned r = g_request.load(std::memory_order_acquire);
@@ -1100,7 +1146,9 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
         g_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
 
-    /* the panel's apply / undo, asked since the last frame */
+    /* the panel's apply / undo, asked since the last frame (the undo
+     * snapshot dropped first if a saved game was loaded) */
+    watch_load(gs, ctl);
     take_request(gs, car, ctl->getPageManager()->getCurrentPage());
 
     /* the log, the panel open, or neither: then nothing more */
