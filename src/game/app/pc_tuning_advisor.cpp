@@ -884,11 +884,12 @@ bool write_setting(GarageCar &car, const TuningSetting &s, int v)
         e.rearLSDparam3 = v;
     else if (strcmp(k, "auto-gear") == 0) {
         /* the level slider (T082 setting_slider_set_gear_auto_level): the
-         * level, the ratios of that level (as the gear sliders take them),
-         * then the final gear the level was set with */
+         * level, the ratios of that level (as the gear sliders take them:
+         * only a transmission whose ratios have sliders), then the final
+         * gear the level was set with */
         e.maxSpeed = v;
         const TransmissionRecord *gear = car.getGearRecord();
-        if (gear != nullptr && car.isCVT() == 0) {
+        if (gear != nullptr && car.isCVT() == 0 && (tuning_adjust_mask(car) & TUNING_ADJ_GEARS) != 0) {
             static CarSpec spec;        /* 0x3E2 bytes: kept off the stack (the game's thread only) */
             s16 ratios[8];
             car.getSpec(&spec);
