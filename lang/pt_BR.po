@@ -374,270 +374,337 @@ msgid "RACING LINE"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "%d PS   %d KG   %.2f KG/PS"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "CREDITS  CR. %s"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "NO EVENT SELECTED (GENERAL PROFILE)"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "EVENT %s - NOT IN THE DATABASE (GENERAL PROFILE)"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "EVENT %s - %s (PROFILE %s)"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "%s%s  CR. %s  %+d PS  %+d KG"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "PROFILE: AUTO - GENERAL (NO EVENT)"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "PROFILE: AUTO - DIRT (%s)"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "PROFILE: AUTO - %s"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "PROFILE: AUTO - GENERAL (NO TABLE FOR %s)"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "NOTHING TO ADJUST WITH THE FITTED PARTS"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "RIVAL (ESTIMATE): %.2f KG/PS - ABOUT %d PS SHORT"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "RIVALS (ESTIMATE): BEST %.2f  MEDIAN %.2f KG/PS - ABOUT %d PS SHORT OF THE BEST"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "REQUIRED BY THE EVENT"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "NOT ALLOWED IN THIS EVENT"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "SAME KIND AS A PART ABOVE"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "OVER THE CREDITS LEFT"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "UNLOCKS: %s"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "HARDER TO CONTROL"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "NOTHING TO BUY WITHIN THE CREDITS"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "PLAN: %d PART(S)  CR. %s  %d -> %d PS  %d -> %d KG"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "BOUGHT, NOT FITTED - FIT THEM ON THE SETTINGS SCREEN"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "%s  %+d PS  %+d KG"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "OIL CHANGE  CR. %s  %+d PS"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "BUY %s (CR. %s) TO UNLOCK: %s"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "FIT %s (BOUGHT) TO UNLOCK: %s"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "NO CAR IN USE"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR 1"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR 2"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR 3"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR 4"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR 5"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR 6"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "GEAR 7"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "SPRING RATE F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "SPRING RATE R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "RIDE HEIGHT F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "RIDE HEIGHT R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "DAMPER F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "DAMPER R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "BOUND F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "BOUND R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "REBOUND F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "REBOUND R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "CAMBER F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "CAMBER R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "TOE F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "TOE R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "STABILIZER F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "STABILIZER R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "BRAKE BALANCE F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "BRAKE BALANCE R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "LSD INITIAL F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "LSD INITIAL R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "LSD ACCEL F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "LSD ACCEL R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "LSD DECEL F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "LSD DECEL R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "AYC"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "FINAL GEAR"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "AUTO GEAR LEVEL"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "DOWNFORCE F"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "DOWNFORCE R"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "ASM"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "TCS"
 msgstr ""
 
 #: src/game/app/pc_tuning_rules.cpp
+#, linux-only
 msgid "VCD (FRONT SHARE)"
 msgstr ""
 
@@ -1778,6 +1845,7 @@ msgid "%s: Media Foundation does not decode it"
 msgstr "%s: o Media Foundation não o decodifica"
 
 #: src/launcher/music.cpp
+#, linux-only
 msgid "%s: FFmpeg does not decode it"
 msgstr "%s: o FFmpeg não o decodifica"
 
@@ -3792,6 +3860,7 @@ msgid "NONE"
 msgstr "NENHUMA"
 
 #: src/platform/autopilot.cpp src/platform/settings_menu.cpp src/platform/sdl/window_sdl.cpp
+#, linux-only
 msgid "AUTOPILOT"
 msgstr ""
 
@@ -5006,6 +5075,7 @@ msgid "HT WET: ROUTE 5 WET (WG). ENTER: THE GAME'S."
 msgstr "HT MOLHADO: ROUTE 5 WET (WG). ENTER: VALOR DO JOGO."
 
 #: src/platform/settings_menu.cpp
+#, linux-only
 msgid "FAST"
 msgstr ""
 
@@ -5864,16 +5934,19 @@ msgstr ""
 "A ABA JOGO DO INICIALIZADOR ACEITA UM VALOR DIGITADO."
 
 #: src/platform/settings_menu.cpp
+#, linux-only
 msgid ""
 "THE COMPUTER DRIVES YOUR CAR IN A LIVE RACE, AND GIVES IT BACK\n"
 "WHEN TURNED OFF. NOT SAVED: THE GAME STARTS WITH IT OFF."
 msgstr ""
 
 #: src/platform/settings_menu.cpp
+#, linux-only
 msgid "AUTOPILOT PACE"
 msgstr ""
 
 #: src/platform/settings_menu.cpp
+#, linux-only
 msgid ""
 "HOW THE AUTOPILOT DRIVES A RACE. FAST: IT LIFTS AND BRAKES LESS\n"
 "WHEN THE CAR SLIDES IN A CORNER.\n"
@@ -5881,10 +5954,12 @@ msgid ""
 msgstr ""
 
 #: src/platform/settings_menu.cpp src/platform/tuning_osd.cpp
+#, linux-only
 msgid "TUNING ADVISOR"
 msgstr ""
 
 #: src/platform/settings_menu.cpp
+#, linux-only
 msgid ""
 "ITS KEY OPENS A PANEL ON THE GT MODE MENUS: WHAT TO BUY\n"
 "FOR YOUR CAR WITHIN YOUR CREDITS, AND WHAT IT CAN ADJUST.\n"
@@ -7004,34 +7079,42 @@ msgid "TEXTURES"
 msgstr "TEXTURAS"
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "TUNING ADVISOR UNAVAILABLE - ONLY IN THE GT MODE MENUS"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "BUY"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "SETTINGS"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "TUNING ADVISOR IS OFF (SETTINGS MENU, GAME)"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "[%s] BALANCE  [%s] EVENT  [%s] VALUE FOR MONEY"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "... %d ABOVE"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "... %d MORE"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
+#, linux-only
 msgid "NOTHING TO SHOW"
 msgstr ""
 
