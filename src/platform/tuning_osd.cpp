@@ -218,7 +218,17 @@ void key(int vk, bool repeat)
     case VK_TAB:
     case VK_LEFT:
     case VK_RIGHT:
-        if (!repeat) {
+        if (repeat)
+            break;
+        if (vk != VK_TAB && g_tab.load() == kTabSettings) {
+            /* the SETTINGS tab's Left and Right: its PROFILE line (AUTO,
+             * each course, GENERAL, DIRT; the game's thread steps it),
+             * shown from the top.  Tab changes the tab there. */
+            pc_tuning_advisor_request(vk == VK_RIGHT ? 3 : 4);
+            g_scroll = 0;
+            if (logging())
+                pclog::write("PC: tuning panel: profile %s", vk == VK_RIGHT ? "next" : "previous");
+        } else {
             const int step = vk == VK_LEFT ? kTabCount - 1 : 1;
             g_tab = (g_tab.load() + step) % kTabCount;
             g_scroll = 0;
@@ -337,7 +347,7 @@ void present(ID3D11RenderTargetView *bb)
     const bool asking = tab == kTabSettings && g_confirm.load();
     const std::string foot = tab != kTabSettings ? std::string()
                              : asking ? std::string(tr("APPLY THE SUGGESTED SETUP? ENTER YES / ESC NO"))
-                                      : std::string(tr("A OR ENTER: APPLY   U: UNDO"));
+                                      : std::string(tr("LEFT/RIGHT: PROFILE   A OR ENTER: APPLY   U: UNDO   TAB: BUY"));
     if (!foot.empty())
         textW = std::max(textW, overlay::text_width(foot.c_str(), s));
     const float maxW = (float)bw - 16.0f * unit;
@@ -364,6 +374,16 @@ void present(ID3D11RenderTargetView *bb)
     if (at < total)
         shown.push_back(trf("... %d MORE", total - at));
     g_page = std::max(1, at - first);
+    /* the log: the list's window as it changes (the render thread) */
+    static int s_logTab = -1, s_logFirst = -1, s_logAt = -1, s_logTotal = -1;
+    if (logging() && (tab != s_logTab || first != s_logFirst || at != s_logAt || total != s_logTotal)) {
+        s_logTab = tab;
+        s_logFirst = first;
+        s_logAt = at;
+        s_logTotal = total;
+        pclog::write("PC: tuning panel: list %s lines %d to %d of %d%s%s", tab == kTabBuy ? "buy" : "settings",
+                     total > 0 ? first + 1 : 0, at, total, first == 0 ? " top" : "", at >= total ? " end" : "");
+    }
     const float h = fixedH + pitch * (float)(shown.empty() ? 1 : shown.size());
     const float x = ((float)bw - w) * 0.5f, y = top;
 

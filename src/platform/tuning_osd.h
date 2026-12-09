@@ -21,8 +21,11 @@
  * and closes it wherever the GT mode's menu frames run (the title's page
  * too, which is the same menu control); elsewhere, or with the option off,
  * the key only says so.  Opened by the key, the panel takes every key that
- * is not a hotkey and the controllers stay at rest (holds_input): Tab, Left
- * and Right the tab; Up, Down, Page Up and Page Down scroll; on the BUY tab
+ * is not a hotkey and the controllers stay at rest (holds_input): Tab the
+ * tab, Left and Right too on the BUY tab, while on the SETTINGS tab they step
+ * its PROFILE line (pc_tuning_advisor_request 3 and 4); Up, Down, Page Up
+ * and Page Down scroll ([Debug] TuningAdvisorLog=on logs "PC: tuning panel:
+ * list buy|settings lines <a> to <b> of <n> [top] [end]"); on the BUY tab
  * 1 and 2 turn EVENT and VALUE FOR MONEY over and Space steps through the
  * four states ([Game] TuningAdvisorFilters); on the SETTINGS tab A or Enter
  * asks "APPLY ...? ENTER YES / ESC NO" (Enter applies the proposals, Esc or

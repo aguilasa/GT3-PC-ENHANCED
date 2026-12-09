@@ -269,7 +269,78 @@ struct AnalysisKey {
     int decay = 0;                      /* car_decay(): the next race's power */
     int courseMode = 0;                 /* course_mode() */
     int laps = 0;                       /* the lap forcer's laps (0 off) */
+    int pick = 0;                       /* the PROFILE line's choice (g_pick) */
 };
+
+/* The SETTINGS tab's PROFILE line, which Left and Right step through on the
+ * panel (pc_tuning_advisor_request): AUTO (the event's course, Context::
+ * profile), then each tarmac course of the database with a row of its own
+ * in the profile table (its base label, in the database's order, once),
+ * then GENERAL and DIRT; round.  The choice stays until it is changed (in
+ * memory only); apply writes the profile chosen. */
+struct PickCourse {
+    std::string label;                  /* the base label (the profile's) */
+    std::string name;                   /* the display name (the forward course's when there is one) */
+};
+std::vector<PickCourse> g_pickCourses;
+bool g_pickListed;                      /* g_pickCourses was filled (the database loaded) */
+int g_pick;                             /* 0 AUTO, 1 .. n a course, n + 1 GENERAL, n + 2 DIRT */
+std::atomic<int> g_pickSteps{0};        /* Right +1, Left -1 since the last frame (the window's thread) */
+
+void list_pick_courses()
+{
+    if (g_pickListed || g_002EBD88.db == NULL)
+        return;
+    g_pickListed = true;
+    DataBlock *courses = g_002EBD88.getDataBlock(CARDB_COURSE);
+    for (int i = 0; i < courses->numElements; i++) {
+        const CourseRecord *rec = (const CourseRecord *)courses->getElement(i);
+        const char *label = g_002EBD88.getString(rec->name0A);
+        if (label == nullptr || rec->kind == COURSE_KIND_DIRT)
+            continue;
+        const bool reverse = strncmp(label, "r_", 2) == 0;
+        const char *base = reverse ? label + 2 : label;
+        bool found = false;
+        const TuningProfile &p = tuning_profile(base, &found);
+        if (!found || p.dirt || strcmp(base, "GENERAL") == 0 || strcmp(base, "DIRT") == 0)
+            continue;
+        const char *name = g_002EBD88.getMultiByteString(rec->name0C);
+        auto at = std::find_if(g_pickCourses.begin(), g_pickCourses.end(),
+                               [base](const PickCourse &c) { return c.label == base; });
+        if (at == g_pickCourses.end())
+            g_pickCourses.push_back({base, name != nullptr ? name : base});
+        else if (!reverse && name != nullptr)
+            at->name = name;
+    }
+}
+
+int pick_count()
+{
+    return 1 + (int)g_pickCourses.size() + 2;
+}
+
+/* The profile's label for the choice (AUTO: the event's). */
+const char *pick_label(const Context &ctx)
+{
+    const int n = (int)g_pickCourses.size();
+    if (g_pick <= 0 || g_pick > n + 2)
+        return ctx.profile;
+    return g_pick <= n ? g_pickCourses[g_pick - 1].label.c_str() : g_pick == n + 1 ? "GENERAL" : "DIRT";
+}
+
+/* The steps asked since the last frame, taken (the game's thread). */
+void take_pick_steps(const Context &ctx)
+{
+    const int steps = g_pickSteps.exchange(0);
+    if (steps == 0)
+        return;
+    list_pick_courses();
+    const int count = pick_count();
+    g_pick = ((g_pick + steps) % count + count) % count;
+    if (settings::debug_tuning_advisor_log())
+        pclog::write("PC: tuning: profile pick %d/%d %s%s (steps %+d, auto %s)", g_pick, count,
+                     g_pick == 0 ? "AUTO " : "", pick_label(ctx), steps, ctx.profile);
+}
 
 /* Car decay ([Challenges] CarDecay, pc_challenge.h): the power of the
  * player's car in the next GT mode race, hundredths of a percent (0: off).
@@ -527,15 +598,17 @@ std::string part_line(const char *lead, const Candidate &c)
 }
 
 /* The SETTINGS tab's proposals (pc_tuning_rules.h) on the copy `car' of the
- * car in use, by the AUTO profile: the event's course (GENERAL without an
- * event or a row for the course, DIRT on dirt).  The log gets a "settings"
- * line (the profile, the adjustable and the locked settings) and a
- * "setting" line per adjustable setting, with its value now, the proposal
- * and the range; locked settings are in neither the log nor the panel. */
+ * car in use, by the profile of its PROFILE line (g_pick): AUTO the event's
+ * course (GENERAL without an event or a row for the course, DIRT on dirt),
+ * or the course, GENERAL or DIRT chosen.  The log gets a "settings" line
+ * (the profile, the adjustable and the locked settings) and a "setting"
+ * line per adjustable setting, with its value now, the proposal and the
+ * range; locked settings are in neither the log nor the panel. */
 std::vector<std::string> settings_tab(GarageCar &car, const Context &ctx, unsigned adjust)
 {
     bool found = false;
-    const TuningProfile &prof = tuning_profile(ctx.profile, &found);
+    const TuningProfile &prof = tuning_profile(pick_label(ctx), &found);
+    const int pickN = (int)g_pickCourses.size();
     TuningSetting list[64];
     const int n = tuning_settings(car, prof, list, (int)(sizeof(list) / sizeof(list[0])));
 
@@ -544,7 +617,8 @@ std::vector<std::string> settings_tab(GarageCar &car, const Context &ctx, unsign
     tuning_adjust_text(~adjust & ((1u << TUNING_ADJ_COUNT) - 1), locked, sizeof(locked));
     TLOG("PC: tuning: settings car %s (%016llX) profile %s (%s) course %s adjustable %s locked %s lines %d",
          ctx.carName, (unsigned long long)ctx.carCode, prof.label,
-         ctx.event[0] == '\0' ? "auto: no event"
+         g_pick != 0            ? "picked on the panel"
+         : ctx.event[0] == '\0' ? "auto: no event"
                               : !ctx.known ? "auto: event not in the database"
                               : ctx.hidden != kHiddenNone ? "auto: course not known, the surface's"
                               : prof.dirt  ? "auto: a dirt course"
@@ -553,7 +627,14 @@ std::vector<std::string> settings_tab(GarageCar &car, const Context &ctx, unsign
          ctx.known ? ctx.course : "-", adjustable, locked, n);
 
     std::vector<std::string> tab;
-    if (ctx.event[0] == '\0' || !ctx.known)
+    if (g_pick > 0 && g_pick <= pickN)
+        tab.push_back(trf("PROFILE: %s - %s", upper(prof.label).c_str(),
+                          upper(g_pickCourses[g_pick - 1].name.c_str()).c_str()));
+    else if (g_pick == pickN + 1)
+        tab.push_back(tr("PROFILE: GENERAL"));
+    else if (g_pick == pickN + 2)
+        tab.push_back(tr("PROFILE: DIRT"));
+    else if (ctx.event[0] == '\0' || !ctx.known)
         tab.push_back(tr("PROFILE: AUTO - GENERAL (NO EVENT)"));
     else if (ctx.hidden != kHiddenNone)
         tab.push_back(trf("PROFILE: AUTO - %s (COURSE NOT KNOWN)", upper(prof.label).c_str()));
@@ -992,7 +1073,8 @@ void analyse(GarageCar *real, const Context &ctx, s64 money, int decay)
  * (GameStatus::isRunningCarEditable), never for a request older than
  * kRequestMaxAge (no menu frame ran since: a race, a demo).
  *
- * Applying writes each proposal of the SETTINGS tab (the AUTO profile),
+ * Applying writes each proposal of the SETTINGS tab (the profile of its
+ * PROFILE line, AUTO until Left or Right change it),
  * clamped to its range, into the car in use as the Settings screen's sliders
  * do (T082: a damper level sets bound and rebound, the auto gear level the
  * ratios of that level and the final gear it was set with), after a
@@ -1002,7 +1084,7 @@ void analyse(GarageCar *real, const Context &ctx, s64 money, int decay)
  * number, carCode) with the same fitted parts.  The snapshot is in memory
  * only: dropped when the car in use changes or a saved game is loaded (the
  * root page's Load Game, watch_load), gone with the game. */
-enum { kRequestApply = 1, kRequestUndo = 2 };
+enum { kRequestApply = 1, kRequestUndo = 2, kRequestProfileNext = 3, kRequestProfilePrevious = 4 };
 const unsigned long long kRequestMaxAge = 1000;     /* ms */
 std::atomic<unsigned> g_request{0};     /* serial << 2 | kind (the window's thread writes it) */
 std::atomic<unsigned long long> g_requestMs{0};
@@ -1174,7 +1256,7 @@ void apply(gt2k_game::GameStatus *gs, GarageCar *car)
     if (!writable(gs, car, kRequestApply))
         return;
     bool found = false;
-    const TuningProfile &prof = tuning_profile(g_ctx.profile, &found);
+    const TuningProfile &prof = tuning_profile(pick_label(g_ctx), &found);
     TuningSetting list[64];
     const int n = tuning_settings(*car, prof, list, (int)(sizeof(list) / sizeof(list[0])));
     if (n == 0) {
@@ -1338,9 +1420,14 @@ void take_request(gt2k_game::GameStatus *gs, GarageCar *car, const char *page)
 } // namespace
 
 /* The panel's keys (platform/tuning_osd.cpp, the window's thread): 1 apply the SETTINGS tab's proposals, 2 undo; done by the next GT
- * mode menu frame (take_request). */
+ * mode menu frame (take_request).  3 and 4 step the PROFILE line to the next
+ * or the previous profile (g_pickSteps, taken by the next frame). */
 void pc_tuning_advisor_request(int what)
 {
+    if (what == kRequestProfileNext || what == kRequestProfilePrevious) {
+        g_pickSteps.fetch_add(what == kRequestProfileNext ? 1 : -1);
+        return;
+    }
     g_requestMs.store(now_ms(), std::memory_order_relaxed);
     const unsigned r = g_request.load(std::memory_order_relaxed);
     g_request.store((((r >> 2) + 1) << 2) | ((unsigned)what & 3u), std::memory_order_release);
@@ -1383,6 +1470,7 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     /* the panel's apply / undo, asked since the last frame (the undo
      * snapshot dropped first if a saved game was loaded) */
     watch_load(gs, ctl);
+    take_pick_steps(g_ctx);             /* first: an apply asked after it writes the profile shown */
     take_request(gs, car, ctl->getPageManager()->getCurrentPage());
 
     /* the log, the panel open, or neither: then nothing more */
@@ -1401,7 +1489,7 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     }
 
     /* the purchase analysis, again when the car, its parts, its oil, the
-     * money, the event or the filters changed */
+     * money, the event, the filters or the PROFILE line changed */
     if (car == nullptr) {
         if (!g_noCarShown)
             tuning_osd::publish({tr("NO CAR IN USE")}, {}, {});
@@ -1423,10 +1511,11 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     key.decay = car_decay();
     key.courseMode = g_ctx.courseMode;
     key.laps = settings::lap_forcer() ? settings::forced_laps() : 0;
+    key.pick = g_pick;
     if (g_analysed && key.car == g_key.car && key.index == g_key.index && key.carCode == g_key.carCode &&
         key.equip == g_key.equip && key.owned == g_key.owned && key.money == g_key.money && key.oil == g_key.oil &&
         strcmp(key.event, g_key.event) == 0 && key.filters == g_key.filters && key.decay == g_key.decay &&
-        key.courseMode == g_key.courseMode && key.laps == g_key.laps) {
+        key.courseMode == g_key.courseMode && key.laps == g_key.laps && key.pick == g_key.pick) {
         if (republish)
             tuning_osd::publish(g_panel.header, g_panel.buy, g_panel.settings);
         return;

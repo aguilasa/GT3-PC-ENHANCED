@@ -40,7 +40,7 @@
  *
  * The analysis runs again only when the car, its carCode, its parts (the
  * hash of its fitted equipment or of its owned parts), its oil, the money,
- * the event or the chosen filters change.
+ * the event, the chosen filters or the PROFILE line's choice change.
  *
  * [Debug] TuningAdvisorLog=on (platform/settings.h) writes the context to
  * the log as it changes, and on each change of menu page ("PC: tuning: car
@@ -73,7 +73,8 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl);
 /* The panel's keys (platform/tuning_osd.cpp, the window's thread): 1 apply
  * the SETTINGS tab's proposals, 2 undo the last apply; done by the next GT
  * mode menu frame (pc_tuning_advisor_frame), turned down when none runs in
- * time.  Any thread. */
+ * time.  3 and 4 step the SETTINGS tab's PROFILE line to the next and the
+ * previous choice (AUTO, each course, GENERAL, DIRT; round).  Any thread. */
 void pc_tuning_advisor_request(int what);
 
 /* The heartbeat: the monotonic milliseconds of the last GT mode menu frame

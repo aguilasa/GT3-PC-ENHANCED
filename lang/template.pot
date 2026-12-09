@@ -421,6 +421,21 @@ msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
 #, linux-only
+msgid "PROFILE: %s - %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "PROFILE: GENERAL"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "PROFILE: DIRT"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "PROFILE: AUTO - GENERAL (NO EVENT)"
 msgstr ""
 
@@ -6928,7 +6943,7 @@ msgstr ""
 
 #: src/platform/tuning_osd.cpp
 #, linux-only
-msgid "A OR ENTER: APPLY   U: UNDO"
+msgid "LEFT/RIGHT: PROFILE   A OR ENTER: APPLY   U: UNDO   TAB: BUY"
 msgstr ""
 
 #: src/platform/tuning_osd.cpp
