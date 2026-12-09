@@ -887,8 +887,11 @@ void analyse(GarageCar *real, const Context &ctx, s64 money, int decay)
     const bool panelEvent = (chosen & kFilterEvent) != 0, panelValue = (chosen & kFilterValue) != 0;
     std::vector<std::string> buy;
     if (panelEvent && event && ev != nullptr) {
-        /* the event's section, at the top (plan 2, items 1, 2 and 6) */
-        if ((regBase & kRegDirtTires) != 0) {
+        /* the event's section, at the top (plan 2, items 1, 2 and 6).  Dirt
+         * tyres within the credits head the greedy list below ("1. ... REQUIRED
+         * BY THE EVENT"); they show here only when that list cannot hold them
+         * (not sold for the car, or more than the credits). */
+        if ((regBase & kRegDirtTires) != 0 && !(hasRequired && required.price <= money)) {
             buy.push_back(tr("REQUIRED BY THE EVENT:"));
             if (real->partExists(PART_FRONT_TIRE_DIRT) == 0)
                 buy.push_back("     " + trf("%s  (NOT SOLD FOR THIS CAR)", tire_name(PART_FRONT_TIRE_DIRT).c_str()));
