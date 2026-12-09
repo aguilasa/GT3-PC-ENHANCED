@@ -1104,8 +1104,7 @@ void take_request(gt2k_game::GameStatus *gs, GarageCar *car, const char *page)
 
 } // namespace
 
-/* The panel's keys (platform/tuning_osd.cpp, the window's thread; declared
- * there): 1 apply the SETTINGS tab's proposals, 2 undo; done by the next GT
+/* The panel's keys (platform/tuning_osd.cpp, the window's thread): 1 apply the SETTINGS tab's proposals, 2 undo; done by the next GT
  * mode menu frame (take_request). */
 void pc_tuning_advisor_request(int what)
 {

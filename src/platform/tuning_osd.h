@@ -24,7 +24,12 @@
  * is not a hotkey and the controllers stay at rest (holds_input): Tab, Left
  * and Right the tab; Up, Down, Page Up and Page Down scroll; on the BUY tab
  * 1 and 2 turn EVENT and VALUE FOR MONEY over and Space steps through the
- * four states ([Game] TuningAdvisorFilters); Esc and Backspace close it. */
+ * four states ([Game] TuningAdvisorFilters); on the SETTINGS tab A or Enter
+ * asks "APPLY ...? ENTER YES / ESC NO" (Enter applies the proposals, Esc or
+ * Backspace only cancel the question and leave the panel open; the other
+ * keys wait) and U undoes the last apply, both sent to the game's thread
+ * (pc_tuning_advisor_request, game/app/pc_tuning_advisor.h); otherwise Esc
+ * and Backspace close it. */
 #pragma once
 
 #include <string>

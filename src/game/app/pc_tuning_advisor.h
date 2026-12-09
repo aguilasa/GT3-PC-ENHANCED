@@ -63,9 +63,18 @@ class GtmodeControl;
 }
 
 /* GtmodeControl::waitFrame, after the frame: the heartbeat, then the car,
- * the event and the course resolved again if they changed, then (panel open
- * or log on) the purchase analysis run again if its inputs changed. */
+ * the event and the course resolved again if they changed, then the panel's
+ * apply or undo asked since the last frame, done on the car in use (a garage
+ * car only; the undo snapshot dropped first when a saved game was loaded or
+ * the car in use changed), then (panel open or log on) the purchase analysis
+ * run again if its inputs changed. */
 void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl);
+
+/* The panel's keys (platform/tuning_osd.cpp, the window's thread): 1 apply
+ * the SETTINGS tab's proposals, 2 undo the last apply; done by the next GT
+ * mode menu frame (pc_tuning_advisor_frame), turned down when none runs in
+ * time.  Any thread. */
+void pc_tuning_advisor_request(int what);
 
 /* The heartbeat: the monotonic milliseconds of the last GT mode menu frame
  * (0: none yet).  Any thread. */

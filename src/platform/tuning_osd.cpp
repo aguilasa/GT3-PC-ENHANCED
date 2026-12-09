@@ -1,6 +1,7 @@
 /* tuning_osd.cpp - the tuning advisor's panel (tuning_osd.h).  No original:
  * new PC code, Linux only. */
 #include "platform/tuning_osd.h"
+#include "game/app/pc_tuning_advisor.h"     /* pc_tuning_advisor_request */
 #include "platform/log.h"
 #include "platform/overlay.h"
 #include "platform/paths.h"
@@ -14,10 +15,6 @@
 #include <chrono>
 #include <mutex>
 #include <string.h>
-
-/* game/app/pc_tuning_advisor.cpp: the SETTINGS tab's apply (1) or undo (2),
- * done by the next GT mode menu frame on the game's thread. */
-void pc_tuning_advisor_request(int what);
 
 namespace tuning_osd {
 namespace {
