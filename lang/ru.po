@@ -380,6 +380,11 @@ msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
 #, linux-only
+msgid "CAR DECAY: %d PS IN THE NEXT RACE (%s OF THE POWER)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "CREDITS  CR. %s"
 msgstr ""
 
@@ -395,6 +400,26 @@ msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
 #, linux-only
+msgid "EVENT %s - COURSE NOT KNOWN (PROFILE %s)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE COURSE FORCER IS ON: THE RACE RUNS ON ANOTHER COURSE"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE COURSE RANDOMIZER IS ON: ANY COURSE, ANY SURFACE"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE COURSE RANDOMIZER IS ON: A COURSE OF THE SAME KIND"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
 msgid "EVENT %s - %s (PROFILE %s)"
 msgstr ""
 
@@ -406,6 +431,11 @@ msgstr ""
 #: src/game/app/pc_tuning_advisor.cpp
 #, linux-only
 msgid "PROFILE: AUTO - GENERAL (NO EVENT)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "PROFILE: AUTO - %s (COURSE NOT KNOWN)"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp
@@ -426,6 +456,106 @@ msgstr ""
 #: src/game/app/pc_tuning_advisor.cpp
 #, linux-only
 msgid "NOTHING TO ADJUST WITH THE FITTED PARTS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE EVENT NEEDS A LICENSE NOT YET EARNED"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE CAR HAS ANOTHER DRIVE TRAIN THAN THE EVENT ALLOWS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE CAR IS NOT IN THE EVENT LIST OF CARS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE CAR IS TURBO: THE EVENT IS FOR NA CARS ONLY"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE CAR IS NA: THE EVENT IS FOR TURBO CARS ONLY"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE EVENT IS FOR CARS NOT TUNED"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE EVENT IS FOR RACING CARS ONLY"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE EVENT IS FOR TUNED CARS ONLY"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "TIRES FOR AN ENDURANCE RACE: MEDIUM OR HARD"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "TIRES FOR AN ENDURANCE RACE OF %d LAPS: MEDIUM OR HARD"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "TIRES FOR %d LAPS: MEDIUM OR HARD"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "TIRES FOR %d LAPS: SOFT"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "TIRES FOR %d LAPS: SOFT OR MEDIUM"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "%s  (OWNED)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "%s  CR. %s"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "REQUIRED BY THE EVENT:"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "%s  (NOT SOLD FOR THIS CAR)"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "MORE THAN THE CREDITS"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "THE CAR DOES NOT MEET THE EVENT RULES:"
+msgstr ""
+
+#: src/game/app/pc_tuning_advisor.cpp
+#, linux-only
+msgid "NOT ALLOWED IN THIS EVENT:"
 msgstr ""
 
 #: src/game/app/pc_tuning_advisor.cpp

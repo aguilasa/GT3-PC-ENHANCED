@@ -15,6 +15,8 @@
 #include "game/car/physics/T294_gear_auto.h"     /* gear_auto_ratios (the auto gear level applied) */
 #include "game/menu/car_settings/T084_setting_checks.h" /* car_meets_event_regulations */
 #include "game/app/pc_tuning_rules.h"
+#include "game/app/pc_challenge.h"               /* pc_challenge_power (car decay) */
+#include "game/app/pc_course_pick.h"             /* pc_course_hidden (the course randomizer) */
 #include "platform/fpu.h"
 #include "platform/log.h"
 #include "platform/settings.h"
@@ -47,7 +49,40 @@ struct Context {
     int kind = 0;                       /* CourseRecord::kind (2 = dirt) */
     bool reverse = false;
     char profile[0x40] = "GENERAL";     /* GENERAL, DIRT or the course's base label */
+    int hidden = 0;                     /* kHidden*: the race will not run on that course */
+    int courseMode = 0;                 /* course_mode(): the settings the above was resolved with */
 };
+
+/* The course of the event selected is not known in the menus (plan, risks):
+ * the course forcer puts the race on another course, the course randomizer
+ * draws one when the race is entered (pc_course_pick.h).  The profile is
+ * then the surface's: DIRT when the race stays on dirt, else GENERAL. */
+enum { kHiddenNone, kHiddenRandomizer, kHiddenAnySurface, kHiddenForcer };
+
+const char *hidden_name(int hidden)
+{
+    switch (hidden) {
+    case kHiddenRandomizer: return "randomizer";
+    case kHiddenAnySurface: return "randomizer-extended";
+    case kHiddenForcer: return "forcer";
+    default: return "-";
+    }
+}
+
+/* The course settings as one number (a change resolves the event again). */
+int course_mode()
+{
+    if (settings::course_forcer()) {
+        char label[64];
+        settings::forced_course(label, sizeof(label));
+        unsigned h = 0;
+        for (const char *p = label; *p != '\0'; p++)
+            h = h * 31u + (unsigned char)*p;
+        if (label[0] != '\0')
+            return (int)(0x10000u | (h & 0xFFFFu));
+    }
+    return (int)settings::course_randomizer_mode();
+}
 
 Context g_ctx;
 bool g_resolved;                        /* g_ctx was resolved once */
@@ -102,6 +137,7 @@ void resolve_event(Context &ctx)
     ctx.course[0] = ctx.courseName[0] = '\0';
     ctx.kind = 0;
     ctx.reverse = false;
+    ctx.hidden = kHiddenNone;
     copy(ctx.profile, sizeof(ctx.profile), "GENERAL");
     if (ctx.event[0] == '\0')
         return;
@@ -116,6 +152,28 @@ void resolve_event(Context &ctx)
     copy(ctx.courseName, sizeof(ctx.courseName), g_002EBD88.getMultiByteString(rec->name0C));
     ctx.kind = rec->kind;
     ctx.reverse = strncmp(ctx.course, "r_", 2) == 0;
+
+    /* the course not known: the forcer's (pc_course_force comes first), or
+     * the randomizer's draw for a career event */
+    char forced[64];
+    settings::forced_course(forced, sizeof(forced));
+    if (settings::course_forcer() && forced[0] != '\0') {
+        /* a course of the database becomes the race's (its surface); a file
+         * it does not have is read in place of the race's own course, which
+         * keeps its kind */
+        const CourseRecord *f = (const CourseRecord *)g_002EBD88.getRecord(CARDB_COURSE, nameToCode(forced));
+        ctx.hidden = kHiddenForcer;
+        copy(ctx.profile, sizeof(ctx.profile), (f != nullptr ? f->kind : ctx.kind) == COURSE_KIND_DIRT ? "DIRT" : "GENERAL");
+        return;
+    }
+    if (pc_course_hidden(ctx.event) != 0) {
+        /* on: a course of the event's discipline (the rally events' are the
+         * dirt courses); extended: any surface */
+        const bool any = settings::course_randomizer_mode() == settings::CourseRandomizer::extended;
+        ctx.hidden = any ? kHiddenAnySurface : kHiddenRandomizer;
+        copy(ctx.profile, sizeof(ctx.profile), !any && ctx.kind == COURSE_KIND_DIRT ? "DIRT" : "GENERAL");
+        return;
+    }
     if (ctx.kind == COURSE_KIND_DIRT)
         copy(ctx.profile, sizeof(ctx.profile), "DIRT");
     else
@@ -135,6 +193,11 @@ void log_context(const Context &ctx, const char *page, double ms)
                      ms, g_runs);
     else if (!ctx.known)
         pclog::write("PC: tuning: car %s event %s unknown profile %s page %s ms=%.3f analyses=%u", car, ctx.event,
+                     ctx.profile, page, ms, g_runs);
+    else if (ctx.hidden != kHiddenNone)
+        pclog::write("PC: tuning: car %s event %s course %s kind %d reverse %d course-hidden %s profile %s "
+                     "(the surface's) page %s ms=%.3f analyses=%u",
+                     car, ctx.event, ctx.course, ctx.kind, ctx.reverse ? 1 : 0, hidden_name(ctx.hidden),
                      ctx.profile, page, ms, g_runs);
     else
         pclog::write("PC: tuning: car %s event %s course %s kind %d reverse %d profile %s (\"%s\") page %s "
@@ -203,7 +266,28 @@ struct AnalysisKey {
     float oil = 0.0f;
     char event[0x40] = "";
     unsigned filters = 0;
+    int decay = 0;                      /* car_decay(): the next race's power */
+    int courseMode = 0;                 /* course_mode() */
+    int laps = 0;                       /* the lap forcer's laps (0 off) */
 };
+
+/* Car decay ([Challenges] CarDecay, pc_challenge.h): the power of the
+ * player's car in the next GT mode race, hundredths of a percent (0: off).
+ * A race entered passes a day first (T037), and the race takes the power of
+ * that day. */
+int car_decay()
+{
+    if (!settings::challenge(settings::Challenge::carDecay))
+        return 0;
+    const gt2k_game::GameStatus *gs = getGameStatus();
+    return gs != nullptr ? pc_challenge_power(gs->getDay() + 1) : 0;
+}
+
+/* The power the car races with: ps less the car decay. */
+int race_ps(int ps, int decay)
+{
+    return decay > 0 && decay < 10000 ? (int)((long long)ps * decay / 10000) : ps;
+}
 
 /* The event's rivals: each entry car set up as RaceDataBase::setupEntryCar
  * does (T484), on a CarEquipments of its own, its power and weight from a
@@ -406,17 +490,30 @@ std::string adjust_list(unsigned mask)
 
 /* The header: the car, its power, weight and kg/PS, the credits, the event
  * and the course. */
-std::vector<std::string> panel_header(const Context &ctx, s64 money, int ps, int kg)
+std::vector<std::string> panel_header(const Context &ctx, s64 money, int ps, int kg, int decay)
 {
     std::vector<std::string> h;
     h.push_back(upper(ctx.carName));
     h.push_back(trf("%d PS   %d KG   %.2f KG/PS", ps, kg, ps > 0 ? (double)kg / ps : 0.0));
+    if (decay > 0 && decay < 10000) {
+        char share[16];
+        snprintf(share, sizeof(share), "%d.%02d%%", decay / 100, decay % 100);
+        h.push_back(trf("CAR DECAY: %d PS IN THE NEXT RACE (%s OF THE POWER)", race_ps(ps, decay), share));
+    }
     h.push_back(trf("CREDITS  CR. %s", credits((long long)money).c_str()));
     if (ctx.event[0] == '\0')
         h.push_back(tr("NO EVENT SELECTED (GENERAL PROFILE)"));
     else if (!ctx.known)
         h.push_back(trf("EVENT %s - NOT IN THE DATABASE (GENERAL PROFILE)", upper(ctx.event).c_str()));
-    else
+    else if (ctx.hidden == kHiddenForcer) {
+        h.push_back(trf("EVENT %s - COURSE NOT KNOWN (PROFILE %s)", upper(ctx.event).c_str(), ctx.profile));
+        h.push_back(tr("THE COURSE FORCER IS ON: THE RACE RUNS ON ANOTHER COURSE"));
+    } else if (ctx.hidden != kHiddenNone) {
+        h.push_back(trf("EVENT %s - COURSE NOT KNOWN (PROFILE %s)", upper(ctx.event).c_str(), ctx.profile));
+        h.push_back(ctx.hidden == kHiddenAnySurface
+                        ? tr("THE COURSE RANDOMIZER IS ON: ANY COURSE, ANY SURFACE")
+                        : tr("THE COURSE RANDOMIZER IS ON: A COURSE OF THE SAME KIND"));
+    } else
         h.push_back(trf("EVENT %s - %s (PROFILE %s)", upper(ctx.event).c_str(), upper(ctx.courseName).c_str(),
                         upper(ctx.profile).c_str()));
     return h;
@@ -449,6 +546,7 @@ std::vector<std::string> settings_tab(GarageCar &car, const Context &ctx, unsign
          ctx.carName, (unsigned long long)ctx.carCode, prof.label,
          ctx.event[0] == '\0' ? "auto: no event"
                               : !ctx.known ? "auto: event not in the database"
+                              : ctx.hidden != kHiddenNone ? "auto: course not known, the surface's"
                               : prof.dirt  ? "auto: a dirt course"
                               : found      ? "auto: the course's row"
                                            : "auto: no row for the course",
@@ -457,6 +555,8 @@ std::vector<std::string> settings_tab(GarageCar &car, const Context &ctx, unsign
     std::vector<std::string> tab;
     if (ctx.event[0] == '\0' || !ctx.known)
         tab.push_back(tr("PROFILE: AUTO - GENERAL (NO EVENT)"));
+    else if (ctx.hidden != kHiddenNone)
+        tab.push_back(trf("PROFILE: AUTO - %s (COURSE NOT KNOWN)", upper(prof.label).c_str()));
     else if (prof.dirt)
         tab.push_back(trf("PROFILE: AUTO - DIRT (%s)", upper(ctx.course).c_str()));
     else if (found)
@@ -479,7 +579,94 @@ std::vector<std::string> settings_tab(GarageCar &car, const Context &ctx, unsign
     return tab;
 }
 
-void analyse(GarageCar *real, const Context &ctx, s64 money)
+/* The BUY tab's lines for the event, at its top (EVENT filter): what it
+ * requires, the rules the car breaks, the parts it does not allow, the
+ * rivals and the tyres by its length. */
+const unsigned kRegDirtTires = 1u << 0, kRegAspiration = 1u << 5;
+
+/* One sentence per rule the car breaks (check_regulation's flags; the
+ * dirt tyres have their own line). */
+void broken_rules(const RaceEvent *ev, unsigned flags, std::vector<std::string> &out)
+{
+    const char *lead = "     ";
+    if ((flags & (1u << 1)) != 0)
+        out.push_back(lead + std::string(tr("THE EVENT NEEDS A LICENSE NOT YET EARNED")));
+    if ((flags & (1u << 3)) != 0)
+        out.push_back(lead + std::string(tr("THE CAR HAS ANOTHER DRIVE TRAIN THAN THE EVENT ALLOWS")));
+    if ((flags & (1u << 4)) != 0)
+        out.push_back(lead + std::string(tr("THE CAR IS NOT IN THE EVENT LIST OF CARS")));
+    if ((flags & kRegAspiration) != 0)
+        out.push_back(lead + std::string(ev->needAspiration == NEED_ASPIRATION_NA
+                                             ? tr("THE CAR IS TURBO: THE EVENT IS FOR NA CARS ONLY")
+                                             : tr("THE CAR IS NA: THE EVENT IS FOR TURBO CARS ONLY")));
+    if ((flags & (1u << 6)) != 0)
+        out.push_back(lead + std::string(ev->needTuning == NEED_TUNING_NORMAL ? tr("THE EVENT IS FOR CARS NOT TUNED")
+                                         : ev->needTuning == NEED_TUNING_RACING
+                                             ? tr("THE EVENT IS FOR RACING CARS ONLY")
+                                             : tr("THE EVENT IS FOR TUNED CARS ONLY")));
+}
+
+/* "RACING SOFT TIRES": a front tyre's name without its " (F)" */
+std::string tire_name(int part)
+{
+    std::string n = upper(tuning_part_name(part));
+    const size_t at = n.rfind(" (F)");
+    return at != std::string::npos ? n.substr(0, at) : n;
+}
+
+/* The tyres by the race's length (plan 2, item 6): soft up to 5 laps,
+ * medium or hard from 10 laps and in the endurance races (a time limit),
+ * soft or medium between.  Each with its price, or owned. */
+void tires_by_length(GarageCar &real, const RaceEvent *ev, std::vector<std::string> &out)
+{
+    const int laps = settings::lap_forcer() ? settings::forced_laps() : ev->numberOfLaps;
+    const bool endurance = ev->limitTime != 0;
+    if (!endurance && laps <= 0)
+        return;
+    int parts[2] = {0, 0};
+    const char *advice;
+    if (endurance || laps >= 10) {
+        parts[0] = PART_FRONT_TIRE + 5;         /* Racing Medium */
+        parts[1] = PART_FRONT_TIRE + 3;         /* Racing Hard */
+        advice = "medium-or-hard";
+    } else if (laps <= 5) {
+        parts[0] = PART_FRONT_TIRE + 7;         /* Racing Soft */
+        advice = "soft";
+    } else {
+        parts[0] = PART_FRONT_TIRE + 7;
+        parts[1] = PART_FRONT_TIRE + 5;
+        advice = "soft-or-medium";
+    }
+    if (endurance)
+        out.push_back(laps <= 0 ? tr("TIRES FOR AN ENDURANCE RACE: MEDIUM OR HARD")
+                                : trf("TIRES FOR AN ENDURANCE RACE OF %d LAPS: MEDIUM OR HARD", laps));
+    else if (laps >= 10)
+        out.push_back(trf("TIRES FOR %d LAPS: MEDIUM OR HARD", laps));
+    else if (laps <= 5)
+        out.push_back(trf("TIRES FOR %d LAPS: SOFT", laps));
+    else
+        out.push_back(trf("TIRES FOR %d LAPS: SOFT OR MEDIUM", laps));
+    char shown[0x80];
+    size_t n = 0;
+    shown[0] = '\0';
+    for (int part : parts) {
+        if (part == 0 || real.partExists(part) == 0)
+            continue;
+        const int price = real.getPartPrice(part);
+        const bool owned = real.hasPart(part) != 0;
+        if (owned)
+            out.push_back("     " + trf("%s  (OWNED)", tire_name(part).c_str()));
+        else
+            out.push_back("     " + trf("%s  CR. %s", tire_name(part).c_str(), credits(price).c_str()));
+        if (n < sizeof(shown))
+            n += snprintf(shown + n, sizeof(shown) - n, " %s(0x%02X)=%s", tuning_part_name(part), part,
+                          owned ? "owned" : std::to_string(price).c_str());
+    }
+    TLOG("PC: tuning: tires laps=%d endurance=%d%s advice %s:%s", laps, endurance ? 1 : 0,
+         settings::lap_forcer() ? " (lap forcer)" : "", advice, shown[0] != '\0' ? shown : " -");
+}
+
+void analyse(GarageCar *real, const Context &ctx, s64 money, int decay)
 {
     const auto t0 = std::chrono::steady_clock::now();
     g_runs++;
@@ -488,11 +675,14 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
     const char *unit = g_002F59D8.powerName();
     const bool event = ctx.event[0] != '\0' && ctx.known;
     const u64 eventCode = event ? nameToCode(ctx.event) : 0;
+    const RaceEvent *ev = event ? (const RaceEvent *)g_002EBD88.getRecord(CARDB_RACE, eventCode) : nullptr;
 
     GarageCar base;
     base.assign(*real);
     const Eval b = evaluate(base);
     const unsigned regBase = event ? regulation_flags(eventCode, base) : 0;
+    /* the power the car races with (car decay) */
+    const int racePS = race_ps(b.ps, decay);
     /* a kilogram off is worth what keeps the car's kg/PS: ps / kg PS */
     const double wP = 1.0;
     const double wW = b.kg > 0 ? (double)b.ps / b.kg : 0.0;
@@ -520,6 +710,10 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
         c.dKg = c.after.kg - b.kg;
         c.unlocks = c.after.adjust & ~b.adjust;
         c.regNew = event ? regulation_flags(eventCode, copy) & ~regBase : 0;
+        /* a turbo kit for an NA-only event: on a turbo car the rule fails
+         * already, the kit keeps it failing */
+        if (ev != nullptr && ev->needAspiration == NEED_ASPIRATION_NA && c.category == CARDB_TURBINE)
+            c.regNew |= kRegAspiration;
         c.prio = tuning_priority(part);
         c.gain = c.dPS * wP - c.dKg * wW;
         c.score = c.gain * 1000.0 / price;
@@ -547,11 +741,11 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
     char regText[0x60];
     regulation_text(regBase, regText, sizeof(regText));
     TLOG("PC: tuning: analysis car %s (%016llX) %s money %lld power %d %s (%d PS) weight %d kg kg/PS %.2f "
-         "event %s regulation %s candidates %zu wP=%.1f wW=%.3f",
+         "event %s regulation %s candidates %zu wP=%.1f wW=%.3f decay=%d race-ps=%d",
          ctx.carName, (unsigned long long)ctx.carCode, real->isTurbo() != 0 ? "turbo" : "NA",
          (long long)money, b.shown, unit, b.ps, b.kg,
          b.ps > 0 ? (double)b.kg / b.ps : 0.0, event ? ctx.event : "none",
-         event ? (regBase == 0 ? "ok" : regText) : "-", cands.size(), wP, wW);
+         event ? (regBase == 0 ? "ok" : regText) : "-", cands.size(), wP, wW, decay, racePS);
     TLOG("PC: tuning: real car before equip=%016llX owned=%016llX", (unsigned long long)equipBefore,
          (unsigned long long)ownedBefore);
 
@@ -562,14 +756,15 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
         const auto r0 = std::chrono::steady_clock::now();
         rv = rivals_of(eventCode);
         rivalsMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - r0).count();
-        const double mine = b.ps > 0 ? (double)b.kg / b.ps : 0.0;
+        /* the player's car as it races (car decay; the rivals keep theirs) */
+        const double mine = racePS > 0 ? (double)b.kg / racePS : 0.0;
         if (rv.count == 0)
             TLOG("PC: tuning: rivals: none (event %s) player %.2f kg/PS", ctx.event, mine);
         else
             TLOG("PC: tuning: rivals: best %.2f median %.2f deficit %d PS player %.2f kg/PS "
                  "median-deficit %d PS n=%d best-car %s (%d PS %d kg) estimate ms=%.3f",
-                 rv.best, rv.median, deficit_ps(b.kg, b.ps, rv.best), mine,
-                 deficit_ps(b.kg, b.ps, rv.median), rv.count, rv.bestName, rv.bestPS, rv.bestKg, rivalsMs);
+                 rv.best, rv.median, deficit_ps(b.kg, racePS, rv.best), mine,
+                 deficit_ps(b.kg, racePS, rv.median), rv.count, rv.bestName, rv.bestPS, rv.bestKg, rivalsMs);
     }
 
     char unlocks[0x100];
@@ -610,13 +805,45 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
     const unsigned chosen = settings::tuning_advisor_filters();
     const bool panelEvent = (chosen & kFilterEvent) != 0, panelValue = (chosen & kFilterValue) != 0;
     std::vector<std::string> buy;
-    if (panelEvent && event) {
+    if (panelEvent && event && ev != nullptr) {
+        /* the event's section, at the top (plan 2, items 1, 2 and 6) */
+        if ((regBase & kRegDirtTires) != 0) {
+            buy.push_back(tr("REQUIRED BY THE EVENT:"));
+            if (real->partExists(PART_FRONT_TIRE_DIRT) == 0)
+                buy.push_back("     " + trf("%s  (NOT SOLD FOR THIS CAR)", tire_name(PART_FRONT_TIRE_DIRT).c_str()));
+            else {
+                const int price = real->getPartPrice(PART_FRONT_TIRE_DIRT);
+                buy.push_back("     " + trf("%s  CR. %s", tire_name(PART_FRONT_TIRE_DIRT).c_str(),
+                                            credits(price).c_str()));
+                if (price > money)
+                    buy.push_back(std::string("     ") + tr("MORE THAN THE CREDITS"));
+            }
+        }
+        if ((regBase & ~kRegDirtTires) != 0) {
+            buy.push_back(tr("THE CAR DOES NOT MEET THE EVENT RULES:"));
+            broken_rules(ev, regBase, buy);
+        }
+        bool header = false;
+        for (const Candidate &c : cands) {
+            if (c.regNew == 0)
+                continue;
+            if (!header)
+                buy.push_back(tr("NOT ALLOWED IN THIS EVENT:"));
+            header = true;
+            buy.push_back("     " + trf("%s  CR. %s", upper(tuning_part_name(c.part)).c_str(), credits(c.price).c_str()));
+        }
         if (rv.count == 1)
             buy.push_back(trf("RIVAL (ESTIMATE): %.2f KG/PS - ABOUT %d PS SHORT", rv.best,
-                              deficit_ps(b.kg, b.ps, rv.best)));
+                              deficit_ps(b.kg, racePS, rv.best)));
         else if (rv.count > 1)
             buy.push_back(trf("RIVALS (ESTIMATE): BEST %.2f  MEDIAN %.2f KG/PS - ABOUT %d PS SHORT OF THE BEST",
-                              rv.best, rv.median, deficit_ps(b.kg, b.ps, rv.best)));
+                              rv.best, rv.median, deficit_ps(b.kg, racePS, rv.best)));
+        if (ev->needTire != NEED_TIRE_DIRT)
+            tires_by_length(*real, ev, buy);
+        buy.push_back("");
+    } else if (event && ev != nullptr && ev->needTire != NEED_TIRE_DIRT && g_logOn) {
+        std::vector<std::string> unused;       /* (the log's line alone) */
+        tires_by_length(*real, ev, unused);
     }
 
     for (const FilterState &fs : kFilterStates) {
@@ -734,7 +961,13 @@ void analyse(GarageCar *real, const Context &ctx, s64 money)
         if (c.unlocks != 0)
             settingsTab.push_back(trf("FIT %s (BOUGHT) TO UNLOCK: %s", upper(tuning_part_name(c.part)).c_str(),
                                       adjust_list(c.unlocks).c_str()));
-    g_panel.header = panel_header(ctx, money, b.ps, b.kg);
+    g_panel.header = panel_header(ctx, money, b.ps, b.kg, decay);
+    for (size_t i = 0; i < g_panel.header.size(); i++)
+        TLOG("PC: tuning: panel header #%zu %s", i + 1, g_panel.header[i].c_str());
+    for (size_t i = 0; i < buy.size(); i++)
+        TLOG("PC: tuning: panel buy[%s] #%zu %s", panelEvent ? (panelValue ? "event,value" : "event")
+                                                             : (panelValue ? "value" : "none"),
+             i + 1, buy[i].c_str());
     g_panel.buy = buy;
     g_panel.settings = settingsTab;
     tuning_osd::set_filters(panelEvent, panelValue);
@@ -1123,8 +1356,9 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     const char *event = gs->getMenuStatus()->event;
     const int index = car != nullptr ? car->index : -1;
     const u64 code = car != nullptr ? car->getCarCode() : 0;
+    const int mode = course_mode();
     const bool changed = !g_resolved || car != g_ctx.car || index != g_ctx.carIndex || code != g_ctx.carCode ||
-                         strncmp(event, g_ctx.event, sizeof(g_ctx.event)) != 0;
+                         strncmp(event, g_ctx.event, sizeof(g_ctx.event)) != 0 || mode != g_ctx.courseMode;
     if (changed) {
         g_logPending = true;
         const auto t0 = std::chrono::steady_clock::now();
@@ -1140,6 +1374,7 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
             g_ctx.carName[0] = '\0';
         }
         copy(g_ctx.event, sizeof(g_ctx.event), event);
+        g_ctx.courseMode = mode;
         resolve_event(g_ctx);
         g_resolved = true;
         g_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
@@ -1185,16 +1420,20 @@ void pc_tuning_advisor_frame(gt2k_menu::GtmodeControl *ctl)
     key.oil = car->getOilMileage();
     copy(key.event, sizeof(key.event), event);
     key.filters = settings::tuning_advisor_filters();
+    key.decay = car_decay();
+    key.courseMode = g_ctx.courseMode;
+    key.laps = settings::lap_forcer() ? settings::forced_laps() : 0;
     if (g_analysed && key.car == g_key.car && key.index == g_key.index && key.carCode == g_key.carCode &&
         key.equip == g_key.equip && key.owned == g_key.owned && key.money == g_key.money && key.oil == g_key.oil &&
-        strcmp(key.event, g_key.event) == 0 && key.filters == g_key.filters) {
+        strcmp(key.event, g_key.event) == 0 && key.filters == g_key.filters && key.decay == g_key.decay &&
+        key.courseMode == g_key.courseMode && key.laps == g_key.laps) {
         if (republish)
             tuning_osd::publish(g_panel.header, g_panel.buy, g_panel.settings);
         return;
     }
     g_key = key;
     g_analysed = true;
-    analyse(car, g_ctx, key.money);
+    analyse(car, g_ctx, key.money, key.decay);
 }
 
 unsigned long long pc_tuning_advisor_heartbeat_ms()
