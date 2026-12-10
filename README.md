@@ -341,6 +341,7 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
   - HUD element color customizer
   - Racing line: the computer drivers' line on the road ahead, coloured by brake / coast / throttle
 - Autopilot (Linux only): the computer drives your car in a race, NORMAL or FAST pace
+- Tuning advisor (Linux only): H on the GT mode menus opens a panel with parts to buy within your credits and settings to apply, on/off as GAME > TUNING ADVISOR (`[Game] TuningAdvisor`); not part of the Windows build
 - Extra features and modifiers
   - Course Scaler: Distort tracks by scaling their x, y, or z axes
   - Prize Car Randomizer: Awarded prize cars are fully random, not seeded.
