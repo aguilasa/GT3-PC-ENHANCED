@@ -13,9 +13,19 @@
  *   its label (db_course_name: "trialmt", "r_trialmt" for the reverse
  *   version), its kind (2 = dirt) and its display name.
  * The profile follows: GENERAL without an event (or with one the database
- * does not know), DIRT on a dirt course, else the course's base label (the
- * label without "r_").  It is resolved again only when the car, its
- * carCode or the event change.
+ * does not know).  When the race will not run on the event's course, that
+ * course is not known in the menus and the profile is the surface's: with
+ * the course forcer on and a forced course set, DIRT or GENERAL by the
+ * forced course's kind when the database has it, else by the event's own
+ * course kind (a file it does not have is read in place of that course);
+ * with the course randomizer drawing the event's course (pc_course_hidden),
+ * DIRT for a dirt event in "on" mode, else GENERAL ("extended" draws any
+ * surface).  Otherwise DIRT on a dirt course, else the course's base label
+ * (the label without "r_").  It is resolved again only when the car, its
+ * carCode, the event or the course settings (forcer, forced course,
+ * randomizer mode) change.  The SETTINGS tab's PROFILE line (Left and
+ * Right) starts at AUTO, this profile; a course, GENERAL or DIRT chosen
+ * there takes its place for the settings proposals.
  *
  * Then, with the panel open (platform/tuning_osd.h) or the log on, the
  * purchase analysis.  Every figure comes from a copy of the car in use
@@ -45,8 +55,12 @@
  * [Debug] TuningAdvisorLog=on (platform/settings.h) writes the context to
  * the log as it changes, and on each change of menu page ("PC: tuning: car
  * <name> (<carCode>) event <code> course <label> kind <n> reverse <0|1>
- * profile <profile> page <page>", or "event none profile GENERAL"), and
- * each analysis: "PC: tuning: analysis ..." (the car, money, power, weight,
+ * profile <profile> page <page>"; with the course not known, "... reverse
+ * <0|1> course-hidden <why> profile <profile> (the surface's) page <page>",
+ * <why> being "forcer", "randomizer" or "randomizer-extended"; or "event
+ * none profile GENERAL"), "PC: tuning: profile pick ..." on each step of
+ * the PROFILE line, and each analysis: "PC: tuning: analysis ..." (the
+ * car, money, power, weight,
  * regulation), "real car before/after ..." (the hashes, "same" or
  * "CHANGED"), "rival #<n> ...", "rivals: best ... median ... deficit ..."
  * (or "rivals: none"), one "cand ..." per part to buy, "owned-not-fitted
