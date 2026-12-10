@@ -23,6 +23,7 @@
 #include <math.h>
 #include <string.h>
 #ifdef GT3PC_LICENSE_TUNING
+#include "platform/fpu.h"
 #include <stdio.h>
 #include <stdlib.h>
 #endif
@@ -236,9 +237,12 @@ void read_context(RaceCarState *car, PcLicenseContext *c)
 
 #ifdef GT3PC_LICENSE_TUNING
 /* The test build's channel: GT3PC_LICENSE_PARAMS, "<key>=<value>" words
- * (lat, clear, aim, brake) over *p; true when it set any. */
+ * (lat, clear, aim, brake) over *p; true when it set any.  Read in the
+ * default FPU mode: sscanf rounds to the current mode, and the game's
+ * round-toward-zero turns "1.100" into 1.0999999 instead of 1.10f. */
 bool read_test_params(PcLicenseParams *p)
 {
+    fpu::DefaultFpuMode fpu_guard;
     const char *s = getenv("GT3PC_LICENSE_PARAMS");
     bool any = false;
 
