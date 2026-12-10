@@ -144,7 +144,7 @@ constexpr ParamEntry kParamTable[] = {
 };
 
 struct Pylon {
-    float x, y;                                /* world (the runway's x, -z) */
+    float x, y;                                 /* world (the runway's x, -z) */
     float at;                                   /* the racing line's course distance nearest to it */
     float off;                                  /* its offset from the line there (left: +), m */
     float radius;                               /* its shape's bounding sphere, m */
