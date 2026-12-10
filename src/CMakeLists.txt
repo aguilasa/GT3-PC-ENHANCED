@@ -194,6 +194,7 @@ if(NOT MSVC)
         platform/clutch_input.cpp
         platform/debug_camera.cpp
         platform/autopilot.cpp
+        platform/tuning_osd.cpp
         platform/memcard.cpp
         platform/save_folders.cpp
         platform/frame_step.cpp

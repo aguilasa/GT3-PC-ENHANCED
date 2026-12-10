@@ -58,9 +58,7 @@ std::atomic<bool> g_splitHudAnalog{false};
 std::atomic<bool> g_singleHudDigital{false};
 std::atomic<int> g_hudSafeZone{100};
 std::atomic<bool> g_replayLogo{true};
-#ifndef _WIN32
 std::atomic<bool> g_racingLine{false};          /* [Graphics] RacingLine */
-#endif
 std::atomic<uint32_t> g_hudColors[kHudColorCount];
 std::atomic<int> g_smokeOpacity{(int)SmokeOpacity::normal};
 const char *const kSmokeOpacityNames[kSmokeOpacityCount] = {"normal", "reduced", "half"};
@@ -142,9 +140,10 @@ bool g_debugConsole;
 bool g_debugFileLog;
 bool g_debugSyncLog;
 bool g_debugReplaySync;
-#ifndef _WIN32
 bool g_debugRacingLineLog;                      /* [Debug] RacingLineLog */
+#ifndef _WIN32
 char g_debugAutopilotToggle[256];               /* [Debug] AutopilotToggle */
+bool g_debugTuningAdvisorLog;                   /* [Debug] TuningAdvisorLog */
 #endif
 std::atomic<bool> g_debugCameraYLook{false};
 std::atomic<bool> g_debugCameraGround{false};
@@ -181,6 +180,14 @@ std::atomic<bool> g_buyNotForSale{false};       /* PC (2026-11-14): [Game] BuyNo
 std::atomic<bool> g_newCarAssistsOff{false};    /* PC (2026-11-23): [Game] NewCarAssistsOff */
 #ifndef _WIN32
 std::atomic<bool> g_autopilotPaceFast{false};   /* [Game] AutopilotPace */
+std::atomic<bool> g_tuningAdvisor{true};        /* [Game] TuningAdvisor */
+std::atomic<unsigned> g_tuningAdvisorFilters{kTuningFilterEvent | kTuningFilterValue};  /* [Game] TuningAdvisorFilters */
+/* TuningAdvisorFilters' text: the filters on, by name, comma separated */
+const char *tuning_filters_text(unsigned bits)
+{
+    static const char *const kText[4] = {"", "event", "value", "event,value"};
+    return kText[bits & 3u];
+}
 #endif
 /* PC (2026-11-14): [Challenges] MoneyDecay, CarDecay, CourseShrinkage */
 const char kChallenges[] = "Challenges";
@@ -576,12 +583,10 @@ void load()
         g_replayLogo = !(_stricmp(logo, "off") == 0 || strcmp(logo, "0") == 0);
         if (!g_replayLogo.load())
             pclog::write("settings: no replay logo");
-#ifndef _WIN32
         GetPrivateProfileStringA(kGraphics, "RacingLine", "off", logo, sizeof(logo), ini_path().c_str());
         g_racingLine = _stricmp(logo, "on") == 0 || strcmp(logo, "1") == 0;
         if (g_racingLine.load())
             pclog::write("settings: racing line on");
-#endif
         for (int i = 0; i < kHudColorCount; i++) {
             char hex[16] = "";
             GetPrivateProfileStringA("Hud", kHudColors[i].key, "", hex, sizeof(hex), ini_path().c_str());
@@ -692,16 +697,20 @@ void load()
         g_debugSyncLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         GetPrivateProfileStringA("Debug", "ReplaySync", "off", con, sizeof(con), ini_path().c_str());
         g_debugReplaySync = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
-#ifndef _WIN32
         GetPrivateProfileStringA("Debug", "RacingLineLog", "off", con, sizeof(con), ini_path().c_str());
         g_debugRacingLineLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
         if (g_debugRacingLineLog)
             pclog::write("settings: the racing line's strip logged (racing line: ...)");
+#ifndef _WIN32
         GetPrivateProfileStringA("Debug", "AutopilotToggle", "", g_debugAutopilotToggle,
                                  sizeof(g_debugAutopilotToggle), ini_path().c_str());
         if (g_debugAutopilotToggle[0] != '\0')
             pclog::write("settings: the autopilot's request turned over at %s s of each race (AutopilotToggle)",
                          g_debugAutopilotToggle);
+        GetPrivateProfileStringA("Debug", "TuningAdvisorLog", "off", con, sizeof(con), ini_path().c_str());
+        g_debugTuningAdvisorLog = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
+        if (g_debugTuningAdvisorLog)
+            pclog::write("settings: the tuning advisor's context and purchase analysis logged (PC: tuning: ...)");
 #endif
         GetPrivateProfileStringA("Debug", "CameraYLook", "off", con, sizeof(con), ini_path().c_str());
         g_debugCameraYLook = _stricmp(con, "on") == 0 || strcmp(con, "1") == 0;
@@ -866,6 +875,24 @@ void load()
         g_autopilotPaceFast = _stricmp(on, "fast") == 0;
         if (g_autopilotPaceFast.load())
             pclog::write("settings: autopilot pace fast");
+        GetPrivateProfileStringA(kGame, "TuningAdvisor", "on", on, sizeof(on), ini_path().c_str());
+        g_tuningAdvisor = !(_stricmp(on, "off") == 0 || strcmp(on, "0") == 0);
+        if (!g_tuningAdvisor.load())
+            pclog::write("settings: tuning advisor off");
+        {
+            /* a missing key: both; an empty one: neither */
+            char f[64];
+            GetPrivateProfileStringA(kGame, "TuningAdvisorFilters", "\x01", f, sizeof(f), ini_path().c_str());
+            unsigned bits = kTuningFilterEvent | kTuningFilterValue;
+            if (strcmp(f, "\x01") != 0) {
+                bits = 0;
+                char *save = nullptr;
+                for (char *t = strtok_r(f, ", ", &save); t != nullptr; t = strtok_r(nullptr, ", ", &save))
+                    bits |= _stricmp(t, "event") == 0 ? kTuningFilterEvent : _stricmp(t, "value") == 0 ? kTuningFilterValue : 0u;
+            }
+            g_tuningAdvisorFilters = bits;
+            pclog::write("settings: tuning advisor filters \"%s\"", tuning_filters_text(bits));
+        }
 #endif
         /* PC (2026-11-14): [Challenges] */
         for (int c = 0; c < kChallengeCount; c++) {
@@ -1099,6 +1126,33 @@ void set_autopilot_pace_fast(bool fast)
         return;
     WritePrivateProfileStringA(kGame, "AutopilotPace", fast ? "fast" : "normal", ini_path().c_str());
     pclog::write("settings: autopilot pace %s (from the next race's start)", fast ? "fast" : "normal");
+}
+
+bool tuning_advisor()
+{
+    return g_tuningAdvisor.load(std::memory_order_relaxed);
+}
+
+void set_tuning_advisor(bool on)
+{
+    if (g_tuningAdvisor.exchange(on) == on)
+        return;
+    WritePrivateProfileStringA(kGame, "TuningAdvisor", on ? "on" : "off", ini_path().c_str());
+    pclog::write("settings: tuning advisor %s", on ? "on" : "off");
+}
+
+unsigned tuning_advisor_filters()
+{
+    return g_tuningAdvisorFilters.load(std::memory_order_relaxed);
+}
+
+void set_tuning_advisor_filters(unsigned filters)
+{
+    filters &= kTuningFilterEvent | kTuningFilterValue;
+    if (g_tuningAdvisorFilters.exchange(filters) == filters)
+        return;
+    WritePrivateProfileStringA(kGame, "TuningAdvisorFilters", tuning_filters_text(filters), ini_path().c_str());
+    pclog::write("settings: tuning advisor filters \"%s\"", tuning_filters_text(filters));
 }
 #endif
 
@@ -1547,15 +1601,20 @@ bool debug_replay_sync()
     return g_debugReplaySync;
 }
 
-#ifndef _WIN32
 bool debug_racing_line_log()
 {
     return g_debugRacingLineLog;
 }
 
+#ifndef _WIN32
 const char *debug_autopilot_toggle()
 {
     return g_debugAutopilotToggle;
+}
+
+bool debug_tuning_advisor_log()
+{
+    return g_debugTuningAdvisorLog;
 }
 #endif
 
@@ -1807,7 +1866,6 @@ void set_replay_logo(bool on)
     pclog::write("settings: replay logo %s", on ? "on" : "off");
 }
 
-#ifndef _WIN32
 bool racing_line()
 {
     return g_racingLine.load(std::memory_order_relaxed);
@@ -1820,7 +1878,6 @@ void set_racing_line(bool on)
     WritePrivateProfileStringA(kGraphics, "RacingLine", on ? "on" : "off", ini_path().c_str());
     pclog::write("settings: racing line %s", on ? "on" : "off");
 }
-#endif
 
 uint32_t hud_color(int i)
 {

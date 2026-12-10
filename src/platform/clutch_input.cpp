@@ -5,6 +5,9 @@
 #include "platform/input_map.h"
 #include "platform/settings_menu.h"
 #include "platform/system_menu.h"
+#ifndef _WIN32
+#include "platform/tuning_osd.h"               /* the tuning advisor's panel (Linux only) */
+#endif
 #include "platform/window.h"
 
 #include <mutex>
@@ -18,7 +21,11 @@ using namespace input_map;
 
 bool menus_hold()
 {
-    return settings_menu::shown() || system_menu::shown() || debug_camera::holds_input();
+    return settings_menu::shown() || system_menu::shown() || debug_camera::holds_input()
+#ifndef _WIN32
+           || tuning_osd::holds_input()        /* the tuning advisor's panel, opened by its key */
+#endif
+        ;
 }
 
 bool maps(const Profile &p, int c)

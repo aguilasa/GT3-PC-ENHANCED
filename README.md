@@ -339,8 +339,9 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 - HUD Settings:
   - HUD layout settings
   - HUD element color customizer
-  - Racing line (Linux only): the computer drivers' line on the road ahead, coloured by brake / coast / throttle
+  - Racing line: the computer drivers' line on the road ahead, coloured by brake / coast / throttle
 - Autopilot (Linux only): the computer drives your car in a race, NORMAL or FAST pace
+- Tuning advisor (Linux only): H on the GT mode menus opens a panel with parts to buy within your credits and settings to apply, on/off as GAME > TUNING ADVISOR (`[Game] TuningAdvisor`); not part of the Windows build
 - Extra features and modifiers
   - Course Scaler: Distort tracks by scaling their x, y, or z axes
   - Prize Car Randomizer: Awarded prize cars are fully random, not seeded.
@@ -378,6 +379,13 @@ Inside the plugin's folder is `engine.txt`, this allows you to set the mod's tit
 - Course Mode forcer: Forces a certain finish line position
 - Race model in menus: Loads the race model of a car in menus w/ LOD level selector
 
+### Racing line
+The racing line draws the line the computer drivers follow on the road ahead of your car,
+red where you should brake, yellow where you should coast and green where you can stay on the throttle.
+It works the same on Windows and Linux, and is saved as `[Graphics] RacingLine=on|off` in `gt3pc.ini`:
+- in the F2 menu during the game: GAME > HUD > RACING LINE;
+- with the T key during a race (`[Hotkeys] RacingLine` in `gt3pc.ini`);
+- on Windows, in the launcher: Game > HUD > Racing line.
 
 # Linux
 
@@ -454,13 +462,6 @@ The worktree's first build is a full one (SDL3, DXVK-native and FFmpeg are fetch
 There the game keeps the clone's settings, saves and installed files: when `GT3PC_HOME` is not set
 it is the clone's `build-linux/bin`. `make build-here`, `make run-here` and `make play-here` build and
 run the current branch's code instead, and `make clean-main` removes the worktree.
-
-### Linux-only: racing line
-The racing line draws the line the computer drivers follow on the road ahead of your car,
-red where you should brake, yellow where you should coast and green where you can stay on the throttle.
-Turn it on in the F2 menu (GAME > HUD > RACING LINE, saved as `[Graphics] RacingLine=on`)
-or with the T key during a race (`[Hotkeys] RacingLine` in `gt3pc.ini`).
-It is not part of the Windows build.
 
 ### Linux-only: autopilot
 The autopilot lets the computer driver take your car in a live race or licence test, and gives it back when you turn it off.

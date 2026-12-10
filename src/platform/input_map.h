@@ -90,15 +90,20 @@
  *                        resolution as a PNG in screenshots\, platform/
  *                        screenshot.h; F12 was taken, and Windows 11 gives
  *                        Print Screen to its Snipping Tool)
- *   RacingLine=T         (PC 2026-11-28, off Windows only: the racing line on
- *                        the road ahead in a live race on / off, the F2
- *                        menu's GAME > HUD > RACING LINE; settings.h
- *                        racing_line.  No default control has T)
+ *   RacingLine=T         (PC 2026-11-28: the racing line on the road ahead
+ *                        in a live race on / off, the F2 menu's GAME > HUD
+ *                        > RACING LINE; settings.h racing_line.  No default
+ *                        control has T)
  *   Autopilot=P          (PC 2026-12-01, off Windows only: the computer
  *                        drives the player's car in a live race on / off,
  *                        the F2 menu's GAME > AUTOPILOT; platform/
  *                        autopilot.h.  Never saved: the game starts with it
  *                        off.  No default control has P)
+ *   TuningAdvisor=H      (off Windows only: the tuning advisor's panel on the
+ *                        GT mode menus open / closed, platform/tuning_osd.h;
+ *                        [Game] TuningAdvisor=off, the F2 menu's GAME >
+ *                        TUNING ADVISOR, keeps it closed.  No default
+ *                        control has H)
  * `Key=Ctrl+Shift+F5': Ctrl+, Alt+, Shift+ before a key's name (key:<name>'s;
  * not a modifier alone); `Key=none' (or empty) none; a missing or unreadable
  * value the default.  A hotkey's key does not reach the game, and the
@@ -435,9 +440,10 @@ enum Hotkey {
     kHotTextureRefresh,                                     /* PC (2026-11-13): its refresh, the panel shown or not */
     kHotTextureToggle,                                      /* PC (2026-11-13): the replacements on / off */
     kHotScreenshot,                                         /* PC (2026-11-15): a screenshot (screenshot.h) */
+    kHotRacingLine,                                         /* PC (2026-11-28): the racing line on / off */
 #ifndef _WIN32
-    kHotRacingLine,                                         /* PC (2026-11-28): the racing line on / off (off Windows) */
     kHotAutopilot,                                          /* PC (2026-12-01): the autopilot on / off (off Windows) */
+    kHotTuningAdvisor,                                      /* the tuning advisor's panel (off Windows) */
 #endif
     kHotkeyCount
 };

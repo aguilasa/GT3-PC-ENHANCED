@@ -13,7 +13,7 @@
 # tools/lang_sync is built for Windows here and cannot run on the build
 # machine: unless CMAKE_CROSSCOMPILING_EMULATOR is given (for instance a Wine
 # launcher), the sync step is skipped and the catalogues in lang/ are built in
-# as they are.
+# without the entries lang_sync flagged "linux-only" (cmake/windows_languages.cmake).
 set(CMAKE_SYSTEM_NAME Windows)
 set(CMAKE_SYSTEM_VERSION 10.0)
 set(CMAKE_SYSTEM_PROCESSOR X86)
@@ -106,5 +106,5 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 # resources depend on.  (No ';' in the script: it would split the list.)
 if(NOT CMAKE_CROSSCOMPILING_EMULATOR)
     set(CMAKE_CROSSCOMPILING_EMULATOR
-        /bin/sh -c "echo \"lang_sync skipped (cross-build): lang/*.po built in as they are\" && ( [ -e \"$4/languages.stamp\" ] || : > \"$4/languages.stamp\" )")
+        /bin/sh -c "echo \"lang_sync skipped (cross-build): lang/*.po built in without the Linux-only entries\" && ( [ -e \"$4/languages.stamp\" ] || : > \"$4/languages.stamp\" )")
 endif()

@@ -25,7 +25,11 @@
  * translate where they are called, trf("... %s", ...) a sentence's format,
  * N_("...") only marks a table's string.  The tool:
  *   - extracts every tr / trf / N_ string of src/ (comments skipped) into
- *     lang/template.pot, with the files that use it;
+ *     lang/template.pot, with the files that use it; a string used only by
+ *     code the Windows build never compiles (a file src/CMakeLists.txt names
+ *     only off MSVC, a #ifndef _WIN32 branch) is flagged "#, linux-only" in
+ *     every catalogue, and the Windows executables are built without it
+ *     (cmake/windows_languages.cmake);
  *   - brings each lang/<code>.po up to date as gettext's msgmerge does: a new
  *     string gets an empty translation; a string whose English changed keeps
  *     its old translation marked fuzzy with the old English (#| msgid) - the
@@ -286,6 +290,7 @@ std::vector<Tok> tokens(const std::string &t)
 struct Ref {
     std::string file;
     int line;
+    bool offWindows;                            /* code the Windows build never compiles */
 };
 
 /* The English strings in the sources' order, their places. */
@@ -338,16 +343,197 @@ std::string read_file(const fs::path &p, bool *ok = nullptr)
     return t;
 }
 
+/* The flag of a catalogue entry used only by code the Windows build never
+ * compiles: the Windows executables are built with these entries left out
+ * (cmake/windows_languages.cmake), the other builds keep them. */
+const char kOffWindows[] = "linux-only";
+
+bool off_windows(const Template &tpl, const std::string &english)
+{
+    const auto it = tpl.refs.find(english);
+    if (it == tpl.refs.end() || it->second.empty())
+        return false;
+    for (const Ref &r : it->second)
+        if (!r.offWindows)
+            return false;
+    return true;
+}
+
+std::string lower_ascii(std::string s)
+{
+    for (char &c : s)
+        c = (char)tolower((unsigned char)c);
+    return s;
+}
+
+std::string without_spaces(const std::string &s)
+{
+    std::string out;
+    for (char c : s)
+        if (c != ' ' && c != '\t' && c != '\r')
+            out += c;
+    return out;
+}
+
+/* Each line's state (1-based; [0] unused): true inside a branch the Windows
+ * build never compiles - #ifndef _WIN32, #if !defined(_WIN32) (alone or
+ * before &&), the #elif / #else of #ifdef _WIN32 or #if defined(_WIN32).
+ * Any other condition counts as compiled on Windows. */
+std::vector<bool> off_windows_lines(const std::string &text)
+{
+    struct Frame {
+        bool winTest;                           /* #ifdef _WIN32 / #if defined(_WIN32) */
+        bool off;                               /* the current branch */
+    };
+    std::vector<Frame> stack;
+    std::vector<bool> out(1, false);
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        bool off = false;
+        for (const Frame &f : stack)
+            off = off || f.off;
+        out.push_back(off);
+        size_t i = line.find_first_not_of(" \t");
+        if (i == std::string::npos || line[i] != '#')
+            continue;
+        i = line.find_first_not_of(" \t", i + 1);
+        if (i == std::string::npos)
+            continue;
+        size_t j = i;
+        while (j < line.size() && ident_char(line[j]))
+            j++;
+        const std::string word = line.substr(i, j - i);
+        std::string cond = line.substr(j);
+        for (const char *c : {"//", "/*"}) {
+            const size_t k = cond.find(c);
+            if (k != std::string::npos)
+                cond.erase(k);
+        }
+        cond = without_spaces(cond);
+        if (word == "ifdef" || word == "ifndef" || word == "if") {
+            Frame f{false, false};
+            if (word == "ifdef")
+                f.winTest = cond == "_WIN32";
+            else if (word == "ifndef")
+                f.off = cond == "_WIN32";
+            else if (cond == "defined(_WIN32)" || cond == "defined_WIN32")
+                f.winTest = true;
+            else
+                f.off = cond == "!defined(_WIN32)" || cond == "!defined_WIN32" ||
+                        cond.compare(0, 18, "!defined(_WIN32)&&") == 0;
+            stack.push_back(f);
+        } else if ((word == "elif" || word == "else") && !stack.empty()) {
+            stack.back().off = stack.back().winTest;
+        } else if (word == "endif" && !stack.empty()) {
+            stack.pop_back();
+        }
+    }
+    return out;
+}
+
+/* The sources src/CMakeLists.txt names only in its top-level if(NOT MSVC)
+ * block (the build off Windows) and no other CMake file under src/ names:
+ * compiled off Windows only ("src/platform/..."). */
+std::set<std::string> off_windows_files(const fs::path &root)
+{
+    std::vector<std::string> inside;
+    std::set<std::string> elsewhere;            /* the file names named outside */
+    auto names = [](const std::string &line, std::vector<std::string> &out) {
+        std::string code = line;
+        const size_t hash = code.find('#');
+        if (hash != std::string::npos)
+            code.erase(hash);
+        size_t i = 0;
+        while (i < code.size()) {
+            while (i < code.size() && (isspace((unsigned char)code[i]) || code[i] == '(' || code[i] == ')' ||
+                                       code[i] == '"'))
+                i++;
+            size_t j = i;
+            while (j < code.size() && !isspace((unsigned char)code[j]) && code[j] != '(' && code[j] != ')' &&
+                   code[j] != '"')
+                j++;
+            const std::string w = code.substr(i, j - i);
+            const std::string ext = fs::path(w).extension().u8string();
+            if (ext == ".cpp" || ext == ".c" || ext == ".h" || ext == ".inc")
+                out.push_back(w);
+            i = j;
+        }
+    };
+    auto base = [](const std::string &w) {
+        const size_t slash = w.find_last_of("/}");
+        return lower_ascii(slash == std::string::npos ? w : w.substr(slash + 1));
+    };
+    {
+        std::istringstream in(read_file(root / "src" / "CMakeLists.txt"));
+        std::string raw;
+        int depth = 0;                          /* the if()s open, the block's own counted */
+        bool inBlock = false;
+        while (std::getline(in, raw)) {
+            const std::string line = without_spaces(lower_ascii(raw.substr(0, raw.find('#'))));
+            const bool opens = line.compare(0, 3, "if(") == 0;
+            const bool closes = line.compare(0, 6, "endif(") == 0;
+            const bool branch = line.compare(0, 5, "else(") == 0 || line.compare(0, 7, "elseif(") == 0;
+            if (!inBlock && depth == 0 && line == "if(notmsvc)") {
+                inBlock = true;
+                depth = 1;
+                continue;
+            }
+            if (inBlock) {
+                if (opens) {
+                    depth++;
+                } else if (closes && --depth == 0) {
+                    inBlock = false;
+                    continue;
+                } else if (branch && depth == 1) {
+                    inBlock = false;            /* (its else part: built on Windows) */
+                    continue;
+                }
+                names(raw, inside);
+                continue;
+            }
+            depth += opens ? 1 : closes ? -1 : 0;
+            std::vector<std::string> out;
+            names(raw, out);
+            for (const std::string &w : out)
+                elsewhere.insert(base(w));
+        }
+    }
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(root / "src", ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string name = lower_ascii(it->path().filename().u8string());
+        if (it->path() == root / "src" / "CMakeLists.txt" ||
+            !(name == "cmakelists.txt" || it->path().extension().u8string() == ".cmake"))
+            continue;
+        std::istringstream in(read_file(it->path()));
+        std::string raw;
+        while (std::getline(in, raw)) {
+            std::vector<std::string> out;
+            names(raw, out);
+            for (const std::string &w : out)
+                elsewhere.insert(base(w));
+        }
+    }
+    std::set<std::string> files;
+    for (const std::string &w : inside)
+        if (w.find('$') == std::string::npos && elsewhere.count(base(w)) == 0)
+            files.insert("src/" + w);
+    return files;
+}
+
 Template extract(const fs::path &root)
 {
     Template tpl;
     std::vector<std::string> files;
     list_files(root / "src", "src", files);
+    const std::set<std::string> offFiles = off_windows_files(root);
     for (const std::string &rel : files) {
         const std::string text = read_file(root / fs::u8path(rel));
         if (text.find("tr(") == std::string::npos && text.find("N_(") == std::string::npos)
             continue;
         const std::vector<Tok> toks = tokens(text);
+        const bool offFile = offFiles.count(rel) != 0;
+        const std::vector<bool> offLines = off_windows_lines(text);
         for (size_t k = 0; k + 2 < toks.size(); k++) {
             const Tok &t = toks[k];
             if (t.kind != 0 || (t.text != "tr" && t.text != "N_" && t.text != "trf"))
@@ -372,7 +558,8 @@ Template extract(const fs::path &root)
                 continue;                   /* nothing to translate */
             if (tpl.refs.find(s) == tpl.refs.end())
                 tpl.order.push_back(s);
-            tpl.refs[s].push_back({rel, t.line});
+            const bool off = offFile || ((size_t)t.line < offLines.size() && offLines[(size_t)t.line]);
+            tpl.refs[s].push_back({rel, t.line, off});
         }
     }
     return tpl;
@@ -629,6 +816,8 @@ std::string template_text(const Template &tpl)
             if (std::find(files.begin(), files.end(), r.file) == files.end())
                 files.push_back(r.file);
         po_refs(out, files);
+        if (off_windows(tpl, s))
+            out.push_back(std::string("#, ") + kOffWindows);
         po_field(out, "msgid", s, "");
         out.push_back("msgstr \"\"");
         out.push_back("");
@@ -735,6 +924,9 @@ std::vector<Entry> update(const std::vector<Entry> &old, const Template &tpl)
                 n.flags = {"fuzzy"};
             }
         }
+        n.flags.erase(kOffWindows);
+        if (off_windows(tpl, s))
+            n.flags.insert(kOffWindows);
         out.push_back(n);
     }
     for (const Entry &e : old) {
@@ -742,6 +934,7 @@ std::vector<Entry> update(const std::vector<Entry> &old, const Template &tpl)
             continue;
         Entry o = e;
         o.obsolete = true;
+        o.flags.erase(kOffWindows);
         o.refs.clear();
         o.has_previous = false;
         o.previous.clear();

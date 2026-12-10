@@ -9,10 +9,13 @@
 # never fails the build: an untranslated string shows in English.
 #
 # Each lang/<code>.po is built into an executable as a resource of the type
-# GT3LANG named as the code upper case (lang/pt_BR.po: PT_BR); the resources
-# depend on the files and on the stamp (a catalogue the sync changed during
-# this build is built in at once).  The .po files are not the sync's
-# declared outputs: a "clean" must never delete them.
+# GT3LANG named as the code upper case (lang/pt_BR.po: PT_BR), from its copy
+# <build>/lang_windows/<code>.po without the entries flagged "#, linux-only"
+# (cmake/windows_languages.cmake, after the sync: strings of code the Windows
+# build never compiles); the resources depend on the copies, made again when
+# a file or the stamp changes (a catalogue the sync changed during this build
+# is built in at once).  The .po files are not the sync's declared outputs: a
+# "clean" must never delete them.
 #
 # Off Windows there are no resources: cmake/embed_languages.cmake writes the
 # .po files as byte arrays into one generated source,
@@ -42,7 +45,27 @@ if(NOT TARGET gt3_lang_sync)
         BYPRODUCTS ${CMAKE_BINARY_DIR}/languages.stamp ${CMAKE_BINARY_DIR}/languages.txt
                    ${CMAKE_BINARY_DIR}/languages_todo.txt
         VERBATIM)
-    if(NOT WIN32)
+    if(WIN32)
+        file(GLOB pos LIST_DIRECTORIES false CONFIGURE_DEPENDS ${GT3PC_ROOT}/lang/*.po)
+        set(GT3PC_LANG_WINDOWS_POS "")
+        foreach(po ${pos})
+            get_filename_component(name ${po} NAME)
+            list(APPEND GT3PC_LANG_WINDOWS_POS ${CMAKE_BINARY_DIR}/lang_windows/${name})
+        endforeach()
+        # (for every folder's executables: the first folder to include this
+        # file defines the step)
+        set_property(GLOBAL PROPERTY GT3PC_LANG_WINDOWS_POS ${GT3PC_LANG_WINDOWS_POS})
+        if(pos)
+            add_custom_command(OUTPUT ${GT3PC_LANG_WINDOWS_POS}
+                COMMAND ${CMAKE_COMMAND} -DLANG_DIR=${GT3PC_ROOT}/lang -DOUT_DIR=${CMAKE_BINARY_DIR}/lang_windows
+                        -P ${GT3PC_ROOT}/cmake/windows_languages.cmake
+                DEPENDS ${pos} ${CMAKE_BINARY_DIR}/languages.stamp ${GT3PC_ROOT}/cmake/windows_languages.cmake
+                COMMENT "Leaving the Linux-only strings out of lang/*.po"
+                VERBATIM)
+        endif()
+        add_custom_target(gt3_lang_windows ALL DEPENDS ${GT3PC_LANG_WINDOWS_POS})
+        add_dependencies(gt3_lang_windows gt3_lang_sync_run)
+    else()
         # (the tool links ui_text.cpp without SDL: the locale's variables
         # are read there directly)
         target_compile_definitions(gt3_lang_sync PRIVATE GT3PC_UI_TEXT_NO_SDL)
@@ -65,10 +88,11 @@ function(gt3pc_languages target)
         add_dependencies(${target} gt3_lang_catalogue)
         return()
     endif()
-    file(GLOB pos LIST_DIRECTORIES false CONFIGURE_DEPENDS ${GT3PC_ROOT}/lang/*.po)
+    get_property(pos GLOBAL PROPERTY GT3PC_LANG_WINDOWS_POS)
     if(NOT pos)
         return()
     endif()
+    add_dependencies(${target} gt3_lang_windows)
     set(rc "")
     foreach(po ${pos})
         get_filename_component(name ${po} NAME_WE)
@@ -78,5 +102,5 @@ function(gt3pc_languages target)
     set(out ${CMAKE_CURRENT_BINARY_DIR}/${target}_languages.rc)
     file(CONFIGURE OUTPUT ${out} CONTENT "${rc}" @ONLY)
     target_sources(${target} PRIVATE ${out})
-    set_property(SOURCE ${out} APPEND PROPERTY OBJECT_DEPENDS ${pos} ${CMAKE_BINARY_DIR}/languages.stamp)
+    set_property(SOURCE ${out} APPEND PROPERTY OBJECT_DEPENDS ${pos})
 endfunction()

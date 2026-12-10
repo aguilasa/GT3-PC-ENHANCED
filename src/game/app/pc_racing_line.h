@@ -1,6 +1,5 @@
 /* pc_racing_line.h - PC: the racing line on the road, a thin strip ahead of
- * the car of the view.  No original: new PC code; Linux only (the whole
- * module is left out of the Windows build).
+ * the car of the view.  No original: new PC code.
  *
  * The strip follows line 6 of the course's enemy lines (the racing line the
  * computer drivers follow, T368): kSamples points from 2 m to 120 m ahead
@@ -52,8 +51,6 @@
 #ifndef GAME_APP_PC_RACING_LINE_H
 #define GAME_APP_PC_RACING_LINE_H
 
-#ifndef _WIN32
-
 class RacePS2Base;
 class CameraManager;
 
@@ -64,6 +61,11 @@ class CameraManager;
  * a course without line 6. */
 void pc_racing_line_draw(RacePS2Base *race, CameraManager *cm);
 
-#endif /* !_WIN32 */
+/* The racing line's hotkey ([Hotkeys] RacingLine, T by default; both
+ * windows' run_hotkey): the strip on / off (settings::set_racing_line, the
+ * F2 menu's GAME > HUD > RACING LINE, saved as it is there), said over the
+ * picture for 2 s in the F2 menu's own words (F12's message, platform/
+ * osd.h).  The window's thread. */
+void pc_racing_line_toggle();
 
 #endif /* GAME_APP_PC_RACING_LINE_H */

@@ -399,13 +399,15 @@ const HotkeyInfo kHotkeys[kHotkeyCount] = {
     {"TextureRefresh", N_("Refresh replacement textures"), {VK_F10, true, false, false}, {}},
     {"TextureToggle", N_("Replacement textures on / off"), {VK_F12}, {}},
     {"Screenshot", N_("Screenshot"), {VK_F1}, {}},                      /* PC (2026-11-15): screenshot.h */
-#ifndef _WIN32
     {"RacingLine", N_("Racing line on / off"), {'T'}, {}},             /* PC (2026-11-28): settings.h racing_line */
+#ifndef _WIN32
     /* PC (2026-12-01): platform/autopilot.h.  Its name is the launcher's
      * label alone and there is no launcher off Windows: not marked for
      * translation (the catalogues, built into the Windows executable too,
      * keep no text of it) */
     {"Autopilot", "Autopilot on / off (in a race)", {'P'}, {}},
+    /* platform/tuning_osd.h; not marked for translation either */
+    {"TuningAdvisor", "Tuning advisor (GT mode menus)", {'H'}, {}},
 #endif
 };
 KeyCombo g_hotkeys[kHotkeyCount];

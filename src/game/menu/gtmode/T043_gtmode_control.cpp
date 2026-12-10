@@ -42,6 +42,9 @@
 #include "runtime/newlib/G007_stdio.h"                /* strcpy */
 #include "game/common/T017_smart_index.h"          /* __tfQ29gt2k_menut11SmartIndexT1Zi, its storage */
 #include "game/menu/gtmode/gtmode_control_internal.h"
+#ifndef _WIN32
+#include "game/app/pc_tuning_advisor.h"         /* PC: pc_tuning_advisor_frame */
+#endif
 
 namespace gt2k_menu {
 
@@ -73,6 +76,11 @@ void GtmodeControl::waitFrame()
 {
     debugPause(&render);
     ControlBase::waitFrame();
+#ifndef _WIN32
+    /* PC (Linux): the tuning advisor's frame, on the GT mode menu frames
+     * only (game/app/pc_tuning_advisor.h) */
+    pc_tuning_advisor_frame(this);
+#endif
 }
 
 // FUNC 0x001198C0 gt2k_menu::GtmodeControl::loadPages

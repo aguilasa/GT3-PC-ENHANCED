@@ -98,7 +98,7 @@
  *   ReplayLogo=on | off     off: no GT logo over the bottom right corner of
  *                           the replays (and the attract mode's demos)
  *   RacingLine=off | on     on: the racing line's strip on the road ahead of
- *                           the car in a live race (Linux only)
+ *                           the car in a live race
  *   SmokeOpacity=normal | reduced | half   the tyre smoke and dust drawn at
  *                           100, 75 or 50 % of their opacity (T173
  *                           RaceSmoke::color)
@@ -246,6 +246,14 @@
  *                           beyond its steering limit (game/app/
  *                           pc_autopilot.cpp; GAME > AUTOPILOT PACE); the
  *                           next race's start takes it
+ *   TuningAdvisor=on | off  (Linux only) on: the [Hotkeys] TuningAdvisor key
+ *                           (H) opens the tuning advisor's panel on the GT
+ *                           mode menus (platform/tuning_osd.h; GAME > TUNING
+ *                           ADVISOR); off: the key only says it is off
+ *   TuningAdvisorFilters=event,value   (Linux only) the panel's BUY tab's
+ *                           optional filters on (BALANCE is always on):
+ *                           event, value, both or neither (empty); missing:
+ *                           both.  The panel's keys 1 and 2 write it
  *
  *   [Challenges]            PC (2026-11-14): the challenge modes (the
  *                           launcher's Game > Challenges, the settings menu's
@@ -638,13 +646,11 @@ void set_hud_color(int i, uint32_t rgb);
  * A replay takes a change at once. */
 bool replay_logo();
 void set_replay_logo(bool on);
-#ifndef _WIN32
-/* [Graphics] RacingLine=off | on (Linux only): the racing line's strip on
- * the road ahead of the car in a live race (game/app/pc_racing_line.h), off
- * by default.  Any thread; a race takes a change at its next frame. */
+/* [Graphics] RacingLine=off | on: the racing line's strip on the road ahead
+ * of the car in a live race (game/app/pc_racing_line.h), off by default.
+ * Any thread; a race takes a change at its next frame. */
 bool racing_line();
 void set_racing_line(bool on);
-#endif
 /* [Graphics] SmokeOpacity: the tyre smoke and dust (T173 RaceSmoke) at their
  * own opacity (normal, the original), 75 % of it (reduced) or 50 % (half).
  * Any thread; a race takes a change at once. */
@@ -840,6 +846,20 @@ void set_new_car_assists_off(bool on);
  * race's start.  Any thread. */
 bool autopilot_pace_fast();
 void set_autopilot_pace_fast(bool fast);
+/* [Game] TuningAdvisor=on | off (Linux only): the tuning advisor's panel
+ * (platform/tuning_osd.h) opened by its hotkey, on by default.  Read at
+ * start; set (the settings menu's GAME > TUNING ADVISOR): written at once.
+ * Any thread. */
+bool tuning_advisor();
+void set_tuning_advisor(bool on);
+/* [Game] TuningAdvisorFilters=event,value (Linux only): the advisor's
+ * optional purchase filters on, bits kTuningFilterEvent | kTuningFilterValue
+ * (both by default; BALANCE is always on).  Read at start; set (the panel's
+ * keys): written at once ("event,value", "event", "value" or empty), taken
+ * by the next GT mode menu frame.  Any thread. */
+enum : unsigned { kTuningFilterEvent = 1u, kTuningFilterValue = 2u };
+unsigned tuning_advisor_filters();
+void set_tuning_advisor_filters(unsigned filters);
 #endif
 
 /* PC (2026-11-14): [Challenges] MoneyDecay, CarDecay, CourseShrinkage: the
@@ -968,17 +988,28 @@ bool debug_file_log();
 bool debug_sync_log();
 /* [Debug] ReplaySync: a replay checked against its race, frame by frame. */
 bool debug_replay_sync();
-#ifndef _WIN32
-/* [Debug] RacingLineLog=off | on (Linux only): on, the racing line's strip
- * ahead of the car of the view written into the log ("racing line: ...",
- * game/app/pc_racing_line.h).  Read at start. */
+/* [Debug] RacingLineLog=off | on: on, the racing line's strip ahead of the
+ * car of the view written into the log ("racing line: ...", game/app/
+ * pc_racing_line.h).  Read at start. */
 bool debug_racing_line_log();
+#ifndef _WIN32
 /* [Debug] AutopilotToggle=<s>,<s>,... (Linux only; a test switch): the
  * seconds of each race (from its first frame, the countdown included; 60
  * frames a second) at which the autopilot's request turns over, off at the
  * start ("0": on from the first frame); empty, none (game/app/
  * pc_autopilot.h).  The raw text; read at start. */
 const char *debug_autopilot_toggle();
+/* [Debug] TuningAdvisorLog=off | on (Linux only): on, the tuning advisor's
+ * purchase analysis written into the log each time it runs (each candidate
+ * part, the event's rivals, the order and plan for each filter state), with
+ * its car, event, course and profile as they change on the GT mode menus
+ * ("PC: tuning: ...", game/app/pc_tuning_advisor.h) and the panel's changes
+ * ("PC: tuning panel: ...", platform/tuning_osd.h).  Read at start. */
+bool debug_tuning_advisor_log();
+/* [Debug] TuningAdvisorShow=off | on (Linux only; a test switch): on, the
+ * tuning advisor's panel drawn from the first GT mode menu frame without
+ * taking the keys or the controllers (its hotkey's panel takes them).  Read
+ * by platform/tuning_osd.cpp at that frame, once. */
 #endif
 /* [Debug] CameraYLook: the debug camera moves forward and back along its
  * look, pitch included (else in the heading's horizontal plane). */
