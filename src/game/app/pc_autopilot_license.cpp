@@ -21,6 +21,11 @@
 #include "platform/log.h"
 
 #include <math.h>
+#include <string.h>
+#ifdef GT3PC_LICENSE_TUNING
+#include <stdio.h>
+#include <stdlib.h>
+#endif
 
 namespace {
 
@@ -127,8 +132,19 @@ constexpr float kCapBrakeGain = 0.15f;
 constexpr float kCapBrakeMin = 0.15f;
 constexpr float kCapBand = 2.0f;
 
+/* The parameters' defaults (a test without a table entry) and the table:
+ * one entry per test, by its race code. */
+constexpr PcLicenseParams kDefaultParams = { kCapLat, kPathClear, kAimErrGain, kSafeBrakeScale };
+struct ParamEntry {
+    const char     *race;
+    PcLicenseParams p;
+};
+constexpr ParamEntry kParamTable[] = {
+    { NULL, kDefaultParams },                   /* the end */
+};
+
 struct Pylon {
-    float x, y;                                 /* world (the runway's x, -z) */
+    float x, y;                                /* world (the runway's x, -z) */
     float at;                                   /* the racing line's course distance nearest to it */
     float off;                                  /* its offset from the line there (left: +), m */
     float radius;                               /* its shape's bounding sphere, m */
@@ -147,6 +163,7 @@ struct PathSeg {
 /* per car, cleared by pc_autopilot_license_reset */
 struct LicCar {
     PcLicenseContext ctx;
+    PcLicenseParams par;                        /* the test's parameters, set with the context */
     bool  driving;                              /* the autopilot drives (take .. give-back) */
     bool  profiled;                             /* the safe profile applied: the originals below kept */
     float brakeScale, slideThrottle, slideBrake, steerRate;
@@ -215,6 +232,64 @@ void read_context(RaceCarState *car, PcLicenseContext *c)
     c->pylons = runway != NULL && data->objs != NULL ? (int)runway->objectCount : 0;   /* setupRigidBodies' */
     c->laps = rules->laps;
     c->length = runway != NULL ? runway->lapLength : 0.0f;
+}
+
+#ifdef GT3PC_LICENSE_TUNING
+/* The test build's channel: GT3PC_LICENSE_PARAMS, "<key>=<value>" words
+ * (lat, clear, aim, brake) over *p; true when it set any. */
+bool read_test_params(PcLicenseParams *p)
+{
+    const char *s = getenv("GT3PC_LICENSE_PARAMS");
+    bool any = false;
+
+    while (s != NULL && *s != '\0') {
+        char key[16];
+        float v;
+        int used = 0;
+
+        if (sscanf(s, " %15[a-z]=%f%n", key, &v, &used) != 2 || used == 0) {
+            pclog::write("PC: autopilot: license params: GT3PC_LICENSE_PARAMS not read at \"%s\"", s);
+            break;
+        }
+        s += used;
+        if (strcmp(key, "lat") == 0)
+            p->lat = v;
+        else if (strcmp(key, "clear") == 0)
+            p->clear = v;
+        else if (strcmp(key, "aim") == 0)
+            p->aim = v;
+        else if (strcmp(key, "brake") == 0)
+            p->brake = v;
+        else {
+            pclog::write("PC: autopilot: license params: GT3PC_LICENSE_PARAMS key \"%s\" unknown", key);
+            continue;
+        }
+        any = true;
+    }
+    return any;
+}
+#endif
+
+/* The test's parameters: the table's entry for its race code or the
+ * defaults, under the test build's channel. */
+void read_params(RaceCarState *car, LicCar *l)
+{
+    const char *source = "default";
+
+    l->par = kDefaultParams;
+    for (const ParamEntry *e = kParamTable; e->race != NULL; e++)
+        if (l->ctx.race != NULL && strcmp(e->race, l->ctx.race) == 0) {
+            l->par = e->p;
+            source = "table";
+            break;
+        }
+#ifdef GT3PC_LICENSE_TUNING
+    if (read_test_params(&l->par))
+        source = "test";
+#endif
+    pclog::write("%s: license params %s lat %.3f clear %.3f aim %.3f brake %.3f source %s (car %d)", prefix(car),
+                 l->ctx.race != NULL ? l->ctx.race : "-", (double)l->par.lat, (double)l->par.clear,
+                 (double)l->par.aim, (double)l->par.brake, source, (int)car->st.carIndex);
 }
 
 void log_guard(RaceCarState *car, LicCar *l)
@@ -660,7 +735,7 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         if (!p->slalom || p->at < from || p->at > to)
             continue;
         pylons++;
-        const float c = kPathClear;
+        const float c = l->par.clear;
         const int i0 = (int)ceilf((p->at - kPathPylonLong - from) / kPathStep);
         const int i1 = (int)floorf((p->at + kPathPylonLong - from) / kPathStep);
         int im = (int)lroundf((p->at - from) / kPathStep);
@@ -702,7 +777,7 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         const float abc = sqrtf((ax * ax + ay * ay) * (bx * bx + by * by) * (cx * cx + cy * cy));
         const float k = abc > 1e-3f ? 2.0f * fabsf(ax * by - ay * bx) / abc : 0.0f;    /* Menger, 1/m */
 
-        l->pathSpeed[first + i] = k > 1e-4f ? sqrtf(kCapLat / k) : 0.0f;
+        l->pathSpeed[first + i] = k > 1e-4f ? sqrtf(l->par.lat / k) : 0.0f;
     }
     PathSeg *g = &l->seg[l->segCount++];
     g->from = from;
@@ -896,6 +971,7 @@ void pc_autopilot_license_take(RaceCarState *car)
                      "laps %d, lap %.1f m)",
                      prefix(car), c->race, c->type, c->gold, c->dirt ? 1 : 0, c->pylons, c->kind, c->index, c->silver,
                      c->bronze, c->laps, (double)c->length);
+        read_params(car, l);
         if (c->type == 1)
             scan_box(car, l);
         if (c->pylons > 0)
@@ -918,8 +994,8 @@ void pc_autopilot_license_take(RaceCarState *car)
         l->slideThrottle = p->slideThrottle;
         l->slideBrake = p->slideBrake;
         l->steerRate = p->steerRate;
-        if (p->brakeScale < kSafeBrakeScale)
-            p->brakeScale = kSafeBrakeScale;
+        if (p->brakeScale < l->par.brake)
+            p->brakeScale = l->par.brake;
         p->slideThrottle *= kSafeSlide;
         p->slideBrake *= kSafeSlide;
         p->steerRate *= kSafeSteerRate;
@@ -1132,8 +1208,8 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
         err = kAimErrMax;
     if (err < -kAimErrMax)
         err = -kAimErrMax;
-    *dx += nx * (o - kAimErrGain * err);
-    *dy += ny * (o - kAimErrGain * err);
+    *dx += nx * (o - l->par.aim * err);
+    *dy += ny * (o - l->par.aim * err);
     l->aimTotal++;
 }
 

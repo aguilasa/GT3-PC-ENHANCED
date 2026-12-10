@@ -82,7 +82,20 @@
  * inside a pylon's sphere as off the course.
  * "PC: autopilot: pylon <i> at ..." and "slalom path ..." log them at the
  * take; at the run's end "pylon <i> passed: ..." the car's centre nearest
- * each pylon it came within 20 m of. */
+ * each pylon it came within 20 m of.
+ *
+ * The parameters (PcLicenseParams): the slalom path's lateral acceleration
+ * (kCapLat), its clearance round each pylon (kPathClear), the aim's gain
+ * on the car's own offset (kAimErrGain) and the safe profile's braking
+ * margin (kSafeBrakeScale).  At the take they come from a constant table
+ * by the test's race code ("LIB0006"; a test without an entry keeps the
+ * defaults above), so a replay drives with the same ones.  A test build -
+ * compiled with GT3PC_LICENSE_TUNING defined (-DCMAKE_CXX_FLAGS=
+ * "-m32 -DGT3PC_LICENSE_TUNING"), never the delivery one - also reads
+ * GT3PC_LICENSE_PARAMS ("lat=16 clear=2.5 aim=1 brake=1.1": any of the
+ * four, the rest kept), which stands over the table for the parameter
+ * search.  "PC: autopilot: license params <race> ... source <default|table|
+ * test>" logs the ones used. */
 #ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
 #define GAME_APP_PC_AUTOPILOT_LICENSE_H
 
@@ -105,6 +118,14 @@ struct PcLicenseContext {
     int         pylons;                     /* the runway's objects (Runway.objectCount) */
     int         laps;                       /* RaceRuleOptions.laps */
     float       length;                     /* the lap's length, m */
+};
+
+/* A test's parameters (see above). */
+struct PcLicenseParams {
+    float lat;                                  /* the slalom path's lateral acceleration, m/s^2 */
+    float clear;                                /* the path's distance from each pylon's centre, m */
+    float aim;                                  /* the aim's gain on the car's offset from the path */
+    float brake;                                /* the safe profile's brakeScale, at least */
 };
 
 /* The context of car `carIndex', NULL when it has none. */
