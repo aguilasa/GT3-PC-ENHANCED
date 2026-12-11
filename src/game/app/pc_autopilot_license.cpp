@@ -18,12 +18,12 @@
 #include "game/race/dynamics/T326_race_rule_options.h"  /* RaceRuleOptions (licenseType, laps) */
 #include "game/race/dynamics/dynamics_conductor_internal.h" /* car_stopped_in_box */
 #include "game/race/race_cars.h"                        /* PC_RACE_CARS_MAX */
+#include "platform/fpu.h"
 #include "platform/log.h"
 
 #include <math.h>
 #include <string.h>
 #ifdef GT3PC_LICENSE_TUNING
-#include "platform/fpu.h"
 #include <stdio.h>
 #include <stdlib.h>
 #endif
@@ -291,6 +291,9 @@ void read_params(RaceCarState *car, LicCar *l)
     if (read_test_params(&l->par))
         source = "test";
 #endif
+    /* printf rounds to the current mode too: in the game's round-toward-zero
+     * a 0.88f would print as 0.879, not the value that was passed. */
+    fpu::DefaultFpuMode fpu_guard;
     pclog::write("%s: license params %s lat %.3f clear %.3f aim %.3f brake %.3f source %s (car %d)", prefix(car),
                  l->ctx.race != NULL ? l->ctx.race : "-", (double)l->par.lat, (double)l->par.clear,
                  (double)l->par.aim, (double)l->par.brake, source, (int)car->st.carIndex);
