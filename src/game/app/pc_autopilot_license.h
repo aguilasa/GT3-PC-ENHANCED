@@ -86,15 +86,25 @@
  *
  * The parameters (PcLicenseParams): the slalom path's lateral acceleration
  * (kCapLat), its clearance round each pylon (kPathClear), the aim's reach
- * on it in units of 0.4 s (kPathLookScale) and the safe profile's braking
- * margin (kSafeBrakeScale).  At the take they come from a constant table
- * by the test's race code ("LIB0006"; a test without an entry keeps the
- * defaults above), so a replay drives with the same ones.  A test build -
- * compiled with GT3PC_LICENSE_TUNING defined (-DCMAKE_CXX_FLAGS=
- * "-m32 -DGT3PC_LICENSE_TUNING"), never the delivery one - also reads
- * GT3PC_LICENSE_PARAMS ("lat=16 clear=2.5 aim=1 brake=1.1": any of the
- * four, the rest kept), which stands over the table for the parameter
- * search.  "PC: autopilot: license params <race> ... source <default|table|
+ * on it in units of 0.4 s (kPathLookScale), the safe profile's braking
+ * margin (kSafeBrakeScale), the computer's corner speeds (its AIParams
+ * cornerScale times kCornerScale from the take, divided back at the
+ * give-back) and the share of the guard's steering offset carried into
+ * the next frame (kGuardCarry 1: the computer steers on from the car's
+ * steering, offset included, so the offset adds up while the guard acts;
+ * under 1: 1 - carry times the frame's offset is taken off again before
+ * the computer steers, in pc_autopilot_license_aim, or in the guard when
+ * the computer did not get there - 0, none of it carried).  At the take they come from a constant table by the test's race
+ * code ("LIB0006"; a test without an entry keeps the defaults above, which
+ * leave the computer and the guard as they were), so a replay drives with
+ * the same ones.  A test build - compiled with GT3PC_LICENSE_TUNING
+ * defined (-DCMAKE_CXX_FLAGS="-m32 -DGT3PC_LICENSE_TUNING"), never the
+ * delivery one - also reads GT3PC_LICENSE_PARAMS ("lat=16 clear=2.5 aim=1
+ * brake=1.1 corner=1 carry=1": any of the six, the rest kept), which
+ * stands over the table for the parameter search, and GT3PC_LICENSE_TRACE
+ * ("<from> <to>", course distances in m: the guard's frames there, and
+ * one a second while the car is under 2 m/s, as "PC: autopilot: trace
+ * ...").  "PC: autopilot: license params <race> ... source <default|table|
  * test>" logs the ones used. */
 #ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
 #define GAME_APP_PC_AUTOPILOT_LICENSE_H
@@ -126,6 +136,9 @@ struct PcLicenseParams {
     float clear;                                /* the path's distance from each pylon's centre, m */
     float aim;                                  /* the aim's reach on the path, times 0.4 s of speed */
     float brake;                                /* the safe profile's brakeScale, at least */
+    float corner;                               /* the computer's cornerScale, times this */
+    float carry;                                /* the share of the guard's steering offset carried to the
+                                                   next frame: 1 all of it, 0 none */
 };
 
 /* The context of car `carIndex', NULL when it has none. */
@@ -141,7 +154,9 @@ void pc_autopilot_license_reset(RaceCarState *car);
  * pad-driven car the computer drives: the guard. */
 void pc_autopilot_license_guard(RaceCarState *car);
 /* car_input_update (T342), after car_input_ai_apply of that car: the
- * guard's steering offset added to the steering. */
+ * guard's steering offset added to the steering (with carry under 1, 1 -
+ * carry of it taken off again in the next frame before the computer
+ * steers). */
 void pc_autopilot_license_steer(RaceCarState *car);
 /* T366 (ai_brake_factor, ai_drive): 1 while the autopilot drives car `car'
  * in a stop-in-the-box test whose box was found (finished or not: the
@@ -158,7 +173,9 @@ float pc_autopilot_license_stop_speed(const RaceCarState *car, float d);
 /* T366 (ai_drive), the look-ahead point `look' m ahead found (*dx, *dy:
  * relative to the car, world axes): while it is on the slalom path and the
  * autopilot drives the car on the racing line, replaced by the path's
- * point the parameter's reach ahead. */
+ * point the parameter's reach ahead.  Before that, with carry under 1, 1 -
+ * carry of the last frame's steering offset is taken off the computer's
+ * starting steering. */
 void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy);
 
 #endif /* !_WIN32 */

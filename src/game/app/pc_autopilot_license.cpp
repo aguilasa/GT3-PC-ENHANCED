@@ -137,16 +137,26 @@ constexpr float kCapBrakeGain = 0.15f;
 constexpr float kCapBrakeMin = 0.15f;
 constexpr float kCapBand = 2.0f;
 
+/* The computer's corner speeds (AIParams.cornerScale) times kCornerScale
+ * while the autopilot drives; the share of the guard's steering offset
+ * carried into the next frame's steering (kGuardCarry 1, the computer
+ * steering on from the car's), the rest taken off again before the
+ * computer steers (0: all of it).  Both defaults leave the computer and
+ * the guard as they were. */
+constexpr float kCornerScale = 1.0f;
+constexpr float kGuardCarry = 1.0f;
+
 /* The parameters' defaults (a test without a table entry) and the table:
  * one entry per test, by its race code. */
-constexpr PcLicenseParams kDefaultParams = { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale };
+constexpr PcLicenseParams kDefaultParams = { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale,
+                                             kGuardCarry };
 struct ParamEntry {
     const char     *race;
     PcLicenseParams p;
 };
 constexpr ParamEntry kParamTable[] = {
-    { "LIB0006", { 16.0f, 2.0f, 1.2f, 1.1f } }, /* the slaloms: the path 2 m from the pylons */
-    { "LIB0007", { 16.0f, 2.0f, 1.2f, 1.1f } },
+    { "LIB0006", { 16.0f, 2.0f, 1.2f, 1.1f, 1.0f, 1.0f } }, /* the slaloms: the path 2 m from the pylons */
+    { "LIB0007", { 16.0f, 2.0f, 1.2f, 1.1f, 1.0f, 1.0f } },
     { NULL, kDefaultParams },                   /* the end */
 };
 
@@ -177,6 +187,8 @@ struct LicCar {
     bool  headingKnown;                         /* heading holds the last frame's */
     float heading;                              /* the velocity's heading, rad */
     float steerOffset;                          /* added to the computer's steering, rad */
+    float steerCarried;                         /* the offset to take off the car's steering (carry < 1), rad */
+    bool  cornered;                             /* the corner scale applied (cornerScale times par.corner) */
     int   acted;                                /* the frames the guard acted on */
     float minSpeed;                             /* the lowest speed while acting, m/s */
     bool  logged;                               /* the guard's line written for this run */
@@ -243,7 +255,7 @@ void read_context(RaceCarState *car, PcLicenseContext *c)
 
 #ifdef GT3PC_LICENSE_TUNING
 /* The test build's channel: GT3PC_LICENSE_PARAMS, "<key>=<value>" words
- * (lat, clear, aim, brake) over *p; true when it set any.  Read in the
+ * (lat, clear, aim, brake, corner, carry) over *p; true when it set any.  Read in the
  * default FPU mode: sscanf rounds to the current mode, and the game's
  * round-toward-zero turns "1.100" into 1.0999999 instead of 1.10f. */
 bool read_test_params(PcLicenseParams *p)
@@ -270,6 +282,10 @@ bool read_test_params(PcLicenseParams *p)
             p->aim = v;
         else if (strcmp(key, "brake") == 0)
             p->brake = v;
+        else if (strcmp(key, "corner") == 0)
+            p->corner = v;
+        else if (strcmp(key, "carry") == 0)
+            p->carry = v;
         else {
             pclog::write("PC: autopilot: license params: GT3PC_LICENSE_PARAMS key \"%s\" unknown", key);
             continue;
@@ -277,6 +293,39 @@ bool read_test_params(PcLicenseParams *p)
         any = true;
     }
     return any;
+}
+
+/* The test build's trace: GT3PC_LICENSE_TRACE "<from> <to>" (course
+ * distances, m) logs each frame the guard runs with the car between them
+ * ("PC: autopilot: trace ..."), and one frame a second anywhere while the
+ * car is under 2 m/s. */
+void trace_frame(RaceCarState *car, const LicCar *l, float speed, float act, int side, int off, float slip)
+{
+    static int frame;
+    const DynCarState *st = &car->st;
+    const AIDriver *ai = &car->ai;
+    float from = 0.0f, to = -1.0f;
+    const char *s = getenv("GT3PC_LICENSE_TRACE");
+
+    frame++;
+    if (s == NULL)
+        return;
+    {
+        fpu::DefaultFpuMode fpu_guard;
+
+        if (sscanf(s, "%f %f", &from, &to) != 2)
+            return;
+    }
+    const bool in = st->lapDistance >= from && st->lapDistance <= to;
+    if (!in && !(speed < 2.0f && frame % 60 == 0))
+        return;
+    fpu::DefaultFpuMode fpu_guard;
+    pclog::write("%s: trace %.2f m %.1f km/h steer %.3f offset %.3f act %.2f side %d off %d slip %.3f throttle %.2f "
+                 "brake %.2f state %d recover %d corner %d seg %.1f next %.1f km/h",
+                 prefix(car), (double)st->lapDistance, (double)(speed * kMsToKmh), (double)ai->steer,
+                 (double)l->steerOffset, (double)act, side, off, (double)slip, (double)ai->throttle,
+                 (double)ai->brake, (int)ai->state, (int)ai->recover, (int)ai->corner,
+                 (double)(ai->segSpeed * kMsToKmh), (double)(ai->nextSpeed * kMsToKmh));
 }
 #endif
 
@@ -300,9 +349,11 @@ void read_params(RaceCarState *car, LicCar *l)
     /* printf rounds to the current mode too: in the game's round-toward-zero
      * a 0.88f would print as 0.879, not the value that was passed. */
     fpu::DefaultFpuMode fpu_guard;
-    pclog::write("%s: license params %s lat %.3f clear %.3f aim %.3f brake %.3f source %s (car %d)", prefix(car),
-                 l->ctx.race != NULL ? l->ctx.race : "-", (double)l->par.lat, (double)l->par.clear,
-                 (double)l->par.aim, (double)l->par.brake, source, (int)car->st.carIndex);
+    pclog::write("%s: license params %s lat %.3f clear %.3f aim %.3f brake %.3f corner %.3f carry %.3f source %s "
+                 "(car %d)",
+                 prefix(car), l->ctx.race != NULL ? l->ctx.race : "-", (double)l->par.lat, (double)l->par.clear,
+                 (double)l->par.aim, (double)l->par.brake, (double)l->par.corner, (double)l->par.carry, source,
+                 (int)car->st.carIndex);
 }
 
 void log_guard(RaceCarState *car, LicCar *l)
@@ -998,7 +1049,17 @@ void pc_autopilot_license_take(RaceCarState *car)
     l->aimTotal = 0;
     l->minSpeed = 0.0f;
     l->steerOffset = 0.0f;
+    l->steerCarried = 0.0f;
     l->logged = false;
+    if (l->par.corner != 1.0f && !l->cornered) {
+        AIParams *p = &car->ai.params;
+        const float was = p->cornerScale;
+
+        l->cornered = true;
+        p->cornerScale *= l->par.corner;
+        pclog::write("%s: corner scale: car %d cornerScale %.3f -> %.3f", prefix(car), (int)car->st.carIndex,
+                     (double)was, (double)p->cornerScale);
+    }
     if (!l->ctx.dirt && !l->profiled) {
         AIParams *p = &car->ai.params;
 
@@ -1030,6 +1091,12 @@ void pc_autopilot_license_give_back(RaceCarState *car)
         log_guard(car, l);
     l->driving = false;
     l->steerOffset = 0.0f;
+    l->steerCarried = 0.0f;
+    if (l->cornered) {
+        /* divided back: a change made meanwhile (ai_reduce_pace at the end) stays */
+        l->cornered = false;
+        car->ai.params.cornerScale /= l->par.corner;
+    }
     if (l->boxKnown)
         car->ai.unk_AE = 0;                     /* the stop's approach (T366) left to the next take */
     if (l->profiled) {
@@ -1062,6 +1129,12 @@ void pc_autopilot_license_guard(RaceCarState *car)
 
     if (l == NULL || !l->driving || !l->ctx.known || car->course == NULL)
         return;
+    /* carry under 1, the computer's frame without pc_autopilot_license_aim:
+     * the last offset's share taken off its output instead */
+    if (l->steerCarried != 0.0f) {
+        ai->steer -= l->steerCarried;
+        l->steerCarried = 0.0f;
+    }
     if (!l->runLogged) {
         l->runLogged = true;
         pclog::write("%s: run from %.2f m at %.2f %.2f (car %d)", prefix(car), (double)st->lapDistance,
@@ -1187,6 +1260,9 @@ void pc_autopilot_license_guard(RaceCarState *car)
         ai->brake = kSlideBrake;
     if (off >= kWheelsOut && ai->throttle > kOffThrottle)
         ai->throttle = kOffThrottle;
+#ifdef GT3PC_LICENSE_TUNING
+    trace_frame(car, l, speed, act, side, off, slip);
+#endif
     if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && l->steerOffset == 0.0f)
         return;
     if (l->acted == 0 || speed < l->minSpeed)
@@ -1201,6 +1277,14 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
 
     if (l == NULL)
         return;
+    /* carry under 1: the computer steers on from its own steering plus
+     * only carry of the last frame's offset, not from the car's with all of
+     * it (ai_reset_outputs read it; ai_stop reads the car's again) */
+    if (l->steerCarried != 0.0f) {
+        car->ai.steer -= l->steerCarried;
+        st->steer -= l->steerCarried;
+        l->steerCarried = 0.0f;
+    }
     if (!l->driving || l->segCount == 0 || st->finished != 0 || car->ai.line != kRacingLine
         || car->ai.recover != 0)
         return;
@@ -1252,7 +1336,11 @@ void pc_autopilot_license_steer(RaceCarState *car)
     LicCar *l = lic(car);
     DynCarState *st = &car->st;
 
-    if (l == NULL || !l->driving || l->steerOffset == 0.0f)
+    if (l == NULL || !l->driving)
+        return;
+    if (l->par.carry < 1.0f)
+        l->steerCarried = (1.0f - l->par.carry) * l->steerOffset;
+    if (l->steerOffset == 0.0f)
         return;
     st->steer += l->steerOffset;
 }
