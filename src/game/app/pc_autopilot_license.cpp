@@ -112,10 +112,14 @@ constexpr float kPathClear = 2.5f;
 constexpr float kPathPylonLong = 3.5f;
 constexpr int   kPathStride = 16;
 constexpr int   kPathPasses = 600;
-/* the aim on the path moved across by kAimErrGain times the car's own
- * offset from the path (at most kAimErrMax m) the other way */
-constexpr float kAimErrGain = 1.0f;
-constexpr float kAimErrMax = 4.0f;
+/* the aim on the path: the path's own point kPathLook s of the car's speed
+ * ahead (at least kPathLookMin m), times kPathLookScale (the parameter's
+ * default) - a near point on the path itself steers the car back onto it;
+ * the computer's look-ahead (about 0.8 s) cut the path's bends and lagged
+ * the car behind them until it slid */
+constexpr float kPathLook = 0.4f;
+constexpr float kPathLookMin = 12.0f;
+constexpr float kPathLookScale = 1.0f;
 
 /* The speed on the slalom path: at each of its points, the speed a
  * lateral acceleration of kCapLat m/s^2 holds on its curvature (over
@@ -135,12 +139,14 @@ constexpr float kCapBand = 2.0f;
 
 /* The parameters' defaults (a test without a table entry) and the table:
  * one entry per test, by its race code. */
-constexpr PcLicenseParams kDefaultParams = { kCapLat, kPathClear, kAimErrGain, kSafeBrakeScale };
+constexpr PcLicenseParams kDefaultParams = { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale };
 struct ParamEntry {
     const char     *race;
     PcLicenseParams p;
 };
 constexpr ParamEntry kParamTable[] = {
+    { "LIB0006", { 16.0f, 2.0f, 1.2f, 1.1f } }, /* the slaloms: the path 2 m from the pylons */
+    { "LIB0007", { 16.0f, 2.0f, 1.2f, 1.1f } },
     { NULL, kDefaultParams },                   /* the end */
 };
 
@@ -1198,25 +1204,22 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
     if (!l->driving || l->segCount == 0 || st->finished != 0 || car->ai.line != kRacingLine
         || car->ai.recover != 0)
         return;
-    const float a = st->lapDistance + look;
-    const float o = path_offset(l, a);
-    if (o == 0.0f)
+    /* while the computer's own look-ahead point is on the path */
+    if (path_offset(l, st->lapDistance + look) == 0.0f)
         return;
+    const float speed = sqrtf(st->vel[0] * st->vel[0] + st->vel[1] * st->vel[1]);
+    float reach = l->par.aim * kPathLook * speed;
+    if (reach < kPathLookMin)
+        reach = kPathLookMin;
+    const float a = st->lapDistance + reach;
     CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
     const int hint = car->ai.corner > 0 ? car->ai.corner - 1 : 0;
-    float x, y, h, nx, ny, cx, cy, cnx, cny;
+    float x, y, h, nx, ny;
     if (line_frame(cl, hint, a, &x, &y, &h, &nx, &ny) < 0)
         return;
-    /* the car's own way off the path, taken back through the aim */
-    float err = 0.0f;
-    if (line_frame(cl, hint, st->lapDistance, &cx, &cy, &h, &cnx, &cny) >= 0)
-        err = (st->pos[0] - cx) * cnx + (st->pos[1] - cy) * cny - path_offset(l, st->lapDistance);
-    if (err > kAimErrMax)
-        err = kAimErrMax;
-    if (err < -kAimErrMax)
-        err = -kAimErrMax;
-    *dx += nx * (o - l->par.aim * err);
-    *dy += ny * (o - l->par.aim * err);
+    const float o = path_offset(l, a);
+    *dx = x + nx * o - st->pos[0];
+    *dy = y + ny * o - st->pos[1];
     l->aimTotal++;
 }
 

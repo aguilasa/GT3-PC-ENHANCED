@@ -74,19 +74,19 @@
  * road less 0.3 m each side, the path's centre kept 2.5 m from each
  * pylon's centre on the racing line's side, and within that corridor the
  * least curved way (each point moved to its neighbours' curvature, coarse
- * to fine), joining the line at both ends.  The computer driver's
- * look-ahead point is moved onto it, and across by the car's own offset
- * from it the other way (pc_autopilot_license_aim); on the path the guard
- * sets the speed from the path's curvature (16 m/s^2, a 7 m/s^2 braking
- * to it) in place of the racing line's corner speeds, and counts a wheel
- * inside a pylon's sphere as off the course.
+ * to fine), joining the line at both ends.  While the computer driver's
+ * look-ahead point is on it, the path's own point 0.4 s of the car's speed
+ * ahead (at least 12 m) stands for it (pc_autopilot_license_aim); on the
+ * path the guard sets the speed from the path's curvature (16 m/s^2, a
+ * 7 m/s^2 braking to it) in place of the racing line's corner speeds, and
+ * counts a wheel inside a pylon's sphere as off the course.
  * "PC: autopilot: pylon <i> at ..." and "slalom path ..." log them at the
  * take; at the run's end "pylon <i> passed: ..." the car's centre nearest
  * each pylon it came within 20 m of.
  *
  * The parameters (PcLicenseParams): the slalom path's lateral acceleration
- * (kCapLat), its clearance round each pylon (kPathClear), the aim's gain
- * on the car's own offset (kAimErrGain) and the safe profile's braking
+ * (kCapLat), its clearance round each pylon (kPathClear), the aim's reach
+ * on it in units of 0.4 s (kPathLookScale) and the safe profile's braking
  * margin (kSafeBrakeScale).  At the take they come from a constant table
  * by the test's race code ("LIB0006"; a test without an entry keeps the
  * defaults above), so a replay drives with the same ones.  A test build -
@@ -124,7 +124,7 @@ struct PcLicenseContext {
 struct PcLicenseParams {
     float lat;                                  /* the slalom path's lateral acceleration, m/s^2 */
     float clear;                                /* the path's distance from each pylon's centre, m */
-    float aim;                                  /* the aim's gain on the car's offset from the path */
+    float aim;                                  /* the aim's reach on the path, times 0.4 s of speed */
     float brake;                                /* the safe profile's brakeScale, at least */
 };
 
@@ -156,8 +156,9 @@ int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float
  * of the middle, at least 10 km/h. */
 float pc_autopilot_license_stop_speed(const RaceCarState *car, float d);
 /* T366 (ai_drive), the look-ahead point `look' m ahead found (*dx, *dy:
- * relative to the car, world axes): moved across the racing line onto the
- * slalom path there, while the autopilot drives the car on that line. */
+ * relative to the car, world axes): while it is on the slalom path and the
+ * autopilot drives the car on the racing line, replaced by the path's
+ * point the parameter's reach ahead. */
 void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy);
 
 #endif /* !_WIN32 */
