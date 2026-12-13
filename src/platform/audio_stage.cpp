@@ -14,6 +14,7 @@
 #include "engine/sound/native/sound_native.h"
 #include "platform/frame_step.h"
 #include "platform/log.h"
+#include "platform/settings.h"
 
 namespace audio {
 namespace {
@@ -99,6 +100,14 @@ void Stage::render(float *out, int frames, double now)
     if (paused && run <= 0.0f) {
         memset(out, 0, sizeof(float) * 2 * (size_t)frames);
         return;
+    }
+    /* PC (2026-11-28): [Audio] SmoothSound (the settings menu changes it
+     * while the game runs): the voices' volume and pitch glided between
+     * the frames' values, or stepped as the SPU2's (sound_native.h) */
+    const int wantSmooth = settings::audio_smooth() ? 1 : 0;
+    if (wantSmooth != smooth) {
+        smooth = wantSmooth;
+        snd_native_set_smooth(smooth);
     }
     snd_native_render(out, frames, now);
     /* the game's sound at the master gain, the music files after it at

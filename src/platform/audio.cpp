@@ -53,6 +53,7 @@ std::thread g_thread;
 std::atomic<int> g_mode{MODE_NONE};
 std::atomic<double> g_latencyMs{0.0};
 std::atomic<bool> g_ksBusy{false};              /* Output=ks and kernel streaming could not start */
+std::atomic<bool> g_noDevice{false};            /* PC (2026-12-05, ROADMAP 121): set_no_device */
 std::atomic<bool> g_ksExclusive{false};         /* kernel streaming on a pin of 1 instance (others silent) */
 
 /* sched::now_seconds minus QPC seconds (the kernel streaming's times) */
@@ -633,7 +634,12 @@ void thread_main()
             nextTry = tick + 200;
             reported = false;
         }
-        if (mode == MODE_NONE && tick >= nextTry) {
+        /* PC (2026-12-05, ROADMAP 121): set_no_device - none is opened */
+        if (mode == MODE_NONE && g_noDevice) {
+            if (!reported)
+                pclog::write("audio: no output wanted (a run without sound): rendering on without a device");
+            reported = true;
+        } else if (mode == MODE_NONE && tick >= nextTry) {
             mode = open_output(en);
             ksUnderruns = 0;
             openedAt = sched::now_seconds();
@@ -720,6 +726,11 @@ void init()
     g_conv.reset(kRate);
     g_quit = false;
     g_thread = std::thread(thread_main);
+}
+
+void set_no_device()
+{
+    g_noDevice = true;
 }
 
 void shutdown()

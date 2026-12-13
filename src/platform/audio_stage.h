@@ -27,6 +27,7 @@ struct Stage {
     float gain = 1.0f;                          /* the limiter's */
     float vol = 1.0f;                           /* the back end's volume (volume, glided) */
     float run = 1.0f;                           /* 0 while the tick step pauses (faded) */
+    int smooth = -1;                            /* PC (2026-11-28): [Audio] SmoothSound as given to the engine (-1: not yet) */
     uint32_t limited = 0;                       /* frames turned down (logged) */
     std::atomic<float> volume{1.0f};            /* the back end's volume: kernel streaming's Windows volumes */
     FILE *dump = nullptr;
