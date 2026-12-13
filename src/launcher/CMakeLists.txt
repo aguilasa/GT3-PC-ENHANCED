@@ -34,8 +34,9 @@ endif()
 # (main_posix.cpp; the window stays Windows'), with the install's files and
 # its conversions as below (a disc image may be a CHD there too: libchdr,
 # cmake/chd.cmake); the Win32 file calls they make on the platform
-# layer's files (win32_posix.cpp over platform/os/fs_posix.cpp), the demo
-# replays as a generated source (cmake/demos.cmake), the MP4 reader on
+# layer's files (win32_posix.cpp and platform/os/win_wide_posix.cpp over
+# platform/os/fs_posix.cpp; its INI calls over platform/os/ini_posix.cpp),
+# the demo replays as a generated source (cmake/demos.cmake), the MP4 reader on
 # FFmpeg (mp4_movie_ffmpeg.cpp, cmake/ffmpeg.cmake: the song manager's .mp3
 # beat markers), SQLite and LodePNG as the game has them (gt3_sqlite,
 # gt3_lodepng), the platform layer's SSE2 floating point
@@ -69,6 +70,8 @@ if(NOT WIN32)
         win32_posix.cpp
         ${GT3PC_DEMOS_CPP}
         ${GT3PC_ROOT}/src/platform/os/fs_posix.cpp
+        ${GT3PC_ROOT}/src/platform/os/win_wide_posix.cpp
+        ${GT3PC_ROOT}/src/platform/os/ini_posix.cpp
         ${GT3PC_ROOT}/src/platform/os/eucjp.cpp
         ${GT3PC_ROOT}/src/engine/sound/native/bgm_files.cpp
         ${GT3PC_ROOT}/src/engine/sound/native/spu2_adpcm.cpp

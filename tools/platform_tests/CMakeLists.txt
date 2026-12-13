@@ -32,6 +32,19 @@ target_include_directories(fs_test PRIVATE ${GT3PC_ROOT}/src)
 target_compile_options(fs_test PRIVATE -Wall -Wextra)
 add_test(NAME fs COMMAND fs_test)
 
+# The Win32 wide-character calls (src/platform/os/win_wide_posix.cpp) through
+# win_compat.h alone, as a file written for <windows.h> reaches them: one line
+# per call; `win_wide_test --plant <call>' makes that call's check fail (the
+# control, exit 1).
+add_executable(win_wide_test win_wide_test.cpp ${GT3PC_ROOT}/src/platform/os/win_wide_posix.cpp
+    ${GT3PC_ROOT}/src/platform/os/ini_posix.cpp ${GT3PC_ROOT}/src/platform/os/fs_posix.cpp)
+target_include_directories(win_wide_test PRIVATE ${GT3PC_ROOT}/src)
+target_compile_options(win_wide_test PRIVATE -Wall -Wextra)
+add_test(NAME win_wide COMMAND win_wide_test)
+set_tests_properties(win_wide PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
+add_test(NAME win_wide_planted COMMAND win_wide_test --plant CloseHandle)
+set_tests_properties(win_wide_planted PROPERTIES WILL_FAIL TRUE ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
+
 # EUC-JP as Windows' code page 20932 has it (src/platform/os/eucjp.cpp): the
 # samples of the Windows build's databases, the code page's NLS file (Wine's:
 # a Bottles prefix has one; none: that part is skipped) and glibc's iconv.

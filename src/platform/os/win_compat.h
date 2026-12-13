@@ -278,6 +278,10 @@ static inline int WideCharToMultiByte(UINT cp, DWORD flags, LPCWSTR w, int wn, L
 /* ---- settings files ---- */
 #include "platform/os/ini_posix.h"
 
+/* ---- the wide-character ("W") calls: files, folder searches, INI files,
+ * text, the process and its handles ---- */
+#include "platform/os/win_wide_posix.h"
+
 #endif /* !_WIN32 */
 
 #endif /* PLATFORM_OS_WIN_COMPAT_H */

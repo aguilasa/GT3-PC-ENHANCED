@@ -5,8 +5,10 @@
  *
  * Elsewhere: DXVK-native's <windows.h> (the types d3d11.h is declared
  * with: DWORD, HANDLE, LARGE_INTEGER...), the platform layer's
- * platform/os/win_compat.h (Sleep, GetTickCount64...) and these calls on POSIX
- * (pgl_win32_posix.cpp), with the Windows semantics the renderer relies on:
+ * platform/os/win_compat.h (Sleep, GetTickCount64, and through
+ * win_wide_posix.h CloseHandle, WaitForSingleObject and the file attribute
+ * values) and these calls on POSIX (pgl_win32_posix.cpp), with the Windows
+ * semantics the renderer relies on:
  *   - QueryPerformanceCounter: CLOCK_MONOTONIC in ns (frequency 1e9);
  *   - SRWLOCK / CONDITION_VARIABLE: a pthread mutex (shared acquisition is
  *     exclusive: the renderer never nests it) and a pthread condition;
@@ -14,10 +16,11 @@
  *     (an 8-byte value is compared whole, then waited on by its low word: a
  *     change of the high word alone wakes no one, the wait ends at its
  *     timeout);
- *   - CreateThread / WaitForSingleObject / CloseHandle, CreateEventW /
- *     SetEvent: a handle of this file's own (a pthread, or an auto / manual
- *     reset event); the new thread starts in the default FPU mode and with
- *     its own signal stack, as a Windows thread (crash::prepare_thread);
+ *   - CreateThread, CreateEventW / SetEvent: a handle of this file's own (a
+ *     pthread, or an auto / manual reset event), a win_wide::Object that the
+ *     platform layer's WaitForSingleObject and CloseHandle act on; the new
+ *     thread starts in the default FPU mode and with its own signal stack, as
+ *     a Windows thread (crash::prepare_thread);
  *   - SetThreadPriority: below normal lowers the thread's nice value; above
  *     normal is left as it is (raising needs privileges);
  *   - the file calls go through platform/os/fs.h ('\' and '/' both
@@ -62,10 +65,6 @@ typedef DWORD(WINAPI *LPTHREAD_START_ROUTINE)(LPVOID);
 #define MEM_RELEASE 0x00008000
 #define PAGE_READWRITE 0x04
 
-#define INVALID_FILE_ATTRIBUTES ((DWORD)-1)
-#define FILE_ATTRIBUTE_DIRECTORY 0x00000010
-#define FILE_ATTRIBUTE_NORMAL 0x00000080
-
 /* ---- the clock ---- */
 BOOL QueryPerformanceCounter(LARGE_INTEGER *count);
 BOOL QueryPerformanceFrequency(LARGE_INTEGER *freq);
@@ -102,10 +101,8 @@ HANDLE CreateThread(void *security, SIZE_T stack, LPTHREAD_START_ROUTINE start, 
                     DWORD *id);
 HANDLE CreateEventW(void *security, BOOL manualReset, BOOL initialState, LPCWSTR name);
 BOOL SetEvent(HANDLE event);
-/* A thread: its end; an event: set (an auto-reset one is reset).  0
- * (WAIT_OBJECT_0) or WAIT_TIMEOUT. */
-DWORD WaitForSingleObject(HANDLE h, DWORD ms);
-BOOL CloseHandle(HANDLE h);
+/* (WaitForSingleObject - a thread: its end; an event: set, an auto-reset
+ * one reset - and CloseHandle: win_wide_posix.h) */
 HANDLE GetCurrentThread(void);
 DWORD GetCurrentThreadId(void);
 BOOL SetThreadPriority(HANDLE thread, int priority);

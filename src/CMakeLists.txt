@@ -158,10 +158,12 @@ if(NOT MSVC)
     set(GT3_PLATFORM_FLOAT_OPTIONS -msse2 -mfpmath=sse)
     add_library(gt3_platform STATIC
         # the files and folders (UTF-8 paths, names matched without case),
-        # the INI calls and the EUC-JP code page of the Windows API
+        # the INI calls, the EUC-JP code page and the wide-character ("W")
+        # calls and handles of the Windows API
         platform/os/fs_posix.cpp
         platform/os/ini_posix.cpp
         platform/os/eucjp.cpp
+        platform/os/win_wide_posix.cpp
         # the log (and the standard error), the program's entry, the crash
         # report, the heap's arena and its memory probe, the memory line, the clock
         platform/posix/log_posix.cpp

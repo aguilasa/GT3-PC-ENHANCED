@@ -43,8 +43,9 @@ struct timespec in_ms(DWORD ms)
 
 enum class Kind { thread, event };
 
-/* A HANDLE of this file: a thread or an event. */
-struct Handle {
+/* A HANDLE of this file: a thread or an event (a win_wide::Object: the
+ * platform layer's CloseHandle and WaitForSingleObject call close and wait). */
+struct Handle : win_wide::Object {
     Kind kind;
     /* the thread */
     pthread_t thread{};
@@ -57,10 +58,21 @@ struct Handle {
     std::condition_variable cv;
     bool set = false;
     bool manual = false;
+
+    DWORD wait(DWORD ms) override;
+    BOOL close() override;
 };
 
 /* GetCurrentThread's pseudo handle (the calling thread, as on Windows). */
 Handle *const kCurrentThread = reinterpret_cast<Handle *>(static_cast<intptr_t>(-2));
+
+/* The Handle of a HANDLE of this file (kCurrentThread for GetCurrentThread's). */
+Handle *handle_of(HANDLE h)
+{
+    if (h == static_cast<HANDLE>(kCurrentThread))
+        return kCurrentThread;
+    return static_cast<Handle *>(win_wide::object_of(h));
+}
 
 void *thread_main(void *p)
 {
@@ -83,7 +95,7 @@ void *thread_main(void *p)
 
 pid_t tid_of(HANDLE thread)
 {
-    Handle *h = static_cast<Handle *>(thread);
+    Handle *h = handle_of(thread);
     if (h == kCurrentThread)
         return (pid_t)syscall(SYS_gettid);
     if (h == nullptr || h->kind != Kind::thread)
@@ -202,7 +214,7 @@ HANDLE CreateThread(void *, SIZE_T stack, LPTHREAD_START_ROUTINE start, LPVOID a
     }
     if (id != nullptr)
         *id = 0;
-    return h;
+    return win_wide::handle_of(h);
 }
 
 HANDLE CreateEventW(void *, BOOL manualReset, BOOL initialState, LPCWSTR)
@@ -211,12 +223,12 @@ HANDLE CreateEventW(void *, BOOL manualReset, BOOL initialState, LPCWSTR)
     h->kind = Kind::event;
     h->manual = manualReset != FALSE;
     h->set = initialState != FALSE;
-    return h;
+    return win_wide::handle_of(h);
 }
 
 BOOL SetEvent(HANDLE event)
 {
-    Handle *h = static_cast<Handle *>(event);
+    Handle *h = handle_of(event);
     if (h == nullptr || h == kCurrentThread || h->kind != Kind::event)
         return FALSE;
     {
@@ -230,11 +242,9 @@ BOOL SetEvent(HANDLE event)
     return TRUE;
 }
 
-DWORD WaitForSingleObject(HANDLE handle, DWORD ms)
+DWORD Handle::wait(DWORD ms)
 {
-    Handle *h = static_cast<Handle *>(handle);
-    if (h == nullptr || h == kCurrentThread)
-        return WAIT_FAILED;
+    Handle *h = this;
     std::unique_lock<std::mutex> l(h->m);
     if (ms == INFINITE)
         h->cv.wait(l, [h] { return h->set; });
@@ -250,11 +260,9 @@ DWORD WaitForSingleObject(HANDLE handle, DWORD ms)
     return WAIT_OBJECT_0;
 }
 
-BOOL CloseHandle(HANDLE handle)
+BOOL Handle::close()
 {
-    Handle *h = static_cast<Handle *>(handle);
-    if (h == nullptr || h == kCurrentThread)
-        return FALSE;
+    Handle *h = this;
     if (h->kind == Kind::thread) {
         bool joined;
         {
@@ -304,7 +312,7 @@ int GetThreadPriority(HANDLE)
 
 HRESULT SetThreadDescription(HANDLE thread, LPCWSTR name)
 {
-    Handle *h = static_cast<Handle *>(thread);
+    Handle *h = handle_of(thread);
     if (name == nullptr || h == nullptr)
         return E_INVALIDARG;
     char narrow[16];
