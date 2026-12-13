@@ -286,6 +286,8 @@ int main(int argc, char **argv)
 
     /* ---- _wcsicmp, _stricmp, _strnicmp, _strtoi64, _strtoui64 ---- */
     report("_wcsicmp", _wcsicmp(L"On", L"oN") == 0 && _wcsicmp(L"a", L"B") < 0 && _wcsicmp(L"off", L"on") != 0);
+    report("_wcsnicmp", _wcsnicmp(L"PARAMDB_us.db", L"paramdb", 7) == 0 && _wcsnicmp(L"Ab", L"aC", 1) == 0 &&
+                            _wcsnicmp(L"param", L"PARSE", 4) != 0 && _wcsnicmp(L"a", L"B", 1) < 0);
     report("_stricmp", _stricmp("Paramdb.DB", "paramdb.db") == 0 && _stricmp("a", "B") < 0);
     report("_strnicmp", _strnicmp("PARAMDB_us.db", "paramdb", 7) == 0 && _strnicmp("param", "parse", 4) != 0);
     {
