@@ -4,7 +4,7 @@
 #include "platform/param_db.h"
 
 #include <sqlite3.h>
-#include <windows.h>
+#include "platform/os/win_compat.h"
 
 #include <algorithm>
 #include <cstdio>

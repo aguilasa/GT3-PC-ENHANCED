@@ -8,7 +8,6 @@
 #include "platform/paths.h"
 #include "platform/wheel_addons.h"              /* PC (2026-12-11): the wheel add-ons' rows */
 
-#include "platform/os/fs.h"
 #include "platform/os/win_compat.h"
 
 #include <mutex>
@@ -22,14 +21,10 @@ void load()
 {
     /* (the settings' path is the code page's: paths.cpp) */
     const std::string &ini = paths::engine_ini_path();
-#ifdef _WIN32
     const int n = MultiByteToWideChar(CP_ACP, 0, ini.c_str(), (int)ini.size(), nullptr, 0);
     std::wstring w((size_t)(n > 0 ? n : 0), L'\0');
     if (n > 0)
         MultiByteToWideChar(CP_ACP, 0, ini.c_str(), (int)ini.size(), &w[0], n);
-#else
-    const std::wstring w = fs::widen(ini);  /* (the native text is UTF-8 here) */
-#endif
     /* PC (2026-12-04, ROADMAP 120; user: "the car addon system also has to
      * take modscript data from [the cars' folders] separate from the main
      * modscript loader"): the add-on cars' own modscripts

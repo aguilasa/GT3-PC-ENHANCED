@@ -247,9 +247,11 @@ if(NOT MSVC)
         platform/coop.cpp
         platform/progress.cpp
         platform/game_state.cpp
-        # the live ParamDB editor, the modscripts, the add-on folders (cars,
-        # dealers, wheels) and the car picture maker's link are Windows-only
-        # for now: their calls answer "none" here
+        # the modscripts (their files through the wide-character calls above)
+        platform/modscript.cpp
+        # the live ParamDB editor, the add-on folders (cars, dealers, wheels)
+        # and the car picture maker's link are Windows-only for now: their
+        # calls answer "none" here
         platform/posix/upstream_stubs_posix.cpp
     )
     set_source_files_properties(platform/sdl/window_sdl.cpp PROPERTIES

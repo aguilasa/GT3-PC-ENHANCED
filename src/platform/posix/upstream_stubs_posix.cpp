@@ -1,13 +1,12 @@
 /* upstream_stubs_posix.cpp - off Windows, the calls the game makes into the
  * subsystems that are Windows-only for now: the live ParamDB editor
- * (platform/param_editor.h), the modscripts (platform/modscript.h), the
- * add-on folders (platform/car_addons.h, dealer_addons.h, wheel_addons.h)
- * and the launcher's car picture maker's link (platform/car_picture_link.h).
+ * (platform/param_editor.h), the add-on folders (platform/car_addons.h,
+ * dealer_addons.h, wheel_addons.h) and the launcher's car picture maker's
+ * link (platform/car_picture_link.h).
  *
  * Their Windows sources use the Win32 file, profile and pipe calls directly;
  * until they are ported, each call here answers "none": no add-on, no
- * modscript, no editor, no link.  The game then runs as without those
- * folders and files. */
+ * editor, no link.  The game then runs as without those folders and files. */
 #include "platform/car_addons.h"
 #include "platform/car_picture_link.h"
 #include "platform/dealer_addons.h"
@@ -136,43 +135,6 @@ const char *game_dealer_code(int)
 }
 
 } // namespace wheel_addons
-
-/* ---- the modscripts: none read, none applied ---- */
-namespace modscript {
-
-int Script::adds() const
-{
-    return 0;
-}
-
-int Script::removes() const
-{
-    return 0;
-}
-
-int Script::sets() const
-{
-    return 0;
-}
-
-bool read_text(const std::wstring &, std::string *out)
-{
-    out->clear();
-    return false;
-}
-
-std::vector<Script> load_on(const std::wstring &)
-{
-    return {};
-}
-
-bool apply_bytes(std::string *, Database, const std::vector<Script> &, Scope, std::vector<Applied> *,
-                 std::vector<std::pair<std::string, long long>> *, std::string *)
-{
-    return true;                        /* (no statement: the bytes unchanged) */
-}
-
-} // namespace modscript
 
 /* ---- the live ParamDB editor: not there ---- */
 namespace param_editor {
