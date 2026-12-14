@@ -847,9 +847,10 @@ bool handle_event(const SDL_Event &e)
     case SDL_EVENT_MOUSE_BUTTON_UP: {
         if (e.button.windowID != mainId)
             return true;
-        /* the live ParamDB editor's click (not the game's mouse button then) */
-        if (param_editor::shown()) {
-            if (e.button.down && e.button.button == SDL_BUTTON_LEFT)
+        /* the live ParamDB editor's click (not the game's left button then);
+         * the other buttons still reach the game, as in the Win32 window */
+        if (param_editor::shown() && e.button.button == SDL_BUTTON_LEFT) {
+            if (e.button.down)
                 editor_mouse(e.button.x, e.button.y, true, 0);
             return true;
         }
