@@ -12,7 +12,9 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <signal.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <string>
@@ -257,6 +259,39 @@ int main(int argc, char **argv)
                std::to_string(fc1) + "/" + std::to_string(fc2));
     }
 
+    /* ---- WIN32_FIND_DATAA, FindFirstFileA, FindNextFileA: the same search,
+     * the names in UTF-8 ---- */
+    {
+        WIN32_FIND_DATAA fd;
+        std::vector<std::string> names;
+        bool sizes = true, attrs = true;
+        HANDLE h = FindFirstFileA((utf8(dir) + "*.TXT").c_str(), &fd);
+        const bool first = h != INVALID_HANDLE_VALUE;
+        if (first) {
+            do {
+                names.push_back(fd.cFileName);
+                if (names.back() == "a.txt")
+                    sizes = sizes && fd.nFileSizeLow == 2 && fd.nFileSizeHigh == 0;
+                if (names.back() == ".hidden.txt")
+                    attrs = attrs && (fd.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN);
+                else
+                    attrs = attrs && !(fd.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_DIRECTORY));
+            } while (FindNextFileA(h, &fd));
+            FindClose(h);
+        }
+        std::string list;
+        for (const std::string &n : names)
+            list += n + " ";
+        const std::string want = ".hidden.txt a.txt b.TXT data_\xC3\xA9.txt ";
+        report("WIN32_FIND_DATAA", first && sizes && attrs, "sizes " + std::to_string(sizes) + ", attributes " +
+                                                                std::to_string(attrs));
+        report("FindFirstFileA", first && list == want &&
+                                     FindFirstFileA((utf8(dir) + "*.none").c_str(), &fd) == INVALID_HANDLE_VALUE,
+               "\"" + list + "\" for \"" + want + "\"");
+        report("FindNextFileA", names.size() == 4 && !FindNextFileA(INVALID_HANDLE_VALUE, &fd),
+               std::to_string(names.size()) + " names");
+    }
+
     /* ---- DeleteFileW ---- */
     const BOOL del = DeleteFileW((dir + L"C.BIN").c_str());
     const BOOL delAgain = DeleteFileW((dir + L"c.bin").c_str());
@@ -367,6 +402,40 @@ int main(int argc, char **argv)
                    onPseudo == WAIT_FAILED && closedObject,
                std::to_string(before) + "/" + std::to_string(after) + "/" + std::to_string(onFile) + "/" +
                    std::to_string(onNone) + "/" + std::to_string(onPseudo));
+    }
+
+    /* ---- OpenProcess (SYNCHRONIZE): a child running, then ended (a zombie
+     * until reaped, as a crashed game's process is gone); this process; an
+     * id no process has; another access ---- */
+    {
+        const pid_t child = fork();
+        if (child == 0) {
+            pause();
+            _exit(0);
+        }
+        HANDLE p = child > 0 ? OpenProcess(SYNCHRONIZE, FALSE, (DWORD)child) : nullptr;
+        const DWORD running = p != nullptr ? WaitForSingleObject(p, 20) : WAIT_FAILED;
+        if (child > 0)
+            kill(child, SIGKILL);
+        const DWORD ended = p != nullptr ? WaitForSingleObject(p, 2000) : WAIT_FAILED;
+        const BOOL closedP = p != nullptr ? CloseHandle(p) : FALSE;
+        HANDLE afterEnd = child > 0 ? OpenProcess(SYNCHRONIZE, FALSE, (DWORD)child) : nullptr;
+        if (child > 0)
+            waitpid(child, nullptr, 0);
+        HANDLE self = OpenProcess(SYNCHRONIZE, FALSE, GetCurrentProcessId());
+        const DWORD selfWait = self != nullptr ? WaitForSingleObject(self, 0) : WAIT_FAILED;
+        if (self != nullptr)
+            CloseHandle(self);
+        HANDLE gone = child > 0 ? OpenProcess(SYNCHRONIZE, FALSE, (DWORD)child) : nullptr;
+        HANDLE other = OpenProcess(0x0400 /* PROCESS_QUERY_INFORMATION */, FALSE, GetCurrentProcessId());
+        report("OpenProcess",
+               p != nullptr && running == WAIT_TIMEOUT && ended == WAIT_OBJECT_0 && closedP && afterEnd == nullptr &&
+                   self != nullptr && selfWait == WAIT_TIMEOUT && gone == nullptr && other == nullptr,
+               "child " + std::string(p != nullptr ? "opened" : "not opened") + ", running " +
+                   std::to_string(running) + ", ended " + std::to_string(ended) + ", reopened after its end " +
+                   (afterEnd != nullptr ? "opened" : "not opened") + "; self " + std::to_string(selfWait) +
+                   "; reaped " + (gone != nullptr ? "opened" : "not opened") + "; other access " +
+                   (other != nullptr ? "opened" : "not opened"));
     }
 
     /* ---- GetTickCount: milliseconds of a monotonic clock ---- */

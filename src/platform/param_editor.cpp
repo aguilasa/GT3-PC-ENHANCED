@@ -14,7 +14,18 @@
 #include "platform/ui_text.h"
 
 #include <sqlite3.h>
-#include <windows.h>
+#include "platform/os/win_compat.h"
+#ifndef _WIN32
+#include "platform/os/fs.h"
+
+/* (off Windows: the modscripts' folder made on platform/os/fs.h, as
+ * game_state.cpp makes its own - a CreateDirectoryA of the wide-call layer
+ * would clash with that file's) */
+static inline BOOL CreateDirectoryA(const char *path, void *)
+{
+    return fs::make_dir(path) ? TRUE : FALSE;
+}
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -518,10 +529,18 @@ void build()
         t.rowEdits.assign((size_t)t.rows, 0);
     }
     const char *rel = language::param_database();
+#ifdef _WIN32
     wchar_t wide[1024];
     if (rel != nullptr && rel[0] != '\0' &&
         host_file_full_path_w((std::string("data/") + rel).c_str(), wide, 1024) == 0) {
         g_dbFile = utf8(wide);
+#else
+    /* (off Windows the path is UTF-8 already: host_file.h has no _w call) */
+    char path[4096];
+    if (rel != nullptr && rel[0] != '\0' &&
+        host_file_full_path_utf8((std::string("data/") + rel).c_str(), path, sizeof(path)) == 0) {
+        g_dbFile = path;
+#endif
         const size_t slash = g_dbFile.find_last_of("\\/");
         g_dbName = slash == std::string::npos ? g_dbFile : g_dbFile.substr(slash + 1);
     }
@@ -672,7 +691,12 @@ std::string scripts_dir()
 {
     const std::string &ini = scripts_ini();
     const size_t slash = ini.find_last_of("\\/");
+#ifdef _WIN32
     return (slash == std::string::npos ? std::string() : ini.substr(0, slash + 1)) + "modscripts\\";
+#else
+    /* (fopen takes the path as it is: '/' its only separator) */
+    return (slash == std::string::npos ? std::string() : ini.substr(0, slash + 1)) + "modscripts/";
+#endif
 }
 
 struct Script {

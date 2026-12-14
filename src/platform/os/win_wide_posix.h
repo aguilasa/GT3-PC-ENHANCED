@@ -16,7 +16,10 @@
  *   - the find calls list the folder whole and give the names matching the
  *     pattern ('*' and '?', without case) in NTFS' order (by their upper
  *     case), never "." or ".."; a name starting with '.' is hidden
- *     (FILE_ATTRIBUTE_HIDDEN);
+ *     (FILE_ATTRIBUTE_HIDDEN); the "A" find calls give the same names in
+ *     UTF-8;
+ *   - OpenProcess only opens a process to wait for its end (SYNCHRONIZE),
+ *     the wait a poll of its id;
  *   - GetTempPathW: $TMPDIR, else /tmp, with '/' at the end;
  *   - the INI calls are ini_posix.h's "A" calls on the UTF-8 of the names and
  *     values, the file's path as the other calls take it ('\' or '/');
@@ -79,6 +82,20 @@ typedef struct _WIN32_FIND_DATAW {
     wchar_t cAlternateFileName[14];
 } WIN32_FIND_DATAW;
 
+/* (the "A" find calls' names: UTF-8, as the other narrow text here) */
+typedef struct _WIN32_FIND_DATAA {
+    DWORD dwFileAttributes;
+    FILETIME ftCreationTime;
+    FILETIME ftLastAccessTime;
+    FILETIME ftLastWriteTime;
+    DWORD nFileSizeHigh;
+    DWORD nFileSizeLow;
+    DWORD dwReserved0;
+    DWORD dwReserved1;
+    char cFileName[MAX_PATH];
+    char cAlternateFileName[14];
+} WIN32_FIND_DATAA;
+
 /* ---- values ---- */
 #ifndef INVALID_HANDLE_VALUE
 #define INVALID_HANDLE_VALUE ((HANDLE)-1)
@@ -101,6 +118,10 @@ typedef struct _WIN32_FIND_DATAW {
 #define FILE_SHARE_READ   0x00000001u
 #define FILE_SHARE_WRITE  0x00000002u
 #define FILE_SHARE_DELETE 0x00000004u
+
+#ifndef SYNCHRONIZE
+#define SYNCHRONIZE 0x00100000u
+#endif
 
 #define CREATE_NEW        1
 #define CREATE_ALWAYS     2
@@ -154,6 +175,10 @@ DWORD GetFileAttributesW(LPCWSTR path);
 /* ---- folder searches ---- */
 HANDLE FindFirstFileW(LPCWSTR pattern, WIN32_FIND_DATAW *fd);
 BOOL FindNextFileW(HANDLE h, WIN32_FIND_DATAW *fd);
+/* the "W" calls' search, its names in UTF-8 (one cut at MAX_PATH - 1 bytes
+ * ends before the character it would split) */
+HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA *fd);
+BOOL FindNextFileA(HANDLE h, WIN32_FIND_DATAA *fd);
 BOOL FindClose(HANDLE h);
 
 /* ---- names ---- */
@@ -167,6 +192,11 @@ BOOL WritePrivateProfileStringW(LPCWSTR section, LPCWSTR key, LPCWSTR value, LPC
 /* ---- the process, the handles ---- */
 DWORD GetEnvironmentVariableW(LPCWSTR name, LPWSTR buf, DWORD size);
 DWORD GetCurrentProcessId(void);
+/* Another process, to wait for its end (SYNCHRONIZE only; another access
+ * is refused): nullptr when no running process has that id (a zombie has
+ * ended).  WaitForSingleObject on it polls the id every 10 ms: WAIT_OBJECT_0
+ * once it is no running process. */
+HANDLE OpenProcess(DWORD access, BOOL inherit, DWORD pid);
 /* WAIT_OBJECT_0, WAIT_TIMEOUT, or WAIT_FAILED for a handle that cannot be
  * waited on (a file, a search, a pseudo handle). */
 DWORD WaitForSingleObject(HANDLE h, DWORD ms);

@@ -6,8 +6,12 @@
 #include "platform/os/fs.h"
 #include "platform/os/ini_posix.h"
 
+#include <errno.h>
+#include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -363,6 +367,46 @@ BOOL FindNextFileW(HANDLE h, WIN32_FIND_DATAW *fd)
     return TRUE;
 }
 
+namespace {
+
+/* fd's fields, the name in UTF-8 cut at a character's start */
+void narrow_found(const WIN32_FIND_DATAW &w, WIN32_FIND_DATAA *fd)
+{
+    *fd = WIN32_FIND_DATAA{};
+    fd->dwFileAttributes = w.dwFileAttributes;
+    fd->ftCreationTime = w.ftCreationTime;
+    fd->ftLastAccessTime = w.ftLastAccessTime;
+    fd->ftLastWriteTime = w.ftLastWriteTime;
+    fd->nFileSizeHigh = w.nFileSizeHigh;
+    fd->nFileSizeLow = w.nFileSizeLow;
+    const std::string name = fs::narrow(std::wstring(w.cFileName));
+    size_t n = std::min(name.size(), (size_t)MAX_PATH - 1);
+    while (n > 0 && n < name.size() && ((unsigned char)name[n] & 0xC0u) == 0x80u)
+        n--;                                /* (not inside a character) */
+    std::copy(name.begin(), name.begin() + (ptrdiff_t)n, fd->cFileName);
+    fd->cFileName[n] = 0;
+}
+
+} // namespace
+
+HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA *fd)
+{
+    WIN32_FIND_DATAW w;
+    HANDLE h = FindFirstFileW(fs::widen(pattern != nullptr ? pattern : "").c_str(), &w);
+    if (h != INVALID_HANDLE_VALUE)
+        narrow_found(w, fd);
+    return h;
+}
+
+BOOL FindNextFileA(HANDLE h, WIN32_FIND_DATAA *fd)
+{
+    WIN32_FIND_DATAW w;
+    if (!FindNextFileW(h, &w))
+        return FALSE;
+    narrow_found(w, fd);
+    return TRUE;
+}
+
 BOOL FindClose(HANDLE h)
 {
     if (search_of(h) == nullptr)
@@ -469,6 +513,55 @@ DWORD GetEnvironmentVariableW(LPCWSTR name, LPWSTR buf, DWORD size)
 DWORD GetCurrentProcessId(void)
 {
     return (DWORD)getpid();
+}
+
+namespace {
+
+/* the id is a process that has not ended: there (kill's signal 0 reaches it,
+ * or is refused it: another user's), and not a zombie */
+bool process_alive(pid_t pid)
+{
+    if (kill(pid, 0) != 0 && errno != EPERM)
+        return false;
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/%ld/stat", (long)pid);
+    FILE *f = fopen(path, "r");
+    if (f == nullptr)
+        return true;                        /* (no /proc: kill's answer) */
+    char line[512];
+    const size_t n = fread(line, 1, sizeof(line) - 1, f);
+    fclose(f);
+    line[n] = 0;
+    /* "pid (name) S ...": the state after the name's last ')' */
+    const char *close = strrchr(line, ')');
+    return close == nullptr || close[1] != ' ' || close[2] != 'Z';
+}
+
+struct ProcessObject : Object {
+    pid_t pid;
+    explicit ProcessObject(pid_t p) : pid(p) {}
+    DWORD wait(DWORD ms) override
+    {
+        const uint64_t t0 = GetTickCount64();
+        for (;;) {
+            if (!process_alive(pid))
+                return WAIT_OBJECT_0;
+            if (ms != INFINITE && GetTickCount64() - t0 >= ms)
+                return WAIT_TIMEOUT;
+            usleep(10000);
+        }
+    }
+};
+
+} // namespace
+
+HANDLE OpenProcess(DWORD access, BOOL, DWORD pid)
+{
+    if (access != SYNCHRONIZE || (pid_t)pid <= 0 || !process_alive((pid_t)pid)) {
+        errno = access != SYNCHRONIZE ? EACCES : ESRCH;
+        return nullptr;
+    }
+    return handle_of(new ProcessObject((pid_t)pid));
 }
 
 DWORD WaitForSingleObject(HANDLE h, DWORD ms)
