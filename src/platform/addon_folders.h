@@ -60,7 +60,12 @@ inline std::wstring base(const std::wstring &ini)
     for (wchar_t &ch : c)
         if (ch == L'/')
             ch = L'\\';
-    const bool whole = (c.size() >= 2 && c[1] == L':') || (c.size() >= 2 && c[0] == L'\\' && c[1] == L'\\');
+    bool whole = (c.size() >= 2 && c[1] == L':') || (c.size() >= 2 && c[0] == L'\\' && c[1] == L'\\');
+#ifndef _WIN32
+    /* A POSIX absolute path ("/home/.."): its leading '/', now '\', is the
+     * file system's root, not the ini's folder. */
+    whole = whole || c[0] == L'\\';
+#endif
     if (!whole)
         c = ini_folder(ini) + (c[0] == L'\\' ? c.substr(1) : c);
     wchar_t full[MAX_PATH * 2] = L"";

@@ -46,6 +46,17 @@ set_tests_properties(win_wide PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BIN
 add_test(NAME win_wide_planted COMMAND win_wide_test --plant CloseHandle)
 set_tests_properties(win_wide_planted PROPERTIES WILL_FAIL TRUE ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
 
+# Where an engine's add-ons are (src/platform/addon_folders.h) over the
+# wide-character calls: [Addons] Folder absolute ("/.."), from the ini's own
+# folder ("..\main"), empty and missing.
+add_executable(addon_folders_test addon_folders_test.cpp ${GT3PC_ROOT}/src/platform/os/win_wide_posix.cpp
+    ${GT3PC_ROOT}/src/platform/os/ini_posix.cpp ${GT3PC_ROOT}/src/platform/os/fs_posix.cpp
+    ${GT3PC_ROOT}/src/platform/os/eucjp.cpp)
+target_include_directories(addon_folders_test PRIVATE ${GT3PC_ROOT}/src)
+target_compile_options(addon_folders_test PRIVATE -Wall -Wextra)
+add_test(NAME addon_folders COMMAND addon_folders_test)
+set_tests_properties(addon_folders PROPERTIES ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}")
+
 # EUC-JP as Windows' code page 20932 has it (src/platform/os/eucjp.cpp): the
 # samples of the Windows build's databases, the code page's NLS file (Wine's:
 # a Bottles prefix has one; none: that part is skipped) and glibc's iconv.
