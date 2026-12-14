@@ -69,6 +69,7 @@ double audio_buffer_ms()
     return e != nullptr && atof(e) > 0.0 ? atof(e) : 2.0;
 }
 int audio_generation() { return 0; }
+bool audio_smooth() { return true; }    /* [Audio] SmoothSound's default */
 int volume(Volume) { return 100; }
 } // namespace settings
 

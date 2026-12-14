@@ -24,14 +24,20 @@
  * module sets DXVK_WSI_DRIVER=SDL3 when the environment has none; DXVK's own
  * variables choose the device (DXVK_FILTER_DEVICE_NAME) and show it
  * (DXVK_HUD=devinfo).  The module's partners are stand-ins here: the
- * settings, the scheduler (run_outside calls straight), the frame monitor,
- * the menus and panels, and the log (standard output). */
+ * settings, the scheduler (run_outside calls straight, no vblank phase), the
+ * frame monitor, the menus, panels, ParamDB editor, autopilot, racing line
+ * and save states, and the log (standard output). */
+#include "platform/autopilot.h"
 #include "platform/frame_monitor.h"
+#include "platform/game_state.h"
 #include "platform/gpu.h"
 #include "platform/log.h"
 #include "platform/memstat.h"
+#include "platform/param_editor.h"
 #include "platform/scheduler.h"
 #include "platform/settings.h"
+#include "platform/settings_menu.h"
+#include "platform/tuning_osd.h"
 #include "platform/window.h"
 
 #include <SDL3/SDL.h>
@@ -106,6 +112,7 @@ double now_seconds()
 {
     return (double)SDL_GetTicksNS() * 1e-9;
 }
+void set_vblank_phase(double) {}
 } // namespace sched
 
 namespace frame_monitor {
@@ -158,6 +165,32 @@ void adjust_key(int) {}
 namespace debug_camera {
 bool wants_mouse() { return false; }
 } // namespace debug_camera
+HOTKEY_STUB(autopilot, key)
+HOTKEY_STUB(param_editor, toggle)
+HOTKEY_STUB(param_editor, hide)
+HOTKEY_STUB(tuning_osd, hotkey)
+void pc_racing_line_toggle() {}
+namespace autopilot {
+bool in_race() { return false; }
+bool wanted() { return false; }
+} // namespace autopilot
+namespace param_editor {
+bool shown() { return false; }
+bool key(int, bool, bool, bool) { return false; }
+void character(unsigned) {}
+void mouse(int, int, int, int, bool, int) {}
+} // namespace param_editor
+namespace tuning_osd {
+bool holds_input() { return false; }
+void key(int, bool) {}
+void set_open(bool) {}
+} // namespace tuning_osd
+namespace game_state {
+void hotkey(Request) {}
+} // namespace game_state
+namespace settings_menu {
+void notice(const char *, double) {}
+} // namespace settings_menu
 
 /* ---- the checks ------------------------------------------------------------ */
 

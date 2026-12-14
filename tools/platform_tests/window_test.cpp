@@ -35,23 +35,29 @@
  *       reaching the game, and no SDL error in the log.
  *
  * The window's partners are stand-ins here: the settings (the display mode
- * and the window's size), the menus and panels (their hotkeys printed), the
- * debug camera (no mouse look) and the log (standard output, its lines also
- * kept with the thread that wrote them). */
+ * and the window's size), the menus, panels, ParamDB editor, autopilot,
+ * racing line and save states (their hotkeys printed, none of them shown),
+ * the debug camera (no mouse look) and the log (standard output, its lines
+ * also kept with the thread that wrote them).  The controllers' names and
+ * force feedback are the real ones (joy_names.cpp, wheel_ffb.cpp). */
+#include "platform/autopilot.h"
 #include "platform/cockpit_osd.h"
 #include "platform/debug_camera.h"
 #include "platform/frame_monitor.h"
 #include "platform/frame_step.h"
+#include "platform/game_state.h"
 #include "platform/gamepad.h"
 #include "platform/input_map.h"
 #include "platform/log.h"
 #include "platform/os/win_compat.h"
+#include "platform/param_editor.h"
 #include "platform/screenshot.h"
 #include "platform/settings.h"
 #include "platform/settings_menu.h"
 #include "platform/song_osd.h"
 #include "platform/system_menu.h"
 #include "platform/texture_menu.h"
+#include "platform/tuning_osd.h"
 #include "platform/window.h"
 
 #include <SDL3/SDL.h>
@@ -162,6 +168,32 @@ void adjust_key(int) {}
 namespace debug_camera {
 bool wants_mouse() { return false; }
 } // namespace debug_camera
+HOTKEY_STUB(autopilot, key)
+HOTKEY_STUB(param_editor, toggle)
+HOTKEY_STUB(param_editor, hide)
+HOTKEY_STUB(tuning_osd, hotkey)
+void pc_racing_line_toggle() { printf("hotkey: pc_racing_line_toggle\n"); fflush(stdout); }
+namespace autopilot {
+bool in_race() { return false; }
+bool wanted() { return false; }
+} // namespace autopilot
+namespace param_editor {
+bool shown() { return false; }      /* (the editor's keys and mouse: the game's here) */
+bool key(int, bool, bool, bool) { return false; }
+void character(unsigned) {}
+void mouse(int, int, int, int, bool, int) {}
+} // namespace param_editor
+namespace tuning_osd {
+bool holds_input() { return false; }
+void key(int, bool) {}
+void set_open(bool) {}
+} // namespace tuning_osd
+namespace game_state {
+void hotkey(Request r) { printf("hotkey: game_state::hotkey %d\n", (int)r); fflush(stdout); }
+} // namespace game_state
+namespace settings_menu {
+void notice(const char *text, double) { printf("notice: %s\n", text); fflush(stdout); }
+} // namespace settings_menu
 
 /* ---- the checks ------------------------------------------------------------ */
 
@@ -743,12 +775,15 @@ int run_pads(const char *ini, bool devices)
     const int padsOff = log_count("pad: port 1: disconnected");
     const int wheels = log_count("wheel: wheel 1:", &wheelMain);
     const int wheelsOff = log_count("wheel: wheel 1: disconnected");
-    printf("log: port 1 lines %d (disconnected %d), wheel 1 lines %d (disconnected %d), on the main thread %d %d\n",
-           pads, padsOff, wheels, wheelsOff, padMain, wheelMain);
+    /* (SDL's virtual wheel has no haptics: gamepad.cpp says so once) */
+    const int wheelsNoFfb = log_count("wheel: wheel 1: no force feedback");
+    printf("log: port 1 lines %d (disconnected %d), wheel 1 lines %d (disconnected %d, no force feedback %d), "
+           "on the main thread %d %d\n",
+           pads, padsOff, wheels, wheelsOff, wheelsNoFfb, padMain, wheelMain);
     CHECK(log_count("pad: SDL ") == 1);
     if (devices) {
         CHECK(pads == 2 && padsOff == 1 && padMain);
-        CHECK(wheels == 2 && wheelsOff == 1 && wheelMain);
+        CHECK(wheels == 3 && wheelsOff == 1 && wheelsNoFfb == 1 && wheelMain);
     } else {
         CHECK(pads == 0 && wheels == 0);
     }

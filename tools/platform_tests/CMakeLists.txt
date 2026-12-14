@@ -152,8 +152,8 @@ set_tests_properties(arena_env PROPERTIES ENVIRONMENT GT3PC_HEAP_MB=1024)
 # device (`window_test nopads'), both on the dummy driver.
 if(SDL3_FOUND)
     add_executable(window_test window_test.cpp ${GT3PC_ROOT}/src/platform/sdl/window_sdl.cpp
-        ${GT3PC_ROOT}/src/platform/gamepad.cpp
-        ${GT3PC_ROOT}/src/platform/input_map.cpp ${GT3PC_ROOT}/src/platform/ui_text.cpp
+        ${GT3PC_ROOT}/src/platform/gamepad.cpp ${GT3PC_ROOT}/src/platform/joy_names.cpp
+        ${GT3PC_ROOT}/src/platform/wheel_ffb.cpp ${GT3PC_ROOT}/src/platform/input_map.cpp ${GT3PC_ROOT}/src/platform/ui_text.cpp
         ${GT3PC_ROOT}/src/platform/os/ini_posix.cpp ${GT3PC_ROOT}/src/platform/png_image.cpp
         ${GT3PC_ROOT}/src/platform/os/fs_posix.cpp)
     target_include_directories(window_test PRIVATE ${GT3PC_ROOT}/src)
@@ -185,6 +185,7 @@ include(${GT3PC_ROOT}/cmake/dxvk.cmake)
 if(SDL3_FOUND AND TARGET gt3_dxvk)
     add_executable(gpu_test gpu_test.cpp ${GT3PC_ROOT}/src/platform/gpu.cpp
         ${GT3PC_ROOT}/src/platform/sdl/window_sdl.cpp ${GT3PC_ROOT}/src/platform/gamepad.cpp
+        ${GT3PC_ROOT}/src/platform/joy_names.cpp ${GT3PC_ROOT}/src/platform/wheel_ffb.cpp
         ${GT3PC_ROOT}/src/platform/input_map.cpp ${GT3PC_ROOT}/src/platform/ui_text.cpp
         ${GT3PC_ROOT}/src/platform/os/ini_posix.cpp ${GT3PC_ROOT}/src/platform/png_image.cpp
         ${GT3PC_ROOT}/src/platform/os/fs_posix.cpp ${GT3PC_ROOT}/src/platform/posix/memstat_posix.cpp)
