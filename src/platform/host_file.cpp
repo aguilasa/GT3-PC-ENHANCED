@@ -1,9 +1,7 @@
 /* host_file.cpp - "host:" files of GT3 PC (host_file.h). */
 #include "platform/host_file.h"
-#ifdef _WIN32
 #include "platform/car_addon_files.h"           /* PC (2026-12-04): the add-on cars' model files */
 #include "platform/wheel_addon_files.h"         /* PC (2026-12-11): the wheel add-ons' model files */
-#endif
 #include "platform/disc_image.h"                /* PC (2026-11-14): a disc image's volume under the data folder */
 #include "platform/log.h"
 #include "platform/paths.h"
@@ -216,8 +214,6 @@ void mods_load()
     /* PC (2026-11-14): the engine's own file (gt3pc_engine.ini; gt3pc.ini
      * until its launcher has moved them: paths.h) */
     uint32_t addonFiles = 0;
-#ifdef _WIN32
-    /* (the add-on folders: Windows only) */
     const std::wstring ini = fs::widen(fs::native_to_utf8(paths::engine_ini_path()));
     uint32_t standIns = 0, soundFiles = 0, soundStandIns = 0;
     for (const car_addon_files::Folder &a : car_addon_files::folders(ini)) {
@@ -316,7 +312,6 @@ void mods_load()
         addonFiles += wheelFiles;
     }
 
-#endif
 #ifdef _WIN32
     const int count = (int)GetPrivateProfileIntW(L"Mods", L"Count", 0,
                                                  fs::widen(fs::native_to_utf8(paths::engine_ini_path())).c_str());
