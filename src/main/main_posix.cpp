@@ -19,6 +19,7 @@
 #include "platform/gpu.h"
 #include "platform/heap_arena.h"
 #include "platform/log.h"
+#include "platform/param_editor.h"
 #include "platform/paths.h"
 #include "platform/play_time.h"
 #include "platform/posix/run.h"
@@ -126,6 +127,7 @@ int main(int argc, char **argv)
     sched::log_threads("the window closed");
     gamepad::shutdown();    /* the motors stop */
     audio::shutdown();      /* the output stopped and silent, the dump closed */
+    param_editor::shutdown();   /* the temp folder's copy of a disc's database deleted */
     play_time::stop();      /* the count written */
     const bool restart = system_menu::restart_requested();
     if (restart)
