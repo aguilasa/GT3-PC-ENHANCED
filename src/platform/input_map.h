@@ -203,7 +203,10 @@ enum DebugControl {
     kDebugControlCount
 };
 constexpr int kWheelButtons = 12;
-constexpr int kMaxControls = kPadControlCount > kWheelControlCount ? kPadControlCount : kWheelControlCount;
+/* Compared as int: the two counts are of different enums. */
+constexpr int kMaxControls = static_cast<int>(kPadControlCount) > static_cast<int>(kWheelControlCount)
+                                 ? static_cast<int>(kPadControlCount)
+                                 : static_cast<int>(kWheelControlCount);
 static_assert(kDebugControlCount <= kMaxControls && kHShifterControlCount <= kMaxControls, "a profile's controls");
 
 /* What a control takes: a button (pressed or not; an analog source counts
