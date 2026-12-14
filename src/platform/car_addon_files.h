@@ -5,7 +5,7 @@
  * than this for it (no modscript, no database). */
 #pragma once
 
-#include <windows.h>
+#include "platform/os/win_compat.h"
 
 #include <algorithm>
 #include <cstdint>

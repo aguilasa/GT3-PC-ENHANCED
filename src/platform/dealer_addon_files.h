@@ -44,7 +44,7 @@
  * "Tommy Kaira", "TOMMY-KAIRA" and "tommykaira" are one name). */
 #pragma once
 
-#include <windows.h>
+#include "platform/os/win_compat.h"
 
 #include <algorithm>
 #include <cstdint>

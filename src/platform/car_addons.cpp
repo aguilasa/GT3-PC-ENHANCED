@@ -6,7 +6,7 @@
 #include "platform/log.h"
 #include "platform/paths.h"
 
-#include <windows.h>
+#include "platform/os/win_compat.h"
 
 #include <stdio.h>
 #include <string.h>

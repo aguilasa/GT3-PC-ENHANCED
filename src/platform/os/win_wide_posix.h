@@ -10,6 +10,7 @@
  *   - wchar_t is UTF-32 here, and every path or text crosses to the platform
  *     layer as UTF-8 (fs::widen, fs::narrow); the narrow text of CP_ACP is
  *     UTF-8 too, as the platform layer's native text is (fs.h);
+ *   - WideCharToMultiByte also writes code page 20932 (EUC-JP, eucjp.h);
  *   - paths: '\' and '/' both separate their parts, and a part that exists
  *     with another case is found (fs.h);
  *   - the find calls list the folder whole and give the names matching the
@@ -111,6 +112,7 @@ typedef struct _WIN32_FIND_DATAW {
 #define FILE_FLAG_SEQUENTIAL_SCAN 0x08000000u
 
 #define MB_ERR_INVALID_CHARS 0x00000008u
+#define WC_NO_BEST_FIT_CHARS 0x00000400u
 
 #ifndef INFINITE
 #define INFINITE 0xFFFFFFFFu
@@ -132,6 +134,12 @@ typedef struct _WIN32_FIND_DATAW {
 /* CP_UTF8 and CP_ACP (both UTF-8 here); MB_ERR_INVALID_CHARS: 0 for text
  * that is not UTF-8. */
 int MultiByteToWideChar(UINT cp, DWORD flags, LPCSTR s, int n, LPWSTR out, int out_n);
+/* CP_UTF8 and CP_ACP (both UTF-8 here: every character has its bytes, a
+ * surrogate or a value past U+10FFFF is written U+FFFD); code page 20932
+ * (EUC-JP, eucjp.h), where a character it lacks is written def[0] (no def:
+ * '?') and *used_def set TRUE.  Exact characters only, with or without
+ * WC_NO_BEST_FIT_CHARS.  0 for another code page or a short buffer. */
+int WideCharToMultiByte(UINT cp, DWORD flags, LPCWSTR w, int wn, LPSTR out, int n, LPCSTR def, BOOL *used_def);
 
 /* ---- files ---- */
 HANDLE CreateFileW(LPCWSTR path, DWORD access, DWORD share, void *security, DWORD disposition, DWORD flags,

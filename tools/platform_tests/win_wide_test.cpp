@@ -135,6 +135,34 @@ int main(int argc, char **argv)
                    std::to_string(shortBuf));
     }
 
+    /* ---- WideCharToMultiByte: CP_ACP (UTF-8 here) with WC_NO_BEST_FIT_CHARS,
+     * code page 20932 (EUC-JP) and a character it lacks ---- */
+    {
+        const wchar_t text[] = L"Caf\x00E9 \x30AB";                   /* Café カ */
+        char b[16] = {};
+        BOOL lossy = TRUE;
+        const int got = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, text, 6, b, (int)sizeof(b), nullptr, &lossy);
+        report("WideCharToMultiByte CP_ACP", got == 9 && lossy == FALSE && memcmp(b, "Caf\xC3\xA9 \xE3\x82\xAB", 9) == 0,
+               std::to_string(got) + " bytes, lossy " + std::to_string(lossy));
+    }
+    {
+        const wchar_t a = 0x3042;                                       /* あ: 0xA4 0xA2 */
+        char b[8] = {};
+        BOOL used = TRUE;
+        const int got = WideCharToMultiByte(20932, 0, &a, 1, b, (int)sizeof(b), nullptr, &used);
+        report("WideCharToMultiByte 20932", got == 2 && used == FALSE && (unsigned char)b[0] == 0xA4 &&
+                                                (unsigned char)b[1] == 0xA2,
+               std::to_string(got) + " bytes, used " + std::to_string(used));
+    }
+    {
+        const wchar_t thai = 0x0E01;                                    /* ก: not in code page 20932 */
+        char b[8] = {};
+        BOOL used = FALSE;
+        const int got = WideCharToMultiByte(20932, 0, &thai, 1, b, (int)sizeof(b), nullptr, &used);
+        report("WideCharToMultiByte 20932 lacking", got == 1 && used == TRUE && b[0] == '?',
+               std::to_string(got) + " bytes, used " + std::to_string(used));
+    }
+
     /* ---- CreateFileW, GetFileSizeEx, ReadFile, CloseHandle ---- */
     const std::wstring data = dir + L"data_\x00E9.txt";
     const std::string bytes = "line one\nline two\n";

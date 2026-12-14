@@ -41,7 +41,7 @@
  * says "<kind>\<folder>=off" (wheel\Volk TE37=off). */
 #pragma once
 
-#include <windows.h>
+#include "platform/os/win_compat.h"
 
 #include <algorithm>
 #include <cstdint>

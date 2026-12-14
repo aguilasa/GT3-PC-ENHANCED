@@ -37,7 +37,8 @@ add_test(NAME fs COMMAND fs_test)
 # per call; `win_wide_test --plant <call>' makes that call's check fail (the
 # control, exit 1).
 add_executable(win_wide_test win_wide_test.cpp ${GT3PC_ROOT}/src/platform/os/win_wide_posix.cpp
-    ${GT3PC_ROOT}/src/platform/os/ini_posix.cpp ${GT3PC_ROOT}/src/platform/os/fs_posix.cpp)
+    ${GT3PC_ROOT}/src/platform/os/ini_posix.cpp ${GT3PC_ROOT}/src/platform/os/fs_posix.cpp
+    ${GT3PC_ROOT}/src/platform/os/eucjp.cpp)
 target_include_directories(win_wide_test PRIVATE ${GT3PC_ROOT}/src)
 target_compile_options(win_wide_test PRIVATE -Wall -Wextra)
 add_test(NAME win_wide COMMAND win_wide_test)

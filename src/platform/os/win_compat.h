@@ -224,56 +224,10 @@ static inline int GetKeyNameTextW(LONG lparam, LPWSTR buf, int n)
     return 0;
 }
 
-/* ---- text: CP_UTF8 only (wchar_t is UTF-32 here) ---- */
+/* ---- text: the code pages' names (the conversions, MultiByteToWideChar
+ * and WideCharToMultiByte, are win_wide_posix.h's) ---- */
 #define CP_ACP  0
 #define CP_UTF8 65001
-
-static inline int WideCharToMultiByte(UINT cp, DWORD flags, LPCWSTR w, int wn, LPSTR out, int n,
-                                      LPCSTR def, BOOL *used_def)
-{
-    (void)flags;
-    (void)def;
-    if (used_def != NULL)
-        *used_def = FALSE;
-    if (cp != CP_UTF8 || w == NULL || n < 0)
-        return 0;
-    const int count = wn < 0 ? (int)wcslen(w) + 1 : wn;
-    int len = 0;
-    for (int i = 0; i < count; i++) {
-        uint32_t c = (uint32_t)w[i];
-        if (c > 0x10FFFFu || (c >= 0xD800u && c <= 0xDFFFu))
-            c = 0xFFFDu;
-        unsigned char b[4];
-        int k;
-        if (c < 0x80u) {
-            b[0] = (unsigned char)c;
-            k = 1;
-        } else if (c < 0x800u) {
-            b[0] = (unsigned char)(0xC0u | (c >> 6));
-            b[1] = (unsigned char)(0x80u | (c & 0x3Fu));
-            k = 2;
-        } else if (c < 0x10000u) {
-            b[0] = (unsigned char)(0xE0u | (c >> 12));
-            b[1] = (unsigned char)(0x80u | ((c >> 6) & 0x3Fu));
-            b[2] = (unsigned char)(0x80u | (c & 0x3Fu));
-            k = 3;
-        } else {
-            b[0] = (unsigned char)(0xF0u | (c >> 18));
-            b[1] = (unsigned char)(0x80u | ((c >> 12) & 0x3Fu));
-            b[2] = (unsigned char)(0x80u | ((c >> 6) & 0x3Fu));
-            b[3] = (unsigned char)(0x80u | (c & 0x3Fu));
-            k = 4;
-        }
-        if (n != 0) {
-            if (len + k > n)
-                return 0;                   /* ERROR_INSUFFICIENT_BUFFER */
-            for (int j = 0; j < k; j++)
-                out[len + j] = (char)b[j];
-        }
-        len += k;
-    }
-    return len;
-}
 
 /* ---- settings files ---- */
 #include "platform/os/ini_posix.h"

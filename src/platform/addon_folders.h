@@ -19,7 +19,7 @@
  * cars and Dealer add-ons tabs) read it alike. */
 #pragma once
 
-#include <windows.h>
+#include "platform/os/win_compat.h"
 
 #include <string>
 

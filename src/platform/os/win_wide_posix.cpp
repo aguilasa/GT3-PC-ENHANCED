@@ -2,6 +2,7 @@
  * (win_wide_posix.h), over the platform layer's files (platform/os/fs.h). */
 #include "platform/os/win_wide_posix.h"
 
+#include "platform/os/eucjp.h"
 #include "platform/os/fs.h"
 #include "platform/os/ini_posix.h"
 
@@ -171,6 +172,61 @@ int MultiByteToWideChar(UINT cp, DWORD flags, LPCSTR s, int n, LPWSTR out, int o
         return 0;                           /* ERROR_INSUFFICIENT_BUFFER */
     std::copy(w.begin(), w.end(), out);
     return (int)w.size();
+}
+
+int WideCharToMultiByte(UINT cp, DWORD flags, LPCWSTR w, int wn, LPSTR out, int n, LPCSTR def, BOOL *used_def)
+{
+    (void)flags;
+    if (used_def != nullptr)
+        *used_def = FALSE;
+    const bool eucJp = cp == 20932;
+    if ((cp != CP_UTF8 && cp != CP_ACP && !eucJp) || w == nullptr || n < 0)
+        return 0;
+    const int count = wn < 0 ? (int)wcslen(w) + 1 : wn;
+    int len = 0;
+    for (int i = 0; i < count; i++) {
+        uint32_t c = (uint32_t)w[i];
+        char b[4];
+        int k;
+        if (eucJp) {
+            k = eucjp::encode_char((char32_t)c, b);
+            if (k == 0) {
+                b[0] = def != nullptr ? def[0] : '?';
+                k = 1;
+                if (used_def != nullptr)
+                    *used_def = TRUE;
+            }
+        } else {
+            if (c > 0x10FFFFu || (c >= 0xD800u && c <= 0xDFFFu))
+                c = 0xFFFDu;
+            if (c < 0x80u) {
+                b[0] = (char)c;
+                k = 1;
+            } else if (c < 0x800u) {
+                b[0] = (char)(0xC0u | (c >> 6));
+                b[1] = (char)(0x80u | (c & 0x3Fu));
+                k = 2;
+            } else if (c < 0x10000u) {
+                b[0] = (char)(0xE0u | (c >> 12));
+                b[1] = (char)(0x80u | ((c >> 6) & 0x3Fu));
+                b[2] = (char)(0x80u | (c & 0x3Fu));
+                k = 3;
+            } else {
+                b[0] = (char)(0xF0u | (c >> 18));
+                b[1] = (char)(0x80u | ((c >> 12) & 0x3Fu));
+                b[2] = (char)(0x80u | ((c >> 6) & 0x3Fu));
+                b[3] = (char)(0x80u | (c & 0x3Fu));
+                k = 4;
+            }
+        }
+        if (n != 0) {
+            if (len + k > n)
+                return 0;                   /* ERROR_INSUFFICIENT_BUFFER */
+            std::copy(b, b + k, out + len);
+        }
+        len += k;
+    }
+    return len;
 }
 
 /* ---- files ---- */
