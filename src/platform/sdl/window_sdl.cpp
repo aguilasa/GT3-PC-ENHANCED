@@ -72,6 +72,7 @@ std::atomic<int> g_clientW{640}, g_clientH{480};
 std::atomic<bool> g_closing{false};
 std::atomic<bool> g_focus{true};
 std::atomic<bool> g_minimized{false};
+bool g_hidden = false;                                  /* create_hidden's: never shown, no input */
 std::atomic<uint8_t> g_keys[256];
 std::atomic<uint8_t> g_keyPressed[256];     /* went down since the last take_key_press */
 std::atomic<uint8_t> g_hotPressed[input_map::kHotkeyCount];     /* the same of the debug hotkeys (take_hotkey) */
@@ -334,7 +335,7 @@ void read_client_size()
 void remember_windowed()
 {
     g_placeChanged = 0;
-    if (g_win == nullptr || cur_mode() != settings::DisplayMode::windowed)
+    if (g_win == nullptr || g_hidden || cur_mode() != settings::DisplayMode::windowed)
         return;
     const SDL_WindowFlags f = SDL_GetWindowFlags(g_win);
     if (f & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN))
@@ -363,7 +364,7 @@ void clear_keys()
  * window.cpp's WM_SETCURSOR). */
 void update_mouse()
 {
-    if (g_win == nullptr)
+    if (g_win == nullptr || g_hidden)
         return;
     const bool look = debug_camera::wants_mouse();
     const bool want = g_focus && look && !g_minimized;
@@ -1028,6 +1029,45 @@ bool create(const char *title)
     update_mouse();
     pclog::write("window: %s, client %dx%d (SDL %s)", settings::mode_name(m), g_clientW.load(), g_clientH.load(),
                  SDL_GetCurrentVideoDriver());
+    return true;
+}
+
+bool create_hidden(int w, int h)
+{
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+        pclog::write("window: SDL video: %s", SDL_GetError());
+        return false;
+    }
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Gran Turismo 3 A-Spec");
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, 0);
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, 0);
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, w);
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, h);
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN, true);
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+    /* (no task bar entry, were it ever shown) */
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_UTILITY_BOOLEAN, true);
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+    g_win = SDL_CreateWindowWithProperties(props);
+    if (g_win == nullptr) {
+        pclog::write("window: no Vulkan window (%s)", SDL_GetError());
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, false);
+        g_win = SDL_CreateWindowWithProperties(props);
+    }
+    SDL_DestroyProperties(props);
+    if (g_win == nullptr) {
+        pclog::write("window: %s", SDL_GetError());
+        return false;
+    }
+    /* never shown: no keys, no mouse, no hotkeys (the keyboard's state is
+     * read only with the focus) */
+    g_hidden = true;
+    g_focus = false;
+    g_mode = (int)settings::DisplayMode::windowed;
+    g_clientW = w;
+    g_clientH = h;
+    pclog::write("window: hidden, client %dx%d (SDL %s)", w, h, SDL_GetCurrentVideoDriver());
     return true;
 }
 

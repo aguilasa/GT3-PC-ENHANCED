@@ -18,6 +18,7 @@ namespace {
 
 std::mutex g_mutex;
 FILE *g_file = nullptr;
+void (*g_fatalHook)(const char *message) = nullptr;    /* set_fatal_hook */
 
 void emit(const char *text, int len)
 {
@@ -90,13 +91,22 @@ void fatal(const char *fmt, ...)
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     write("FATAL: %s", buf);
+    if (g_fatalHook != nullptr) {
+        g_fatalHook(buf);
+    } else {
 #ifndef GT3PC_LOG_NO_SDL
-    /* (callable before SDL_Init; without a display it fails, and the log has it) */
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gran Turismo 3", buf, nullptr);
+        /* (callable before SDL_Init; without a display it fails, and the log has it) */
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Gran Turismo 3", buf, nullptr);
 #endif
+    }
     close();
     /* as ExitProcess: no static destructors (the game threads still run) */
     _exit(1);
+}
+
+void set_fatal_hook(void (*hook)(const char *message))
+{
+    g_fatalHook = hook;
 }
 
 } // namespace pclog

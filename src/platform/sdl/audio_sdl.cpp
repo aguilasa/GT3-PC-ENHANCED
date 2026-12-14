@@ -14,7 +14,8 @@
  * Without a device (none at the start, SDL's audio not available) the engine
  * still renders at real-time pace, so the game's voices end and the BGM
  * clock goes on; the output is tried again every 2 s.  A change of [Audio]
- * (the settings menu) restarts it. */
+ * (the settings menu) restarts it.  A run without sound (set_no_device)
+ * renders so from the start and never opens a device. */
 #include "platform/audio.h"
 
 #include <SDL3/SDL.h>
@@ -45,6 +46,7 @@ constexpr int kChunkFrames = 4096;              /* the callback renders in chunk
 std::atomic<bool> g_quit{false};
 std::thread g_thread;
 bool g_sdlAudio = false;                        /* SDL's audio subsystem started (init) */
+std::atomic<bool> g_noDevice{false};            /* set_no_device */
 
 /* the output running (describe) */
 std::atomic<bool> g_open{false};
@@ -160,7 +162,11 @@ void thread_main()
             nextTry = tick + 200;
             reported = false;
         }
-        if (!open && tick >= nextTry) {
+        if (!open && g_noDevice) {
+            if (!reported)
+                pclog::write("audio: no output wanted (a run without sound): rendering on without a device");
+            reported = true;
+        } else if (!open && tick >= nextTry) {
             open = open_output();
             if (!open) {
                 if (!reported)
@@ -219,8 +225,9 @@ void init()
         pclog::write("snd: tracing sound memory uploads, key-ons and voice reads (GT3PC_SND_TRACE=%d)",
                      atoi(level));
     }
-    g_sdlAudio = SDL_InitSubSystem(SDL_INIT_AUDIO);
-    if (!g_sdlAudio)
+    /* (a run without sound does not start SDL's audio either) */
+    g_sdlAudio = !g_noDevice && SDL_InitSubSystem(SDL_INIT_AUDIO);
+    if (!g_sdlAudio && !g_noDevice)
         pclog::write("audio: SDL's audio does not start (%s)", SDL_GetError());
     g_stage.open_dump();
     g_conv.reset(kRate);
@@ -239,6 +246,11 @@ void shutdown()
         g_sdlAudio = false;
     }
     g_stage.close_dump();
+}
+
+void set_no_device()
+{
+    g_noDevice = true;
 }
 
 void describe(char *out, size_t n)

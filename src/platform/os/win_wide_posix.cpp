@@ -164,12 +164,21 @@ using namespace win_wide;
 
 int MultiByteToWideChar(UINT cp, DWORD flags, LPCSTR s, int n, LPWSTR out, int out_n)
 {
-    if ((cp != CP_UTF8 && cp != CP_ACP) || s == nullptr || out_n < 0)
+    const bool eucJp = cp == 20932;
+    if ((cp != CP_UTF8 && cp != CP_ACP && !eucJp) || s == nullptr || out_n < 0)
         return 0;
     std::string text = n < 0 ? std::string(s, strlen(s) + 1) : std::string(s, (size_t)n);
-    if ((flags & MB_ERR_INVALID_CHARS) && !fs::valid_utf8(text))
-        return 0;                           /* ERROR_NO_UNICODE_TRANSLATION */
-    const std::wstring w = fs::widen(text);
+    std::wstring w;
+    if (eucJp) {
+        std::u32string u;
+        if (!eucjp::decode(text.data(), text.size(), &u))
+            return 0;                       /* ERROR_NO_UNICODE_TRANSLATION */
+        w.assign(u.begin(), u.end());
+    } else {
+        if ((flags & MB_ERR_INVALID_CHARS) && !fs::valid_utf8(text))
+            return 0;                       /* ERROR_NO_UNICODE_TRANSLATION */
+        w = fs::widen(text);
+    }
     if (out_n == 0)
         return (int)w.size();
     if ((int)w.size() > out_n)

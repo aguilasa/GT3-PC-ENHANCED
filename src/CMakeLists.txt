@@ -257,9 +257,9 @@ if(NOT MSVC)
         # the live ParamDB editor (its files through the wide-character calls
         # above)
         platform/param_editor.cpp
-        # the car picture maker's link is Windows-only for now: its calls
-        # answer "none" here
-        platform/posix/upstream_stubs_posix.cpp
+        # the car picture maker's link (gt3pc --car-pictures: its two pipes,
+        # file descriptors here)
+        platform/car_picture_link.cpp
     )
     set_source_files_properties(platform/sdl/window_sdl.cpp PROPERTIES
         COMPILE_DEFINITIONS GT3PC_WINDOW_ICON="${GT3PC_ROOT}/gt3pc.ico"
@@ -350,6 +350,7 @@ if(NOT MSVC)
     # program calls none of its functions itself).
     add_executable(gt3pc
         main/main_posix.cpp
+        main/car_picture_run.cpp
         main/static_inits.cpp
         $<TARGET_OBJECTS:gt3_game>
         $<TARGET_OBJECTS:gt3_engine>

@@ -6,10 +6,14 @@
  * the window, starts the platform services and runs the game's main
  * (gt3_main, src/game/app/T000_main.cpp) on the first game thread, then
  * runs the window's event loop until it closes.  The Esc menu's Restart
- * replaces the process with a new run (platform/posix/run.h). */
+ * replaces the process with a new run (platform/posix/run.h).  With
+ * --car-pictures the program is the car picture maker instead
+ * (car_picture_run.h). */
+#include "car_picture_run.h"
 #include "pc_static_init.h"
 #include "engine/media/native/still_cache.h"
 #include "platform/audio.h"
+#include "platform/car_picture_link.h"
 #include "platform/crash.h"
 #include "platform/gamepad.h"
 #include "platform/gpu.h"
@@ -70,6 +74,10 @@ void error_box(const char *text)
 
 int main(int argc, char **argv)
 {
+    /* the car picture maker: a run of its own, unseen (car_picture_run.h),
+     * before anything of the game's */
+    if (car_picture_link::wanted(argc, argv))
+        return car_picture_run(argc, argv);
     pcrun::wait_for_previous_run(argc, argv);
 
     /* (the executable's folder, or the user's: user_dir.h) */

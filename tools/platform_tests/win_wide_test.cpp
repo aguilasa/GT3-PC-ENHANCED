@@ -137,6 +137,18 @@ int main(int argc, char **argv)
                    std::to_string(shortBuf));
     }
 
+    /* ---- MultiByteToWideChar: code page 20932 (EUC-JP), and a pair it lacks ---- */
+    {
+        const char text[] = "a\xA4\xA2";                               /* a あ */
+        wchar_t w[8] = {};
+        const int need = MultiByteToWideChar(20932, MB_ERR_INVALID_CHARS, text, 3, nullptr, 0);
+        const int got = MultiByteToWideChar(20932, MB_ERR_INVALID_CHARS, text, 3, w, 8);
+        const char lead[] = "a\xA4";                                    /* a lead byte at the end */
+        const int cut = MultiByteToWideChar(20932, 0, lead, 2, w + 4, 4);
+        report("MultiByteToWideChar 20932", need == 2 && got == 2 && w[0] == L'a' && w[1] == 0x3042 && cut == 0,
+               std::to_string(need) + "/" + std::to_string(got) + " characters, cut " + std::to_string(cut));
+    }
+
     /* ---- WideCharToMultiByte: CP_ACP (UTF-8 here) with WC_NO_BEST_FIT_CHARS,
      * code page 20932 (EUC-JP) and a character it lacks ---- */
     {

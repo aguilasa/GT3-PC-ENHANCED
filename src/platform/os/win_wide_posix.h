@@ -10,7 +10,8 @@
  *   - wchar_t is UTF-32 here, and every path or text crosses to the platform
  *     layer as UTF-8 (fs::widen, fs::narrow); the narrow text of CP_ACP is
  *     UTF-8 too, as the platform layer's native text is (fs.h);
- *   - WideCharToMultiByte also writes code page 20932 (EUC-JP, eucjp.h);
+ *   - WideCharToMultiByte also writes code page 20932 (EUC-JP, eucjp.h),
+ *     and MultiByteToWideChar reads it (a byte it lacks: always 0);
  *   - paths: '\' and '/' both separate their parts, and a part that exists
  *     with another case is found (fs.h);
  *   - the find calls list the folder whole and give the names matching the
@@ -153,7 +154,9 @@ typedef struct _WIN32_FIND_DATAA {
 #define _wcsnicmp wcsncasecmp
 
 /* CP_UTF8 and CP_ACP (both UTF-8 here); MB_ERR_INVALID_CHARS: 0 for text
- * that is not UTF-8. */
+ * that is not UTF-8.  Code page 20932 (EUC-JP, eucjp.h) as with
+ * MB_ERR_INVALID_CHARS, flag or not: 0 for a byte or a pair it has no
+ * character for, or a lead byte at the end. */
 int MultiByteToWideChar(UINT cp, DWORD flags, LPCSTR s, int n, LPWSTR out, int out_n);
 /* CP_UTF8 and CP_ACP (both UTF-8 here: every character has its bytes, a
  * surrogate or a value past U+10FFFF is written U+FFFD); code page 20932

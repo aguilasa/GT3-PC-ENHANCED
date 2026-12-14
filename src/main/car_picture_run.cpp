@@ -1,7 +1,5 @@
 /* car_picture_run.cpp - PC (2026-12-05, ROADMAP 121): the game run as the
  * launcher's car picture maker (car_picture_run.h). */
-#include <windows.h>
-
 #include "car_picture_run.h"
 #include "pc_static_init.h"
 #include "platform/audio.h"
@@ -10,14 +8,27 @@
 #include "platform/gpu.h"
 #include "platform/heap_arena.h"
 #include "platform/log.h"
+#include "platform/os/fs.h"
 #include "platform/paths.h"
 #include "platform/scheduler.h"
 #include "platform/settings.h"
 #include "platform/window.h"
 
+/* (after gpu.h: DXVK-native's <windows.h> first, then the layer, off Windows) */
+#include "platform/os/win_compat.h"
+
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <string>
+
+#ifndef _WIN32
+#include "platform/posix/run.h"
+#include "platform/posix/user_dir.h"
+
+#include <SDL3/SDL_events.h>
+#include <unistd.h>
+#endif
 
 void game_boot(int argc, char **argv);      /* game/app/T007_game_init.h (no game headers beside windows.h) */
 void pc_car_pictures_serve(void);           /* game/app/pc_car_pictures.h */
@@ -58,7 +69,14 @@ void picture_thread(void *)
     pclog::write("car pictures: the game is up: answering the launcher");
     pc_car_pictures_serve();
     pclog::write("car pictures: the launcher is done");
+#ifdef _WIN32
     PostMessageW(window::handle(), WM_CLOSE, 0, 0);
+#else
+    /* the window's loop ends as when it is closed */
+    SDL_Event quit = {};
+    quit.type = SDL_EVENT_QUIT;
+    SDL_PushEvent(&quit);
+#endif
 }
 
 int refuse(const char *why)
@@ -89,14 +107,21 @@ static const char *log_name(int argc, char **argv)
 
 int car_picture_run(int argc, char **argv)
 {
+    const char *logName = log_name(argc, argv);
+#ifdef _WIN32
     char exe[MAX_PATH * 2];
     GetModuleFileNameA(nullptr, exe, sizeof(exe));
     char *slash = strrchr(exe, '\\');
-    const char *logName = log_name(argc, argv);
     if (slash != nullptr && (size_t)(slash + 1 - exe) + strlen(logName) < sizeof(exe)) {
         strcpy(slash + 1, logName);
         pclog::open(exe);
     }
+#else
+    /* (the executable's folder, or the user's when it is read-only: user_dir.h) */
+    const std::string logDir = pcrun::user_dir(pcrun::exe_dir());
+    if (!logDir.empty())
+        pclog::open((logDir + logName).c_str());
+#endif
     pclog::write("Gran Turismo 3 A-Spec (PC): the car picture maker (%s)", car_picture_link::kArg);
     if (!car_picture_link::open(argc, argv)) {
         pclog::write("car pictures: the command line has no pipes of the launcher's (%s <in> <out>): nothing to do",
@@ -123,7 +148,7 @@ int car_picture_run(int argc, char **argv)
         const std::string &ini = paths::ini_path();
         const std::string &dir = paths::game_dir();
         if (ini.size() >= dir.size() && _strnicmp(ini.c_str(), dir.c_str(), dir.size()) == 0 &&
-            strchr(ini.c_str() + dir.size(), '\\') == nullptr)
+            strchr(ini.c_str() + dir.size(), fs::kSep) == nullptr)
             return refuse("no work folder was named (--shared <folder>): the settings beside the program are the "
                           "user's");
     }
@@ -150,5 +175,10 @@ int car_picture_run(int argc, char **argv)
     audio::shutdown();
     pclog::close();
     /* The game threads never end by themselves. */
+#ifdef _WIN32
     ExitProcess((UINT)code);
+#else
+    fflush(nullptr);
+    _exit(code);
+#endif
 }
