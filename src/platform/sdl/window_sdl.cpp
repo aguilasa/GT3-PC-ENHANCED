@@ -23,11 +23,13 @@
 #include "platform/debug_camera.h"
 #include "platform/frame_monitor.h"
 #include "platform/frame_step.h"
+#include "platform/game_state.h"
 #include "platform/gamepad.h"
 #include "platform/input_map.h"
 #include "platform/log.h"
 #include "platform/os/win_compat.h"
 #include "platform/osd.h"
+#include "platform/param_editor.h"
 #include "platform/png_image.h"
 #include "platform/screenshot.h"
 #include "platform/settings_menu.h"
@@ -78,6 +80,7 @@ std::atomic<uint32_t> g_motionX{0}, g_motionY{0};       /* the mouse's raw movem
 float g_motionRestX, g_motionRestY;                     /* (its fractions, kept for the next) */
 bool g_relative;                                        /* relative mouse mode on (update_mouse) */
 bool g_cursorHidden;
+bool g_editorInput;                                     /* text input on for the ParamDB editor (editor_sync) */
 std::atomic<int> g_mode{(int)settings::DisplayMode::windowed};
 std::atomic<int> g_request{-1};
 /* The windowed mode's client rectangle (kept while full screen). */
@@ -356,7 +359,8 @@ void clear_keys()
 /* While the debug camera looks with the mouse (debug_camera::wants_mouse)
  * and the window has the focus: relative mouse mode (the cursor hidden and
  * held in the window); else let go.  No pointer over a full-screen picture
- * either. */
+ * either, but while the live ParamDB editor is shown (it uses the mouse:
+ * window.cpp's WM_SETCURSOR). */
 void update_mouse()
 {
     if (g_win == nullptr)
@@ -367,7 +371,7 @@ void update_mouse()
         SDL_SetWindowRelativeMouseMode(g_win, want);
         g_relative = want;
     }
-    const bool hide = cur_mode() != settings::DisplayMode::windowed || look;
+    const bool hide = (cur_mode() != settings::DisplayMode::windowed || look) && !(param_editor::shown() && !look);
     if (hide != g_cursorHidden) {
         if (hide)
             SDL_HideCursor();
@@ -375,6 +379,33 @@ void update_mouse()
             SDL_ShowCursor();
         g_cursorHidden = hide;
     }
+}
+
+/* The live ParamDB editor shown or not (its hotkey, its Esc, a menu that
+ * hides it): the typed characters (SDL's text input, window.cpp's WM_CHAR)
+ * and the pointer follow it (main thread). */
+void editor_sync()
+{
+    if (g_win == nullptr)
+        return;
+    const bool on = param_editor::shown();
+    if (on != g_editorInput) {
+        if (on)
+            SDL_StartTextInput(g_win);
+        else
+            SDL_StopTextInput(g_win);
+        g_editorInput = on;
+    }
+    update_mouse();
+}
+
+/* The editor's mouse: a place of the window (SDL's, in points) in the
+ * client area's pixels, as window.cpp gives it. */
+void editor_mouse(float x, float y, bool click, int wheel)
+{
+    const float d = g_win != nullptr ? SDL_GetWindowPixelDensity(g_win) : 1.0f;
+    const float k = d > 0.0f ? d : 1.0f;
+    param_editor::mouse((int)(x * k), (int)(y * k), g_clientW, g_clientH, click, wheel);
 }
 
 /* Gives the window the place of mode m (main thread). */
@@ -468,8 +499,22 @@ void run_hotkey(int h, bool repeat)
         if (!repeat) {
             system_menu::hide();
             settings_menu::hide();
+            param_editor::hide();
             tuning_osd::set_open(false);
             texture_menu::toggle();
+        }
+        break;
+    case input_map::kHotParamEditor:
+        /* Ctrl+F2, not repeated: the live ParamDB editor (param_editor.h),
+         * which takes the keyboard while it is shown as the settings menu
+         * does (the game's held keys let go) */
+        if (!repeat) {
+            texture_menu::hide();
+            system_menu::hide();
+            settings_menu::hide();
+            tuning_osd::set_open(false);
+            param_editor::toggle();
+            clear_keys();
         }
         break;
     case input_map::kHotTextureToggle:
@@ -497,6 +542,7 @@ void run_hotkey(int h, bool repeat)
          * (they have the keys) */
         if (!repeat && !settings_menu::shown() && !system_menu::shown()) {
             texture_menu::hide();
+            param_editor::hide();
             tuning_osd::hotkey();
             clear_keys();
         }
@@ -505,6 +551,7 @@ void run_hotkey(int h, bool repeat)
         if (!repeat) {
             texture_menu::hide();
             system_menu::hide();
+            param_editor::hide();
             tuning_osd::set_open(false);
             settings_menu::toggle();
             clear_keys();
@@ -544,8 +591,16 @@ void run_hotkey(int h, bool repeat)
         if (!repeat)
             g_hotPressed[h] = 1;
         break;
+    case input_map::kHotRewindSave:
+    case input_map::kHotRewindLoad:
+        /* F8 / F9, not repeated: Race Rewind's SAVE POINT / BACK TO SAVE
+         * POINT (game_state.h; the race shows what came of it) */
+        if (!repeat)
+            game_state::hotkey(h == input_map::kHotRewindSave ? game_state::kSavePoint : game_state::kBackToPoint);
+        break;
     case input_map::kHotSystemMenu:
         if (!repeat) {
+            param_editor::hide();
             tuning_osd::set_open(false);
             system_menu::toggle();
             clear_keys();
@@ -606,12 +661,18 @@ void key_down_event(int vk, int side, bool repeat, SDL_Keymod mod)
                                  input_map::kHotTextureMenu, input_map::kHotTextureRefresh,
                                  input_map::kHotTextureToggle, input_map::kHotScreenshot,
                                  input_map::kHotRacingLine, input_map::kHotAutopilot,
-                                 input_map::kHotTuningAdvisor};
+                                 input_map::kHotTuningAdvisor, input_map::kHotParamEditor,
+                                 input_map::kHotRewindSave, input_map::kHotRewindLoad};
     for (int h : kFirst)
         if (hot(h)) {
             run_hotkey(h, repeat);
             return;
         }
+    /* the live ParamDB editor takes the keyboard while it is shown - every
+     * key but the hotkeys above and the other function keys (its Esc closes
+     * it; a key it takes does not reach the game) */
+    if (param_editor::shown() && param_editor::key(vk, repeat, ctrl, shift))
+        return;
     if (texture_menu::shown() && !sys && texture_menu::key(vk, repeat))
         return;
     /* the tuning advisor's panel, opened by its key: every other key is its
@@ -681,6 +742,7 @@ void device_hotkey(int h)
     if (h == input_map::kHotSystemMenu)
         settings_menu::hide();
     run_hotkey(h, false);
+    editor_sync();
 }
 
 void close_window()
@@ -762,8 +824,16 @@ bool handle_event(const SDL_Event &e)
             return true;
         const int vk = generic_vk(raw);
         key_down_event(vk, vk != raw ? raw : 0, e.key.repeat, e.key.mod);
+        editor_sync();
         return true;
     }
+    case SDL_EVENT_TEXT_INPUT:
+        /* what is typed, for the live ParamDB editor's search and values
+         * (its names are ASCII: the other characters are dropped there) */
+        if (e.text.windowID == mainId && param_editor::shown() && e.text.text != nullptr)
+            for (const char *t = e.text.text; *t != 0; t++)
+                param_editor::character((unsigned char)*t);
+        return true;
     case SDL_EVENT_KEY_UP: {
         const int raw = vk_of_key(e.key.scancode, e.key.key, e.key.mod);
         if (raw <= 0 || raw >= 256)
@@ -776,6 +846,12 @@ bool handle_event(const SDL_Event &e)
     case SDL_EVENT_MOUSE_BUTTON_UP: {
         if (e.button.windowID != mainId)
             return true;
+        /* the live ParamDB editor's click (not the game's mouse button then) */
+        if (param_editor::shown()) {
+            if (e.button.down && e.button.button == SDL_BUTTON_LEFT)
+                editor_mouse(e.button.x, e.button.y, true, 0);
+            return true;
+        }
         const int vk = mouse_vk(e.button.button);
         if (vk == 0)
             return true;
@@ -796,6 +872,13 @@ bool handle_event(const SDL_Event &e)
         int notches = e.wheel.integer_y;
         if (e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED)
             notches = -notches;
+        /* the live ParamDB editor scrolls the pane under the pointer */
+        if (param_editor::shown()) {
+            float y = e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.y : e.wheel.y;
+            if (notches != 0 || y != 0.0f)
+                editor_mouse(e.wheel.mouse_x, e.wheel.mouse_y, false, notches != 0 ? notches : y > 0.0f ? 1 : -1);
+            return true;
+        }
         if (notches > 0)
             g_wheelUp += (uint32_t)notches;
         else if (notches < 0)
@@ -803,6 +886,8 @@ bool handle_event(const SDL_Event &e)
         return true;
     }
     case SDL_EVENT_MOUSE_MOTION:
+        if (e.motion.windowID == mainId && param_editor::shown())
+            editor_mouse(e.motion.x, e.motion.y, false, 0);
         if (e.motion.windowID == mainId && g_focus) {
             /* (relative mode: the raw movement, not held at the edges) */
             g_motionRestX += e.motion.xrel;
