@@ -2,7 +2,7 @@
  * (src/platform/os/win_wide_posix.cpp), reached as a file written for
  * <windows.h> reaches them: through platform/os/win_compat.h alone.  Each
  * call is checked in a folder of its own under $TMPDIR (or /tmp), with a
- * name outside ASCII, and one line is printed per call: "<call> ok", or
+ * name outside ASCII, and one line is printed per check: "<call> ok", or
  * "<call> FAILED: <what>".  The exit status is 0 only when every line is ok.
  *
  *   win_wide_test                the checks
@@ -302,6 +302,50 @@ int main(int argc, char **argv)
                "\"" + list + "\" for \"" + want + "\"");
         report("FindNextFileA", names.size() == 4 && !FindNextFileA(INVALID_HANDLE_VALUE, &fd),
                std::to_string(names.size()) + " names");
+    }
+
+    /* ---- FindFirstFileA: a name longer than MAX_PATH - 1 bytes in UTF-8,
+     * cut before the character that byte MAX_PATH - 1 falls inside.  A name
+     * on disk has at most 255 bytes, so the long one comes from bytes that are
+     * not UTF-8: each is U+FFFD in the search (3 bytes), and "cut__" puts
+     * byte 259 on the third byte of one ---- */
+    {
+        const std::string prefix = "cut__";
+        const std::string raw = prefix + std::string(250, '\xFF');       /* (255 bytes on disk) */
+        std::string full = prefix;                                       /* the name the search gives */
+        for (size_t i = prefix.size(); i < raw.size(); i++)
+            full += "\xEF\xBF\xBD";
+        const std::string onDisk = dirTemplate + "/" + raw;
+        FILE *lf = fopen(onDisk.c_str(), "wb");
+        const bool made = lf != nullptr && fclose(lf) == 0;
+        const size_t cutAt = (size_t)MAX_PATH - 1;
+        const bool straddles = full.size() > cutAt && ((unsigned char)full[cutAt] & 0xC0u) == 0x80u;
+        WIN32_FIND_DATAA fd;
+        HANDLE h = made ? FindFirstFileA((utf8(dir) + prefix + "*").c_str(), &fd) : INVALID_HANDLE_VALUE;
+        std::string got;
+        if (h != INVALID_HANDLE_VALUE) {
+            got = fd.cFileName;
+            FindClose(h);
+        }
+        /* valid UTF-8: every sequence whole (lead byte, then its continuation bytes) */
+        bool valid = true;
+        for (size_t i = 0; i < got.size() && valid;) {
+            const unsigned char c = (unsigned char)got[i];
+            const size_t k = c < 0x80 ? 1 : (c & 0xE0u) == 0xC0u ? 2 : (c & 0xF0u) == 0xE0u ? 3 : (c & 0xF8u) == 0xF0u ? 4 : 0;
+            valid = k > 0 && i + k <= got.size();
+            for (size_t j = 1; valid && j < k; j++)
+                valid = ((unsigned char)got[i + j] & 0xC0u) == 0x80u;
+            i += k > 0 ? k : 1;
+        }
+        const bool prefixOk = full.compare(0, got.size(), got) == 0;
+        /* (the longest whole-character prefix within MAX_PATH - 1 bytes) */
+        const size_t want = prefix.size() + (cutAt - prefix.size()) / 3 * 3;
+        report("FindFirstFileA", made && straddles && h != INVALID_HANDLE_VALUE && valid && prefixOk &&
+                                     got.size() == want,
+               "long name: made " + std::to_string(made) + ", straddles " + std::to_string(straddles) + ", " +
+                   std::to_string(got.size()) + " bytes for " + std::to_string(want) + ", valid UTF-8 " +
+                   std::to_string(valid) + ", prefix " + std::to_string(prefixOk));
+        unlink(onDisk.c_str());
     }
 
     /* ---- DeleteFileW ---- */
