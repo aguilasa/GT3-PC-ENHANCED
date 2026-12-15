@@ -675,7 +675,8 @@ void key_down_event(int vk, int side, bool repeat, SDL_Keymod mod)
             return;
         }
     /* the live ParamDB editor takes the keyboard while it is shown - every
-     * key but the hotkeys above and the other function keys (its Esc closes
+     * key but the hotkeys above (none of them on a letter or digit without
+     * Ctrl or Alt) and the other function keys (its Esc closes
      * it; a key it takes does not reach the game) */
     if (param_editor::shown() && param_editor::key(vk, repeat, ctrl, shift))
         return;
