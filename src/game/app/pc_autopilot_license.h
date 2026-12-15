@@ -74,15 +74,43 @@
  * road less 0.3 m each side, the path's centre kept 2.5 m from each
  * pylon's centre on the racing line's side, and within that corridor the
  * least curved way (each point moved to its neighbours' curvature, coarse
- * to fine), joining the line at both ends.  The computer driver's
- * look-ahead point is moved onto it, and across by the car's own offset
- * from it the other way (pc_autopilot_license_aim); on the path the guard
- * sets the speed from the path's curvature (16 m/s^2, a 7 m/s^2 braking
- * to it) in place of the racing line's corner speeds, and counts a wheel
- * inside a pylon's sphere as off the course.
+ * to fine), joining the line at both ends.  While the computer driver's
+ * look-ahead point is on it, the path's own point 0.4 s of the car's speed
+ * ahead (at least 12 m) stands for it (pc_autopilot_license_aim); on the
+ * path the guard sets the speed from the path's curvature (16 m/s^2, a
+ * 7 m/s^2 braking to it) in place of the racing line's corner speeds, and
+ * counts a wheel inside a pylon's sphere as off the course.
  * "PC: autopilot: pylon <i> at ..." and "slalom path ..." log them at the
  * take; at the run's end "pylon <i> passed: ..." the car's centre nearest
- * each pylon it came within 20 m of. */
+ * each pylon it came within 20 m of.
+ *
+ * The parameters (PcLicenseParams): the slalom path's lateral acceleration
+ * (kCapLat), its clearance round each pylon (kPathClear), the aim's reach
+ * on it in units of 0.4 s (kPathLookScale), the safe profile's braking
+ * margin (kSafeBrakeScale), the computer's corner speeds (its AIParams
+ * cornerScale times kCornerScale from the take, divided back at the
+ * give-back) and the share of the guard's steering offset carried into
+ * the next frame (kGuardCarry 1: the computer steers on from the car's
+ * steering, offset included, so the offset adds up while the guard acts;
+ * under 1: 1 - carry times the frame's offset is taken off again before
+ * the computer steers, in pc_autopilot_license_aim, or in the guard when
+ * the computer did not get there - 0, none of it carried), and `off', the
+ * licence mode turned off for the test (a test the computer passes on its
+ * own and the licence mode slows: no safe profile, no corner scale, no
+ * slalom path, no box stop and a guard that only logs - the computer
+ * drives it as it drives a race; "PC: autopilot: license mode off <race>"
+ * logs it at the take).  At the take they come from a constant table by the test's race
+ * code ("LIB0006"; a test without an entry keeps the defaults above, which
+ * leave the computer and the guard as they were), so a replay drives with
+ * the same ones.  A test build - compiled with GT3PC_LICENSE_TUNING
+ * defined (-DCMAKE_CXX_FLAGS="-m32 -DGT3PC_LICENSE_TUNING"), never the
+ * delivery one - also reads GT3PC_LICENSE_PARAMS ("lat=16 clear=2.5 aim=1
+ * brake=1.1 corner=1 carry=1 off=0": any of the seven, the rest kept), which
+ * stands over the table for the parameter search, and GT3PC_LICENSE_TRACE
+ * ("<from> <to>", course distances in m: the guard's frames there, and
+ * one a second while the car is under 2 m/s, as "PC: autopilot: trace
+ * ...").  "PC: autopilot: license params <race> ... source <default|table|
+ * test>" logs the ones used. */
 #ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
 #define GAME_APP_PC_AUTOPILOT_LICENSE_H
 
@@ -107,6 +135,18 @@ struct PcLicenseContext {
     float       length;                     /* the lap's length, m */
 };
 
+/* A test's parameters (see above). */
+struct PcLicenseParams {
+    float lat;                                  /* the slalom path's lateral acceleration, m/s^2 */
+    float clear;                                /* the path's distance from each pylon's centre, m */
+    float aim;                                  /* the aim's reach on the path, times 0.4 s of speed */
+    float brake;                                /* the safe profile's brakeScale, at least */
+    float corner;                               /* the computer's cornerScale, times this */
+    float carry;                                /* the share of the guard's steering offset carried to the
+                                                   next frame: 1 all of it, 0 none */
+    bool  off;                                  /* the licence mode off: the computer drives as in a race */
+};
+
 /* The context of car `carIndex', NULL when it has none. */
 const PcLicenseContext *pc_autopilot_license(int carIndex);
 /* The autopilot took the car (pc_autopilot_update): the context and the
@@ -120,7 +160,9 @@ void pc_autopilot_license_reset(RaceCarState *car);
  * pad-driven car the computer drives: the guard. */
 void pc_autopilot_license_guard(RaceCarState *car);
 /* car_input_update (T342), after car_input_ai_apply of that car: the
- * guard's steering offset added to the steering. */
+ * guard's steering offset added to the steering (with carry under 1, 1 -
+ * carry of it taken off again in the next frame before the computer
+ * steers). */
 void pc_autopilot_license_steer(RaceCarState *car);
 /* T366 (ai_brake_factor, ai_drive): 1 while the autopilot drives car `car'
  * in a stop-in-the-box test whose box was found (finished or not: the
@@ -135,8 +177,11 @@ int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float
  * of the middle, at least 10 km/h. */
 float pc_autopilot_license_stop_speed(const RaceCarState *car, float d);
 /* T366 (ai_drive), the look-ahead point `look' m ahead found (*dx, *dy:
- * relative to the car, world axes): moved across the racing line onto the
- * slalom path there, while the autopilot drives the car on that line. */
+ * relative to the car, world axes): while it is on the slalom path and the
+ * autopilot drives the car on the racing line, replaced by the path's
+ * point the parameter's reach ahead.  Before that, with carry under 1, 1 -
+ * carry of the last frame's steering offset is taken off the computer's
+ * starting steering. */
 void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy);
 
 #endif /* !_WIN32 */
