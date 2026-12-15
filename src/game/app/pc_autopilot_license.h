@@ -94,13 +94,18 @@
  * steering, offset included, so the offset adds up while the guard acts;
  * under 1: 1 - carry times the frame's offset is taken off again before
  * the computer steers, in pc_autopilot_license_aim, or in the guard when
- * the computer did not get there - 0, none of it carried).  At the take they come from a constant table by the test's race
+ * the computer did not get there - 0, none of it carried), and `off', the
+ * licence mode turned off for the test (a test the computer passes on its
+ * own and the licence mode slows: no safe profile, no corner scale, no
+ * slalom path, no box stop and a guard that only logs - the computer
+ * drives it as it drives a race; "PC: autopilot: license mode off <race>"
+ * logs it at the take).  At the take they come from a constant table by the test's race
  * code ("LIB0006"; a test without an entry keeps the defaults above, which
  * leave the computer and the guard as they were), so a replay drives with
  * the same ones.  A test build - compiled with GT3PC_LICENSE_TUNING
  * defined (-DCMAKE_CXX_FLAGS="-m32 -DGT3PC_LICENSE_TUNING"), never the
  * delivery one - also reads GT3PC_LICENSE_PARAMS ("lat=16 clear=2.5 aim=1
- * brake=1.1 corner=1 carry=1": any of the six, the rest kept), which
+ * brake=1.1 corner=1 carry=1 off=0": any of the seven, the rest kept), which
  * stands over the table for the parameter search, and GT3PC_LICENSE_TRACE
  * ("<from> <to>", course distances in m: the guard's frames there, and
  * one a second while the car is under 2 m/s, as "PC: autopilot: trace
@@ -139,6 +144,7 @@ struct PcLicenseParams {
     float corner;                               /* the computer's cornerScale, times this */
     float carry;                                /* the share of the guard's steering offset carried to the
                                                    next frame: 1 all of it, 0 none */
+    bool  off;                                  /* the licence mode off: the computer drives as in a race */
 };
 
 /* The context of car `carIndex', NULL when it has none. */
