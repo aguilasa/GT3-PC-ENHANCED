@@ -535,6 +535,11 @@ arcade place, time trial or licence ranking and offers no ghost to save. The arc
 prize cars come from those places and rankings, so a series needs its wins without the autopilot.
 It is not part of the Windows build.
 
+In licence tests the autopilot drives within the test's rules: the faults count as they do for you.
+Some tests carry their own driving settings, built into the game. On the USA disc it passes these 19 tests,
+18 in bronze and 1 in silver: A-1, A-2, A-3, A-7, A-8, B-3, B-4, B-5, IA-5, IB-3, IB-4, IB-5, IB-6, IB-7,
+R-1, R-8, S-5, S-6 and S-7. The other licence tests have not been measured with this version.
+
 ### Known limitations on Linux
 - Tested on X11 only; a native Wayland session, steering wheels and a second monitor have not been tested.
 - Intel GPUs: Ubuntu 24.04's 32-bit Mesa driver (25.2) runs the game at about half the frame rate
