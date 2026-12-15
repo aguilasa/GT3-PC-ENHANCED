@@ -664,8 +664,13 @@ void key_down_event(int vk, int side, bool repeat, SDL_Keymod mod)
                                  input_map::kHotRacingLine, input_map::kHotAutopilot,
                                  input_map::kHotTuningAdvisor, input_map::kHotParamEditor,
                                  input_map::kHotRewindSave, input_map::kHotRewindLoad};
+    /* a letter or digit without Ctrl or Alt is text for the live ParamDB
+     * editor while it is shown (a filter, a value): a hotkey bound to one
+     * (T, P, H by default) does not run then */
+    const bool editor_text = param_editor::shown() && !ctrl && !alt &&
+                             ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9'));
     for (int h : kFirst)
-        if (hot(h)) {
+        if (!editor_text && hot(h)) {
             run_hotkey(h, repeat);
             return;
         }
