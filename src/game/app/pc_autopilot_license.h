@@ -110,7 +110,15 @@
  * ("<from> <to>", course distances in m: the guard's frames there, and
  * one a second while the car is under 2 m/s, as "PC: autopilot: trace
  * ...").  "PC: autopilot: license params <race> ... source <default|table|
- * test>" logs the ones used. */
+ * test>" logs the ones used.  The test build also reads GT3PC_LICENSE_FRAMES
+ * (set, and not "0"): every frame the guard runs while the autopilot drives
+ * the test, "PC: autopilot: frame <n> <m> m <km/h> km/h lat <m> ahead <FL FR
+ * RL RR at 0.4 s> <0.8 s> <1.2 s> at <the nearest time with two or more
+ * out> attr <each wheel's road attr, -1 off the road> off <wheels off the
+ * course> guard <what it did> ..." - the course distance, the speed, the
+ * offset from the racing line (left: +), the wheels the guard sees out
+ * ahead, the surfaces under the wheels and the guard's action with the
+ * inputs before and after it.  Neither trace changes what the guard does. */
 #ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
 #define GAME_APP_PC_AUTOPILOT_LICENSE_H
 

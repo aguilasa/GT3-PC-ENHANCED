@@ -219,6 +219,9 @@ struct LicCar {
     float pathSpeed[kPathMax];                  /* the corner cap's speed there, m/s (0: none) */
     int   aimTotal;                             /* the frames the aim was moved onto the slalom path */
     bool  faultLogged;                          /* the first fault written */
+    bool  frames;                               /* the test build's per-frame trace on (GT3PC_LICENSE_FRAMES) */
+    int   frameNo;                              /* the guard's frames this run (the trace's numbering) */
+    int   lineNode;                             /* the racing line's node near the car (the trace's hint) */
 };
 LicCar g_cars[PC_RACE_CARS_MAX];
 
@@ -337,6 +340,97 @@ void trace_frame(RaceCarState *car, const LicCar *l, float speed, float act, int
                  (double)l->steerOffset, (double)act, side, off, (double)slip, (double)ai->throttle,
                  (double)ai->brake, (int)ai->state, (int)ai->recover, (int)ai->corner,
                  (double)(ai->segSpeed * kMsToKmh), (double)(ai->nextSpeed * kMsToKmh));
+}
+
+int line_frame(CourseLines *cl, int hint, float d, float *x, float *y, float *h, float *nx, float *ny);
+
+/* What the guard saw and did in a frame, for the per-frame trace. */
+struct GuardFrame {
+    bool  guardOff;                             /* the licence mode off: the guard does nothing */
+    float speed;                                /* m/s */
+    float slip;                                 /* the body slip angle, rad */
+    int   mask[kAheadCount];                    /* the wheels out at each time ahead (bits FL FR RL RR; -1 none
+                                                   probed: under 1 m/s) */
+    int   hit;                                  /* the nearest time ahead with two or more out (-1: none) */
+    float act;                                  /* how hard the guard acts (0..1) */
+    int   side;                                 /* > 0: the wheels come out on the left */
+    int   off;                                  /* the wheels already off the course */
+    float thrIn, brkIn;                         /* the computer's throttle and brake */
+    float cap;                                  /* the slalom path's speed cap, m/s (0: none) */
+    bool  capOn;                                /* on the slalom path: its speeds stood for the line's */
+    bool  slideCut;                             /* the brake capped for a slide */
+    bool  offCut;                               /* the throttle capped with wheels off */
+};
+
+/* The test build's per-frame trace: GT3PC_LICENSE_FRAMES set (not "0")
+ * logs every frame the guard runs while the autopilot drives a test ("PC:
+ * autopilot: frame <n> ..."): the course distance, the speed, the car's
+ * offset from the racing line (left: +), the wheels out at 0.4, 0.8 and
+ * 1.2 s ahead (FL FR RL RR, 1 out) and the nearest time with two or more,
+ * the road's attr under each wheel now (-1 off the road), the wheels off
+ * the course, and what the guard did (ahead: the throttle cut and the brake
+ * for the wheels ahead; slide: the brake capped; offthr: the throttle
+ * capped with wheels off; path: the slalom path's speeds; steer: the
+ * steering offset) with the inputs before and after it. */
+void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
+{
+    const DynCarState *st = &car->st;
+    const AIDriver *ai = &car->ai;
+    const int n = l->frameNo++;
+
+    /* the offset from the racing line at the car's course distance */
+    bool latKnown = false;
+    float lat = 0.0f;
+    CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
+    if (cl != NULL && lines_select(cl, kRacingLine) == kRacingLine) {
+        float x, y, h, nx, ny;
+        const int node = line_frame(cl, l->lineNode, st->lapDistance, &x, &y, &h, &nx, &ny);
+
+        if (node >= 0) {
+            l->lineNode = node;
+            lat = (st->pos[0] - x) * nx + (st->pos[1] - y) * ny;
+            latKnown = true;
+        }
+    }
+    int attr[4];
+    for (int i = 0; i < 4; i++)
+        attr[i] = car->contact[i].offRoad != 0 ? -1 : (int)car->contact[i].attr;
+    char ahead[kAheadCount][5];
+    for (int k = 0; k < kAheadCount; k++) {
+        for (int i = 0; i < 4; i++)
+            ahead[k][i] = g->mask[k] < 0 ? '-' : (g->mask[k] >> i & 1) != 0 ? '1' : '0';
+        ahead[k][4] = '\0';
+    }
+    char what[48] = "";
+    if (g->guardOff)
+        strcpy(what, "off");
+    else {
+        if (g->act > 0.0f)
+            strcat(what, ",ahead");
+        if (g->slideCut)
+            strcat(what, ",slide");
+        if (g->offCut)
+            strcat(what, ",offthr");
+        if (g->capOn)
+            strcat(what, ",path");
+        if (l->steerOffset != 0.0f)
+            strcat(what, ",steer");
+        if (what[0] == '\0')
+            strcpy(what, ",none");
+        memmove(what, what + 1, strlen(what));
+    }
+    /* printf rounds to the current mode: the default one for the numbers */
+    fpu::DefaultFpuMode fpu_guard;
+    char latText[16] = "-";
+    if (latKnown)
+        snprintf(latText, sizeof latText, "%.2f", (double)lat);
+    const char *at = g->hit == 0 ? "0.4" : g->hit == 1 ? "0.8" : g->hit == 2 ? "1.2" : "-";
+    pclog::write("%s: frame %d %.2f m %.1f km/h lat %s ahead %s %s %s at %s attr %d %d %d %d off %d guard %s "
+                 "act %.2f side %d throttle %.2f %.2f brake %.2f %.2f offset %.3f slip %.3f cap %.1f (car %d)",
+                 prefix(car), n, (double)st->lapDistance, (double)(g->speed * kMsToKmh), latText, ahead[0],
+                 ahead[1], ahead[2], at, attr[0], attr[1], attr[2], attr[3], g->off, what, (double)g->act, g->side,
+                 (double)g->thrIn, (double)ai->throttle, (double)g->brkIn, (double)ai->brake,
+                 (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), (int)st->carIndex);
 }
 #endif
 
@@ -1068,6 +1162,14 @@ void pc_autopilot_license_take(RaceCarState *car)
     l->steerOffset = 0.0f;
     l->steerCarried = 0.0f;
     l->logged = false;
+#ifdef GT3PC_LICENSE_TUNING
+    {
+        const char *s = getenv("GT3PC_LICENSE_FRAMES");
+
+        l->frames = s != NULL && strcmp(s, "0") != 0;
+        l->frameNo = 0;
+    }
+#endif
     if (l->par.off)
         return;
     if (l->par.corner != 1.0f && !l->cornered) {
@@ -1191,8 +1293,23 @@ void pc_autopilot_license_guard(RaceCarState *car)
         log_guard(car, l);
         return;
     }
-    if (l->par.off)
+    if (l->par.off) {
+#ifdef GT3PC_LICENSE_TUNING
+        if (l->frames) {
+            GuardFrame g = GuardFrame();
+
+            g.guardOff = true;
+            g.speed = sqrtf(st->vel[0] * st->vel[0] + st->vel[1] * st->vel[1]);
+            for (int k = 0; k < kAheadCount; k++)
+                g.mask[k] = -1;
+            g.hit = -1;
+            g.thrIn = ai->throttle;
+            g.brkIn = ai->brake;
+            frame_trace(car, l, &g);
+        }
+#endif
         return;                                 /* the licence mode off: the computer's inputs as they are */
+    }
 
     const bool surface = !l->ctx.dirt;           /* the course-out rule's surfaces (none on dirt) */
     const float vx = st->vel[0];
@@ -1219,19 +1336,29 @@ void pc_autopilot_license_guard(RaceCarState *car)
      * more out, and the side they are on (> 0: the left) */
     float act = 0.0f;
     int side = 0;
+    int mask[kAheadCount] = { -1, -1, -1 };     /* the trace's: each time ahead probed */
+    int hit = -1;
     if (speed > 1.0f) {
         for (int k = 0; k < kAheadCount; k++) {
             const int m = wheels_out(car, l, kAhead[k], speed, heading, turn, surface);
 
+            mask[k] = m;
             if (bits(m) >= kWheelsOut) {
                 act = kAheadWeight[k];
                 side = bits(m & 5) - bits(m & 10);
+                hit = k;
                 break;
             }
         }
+#ifdef GT3PC_LICENSE_TUNING
+        /* the trace shows the times beyond the nearest too (nothing acts on them) */
+        for (int k = hit + 1; l->frames && hit >= 0 && k < kAheadCount; k++)
+            mask[k] = wheels_out(car, l, kAhead[k], speed, heading, turn, surface);
+#endif
     }
     const bool sliding = fabsf(slip) > kSlideAngle;
     const float brkIn = ai->brake;
+    const float thrIn = ai->throttle;
 
     /* the steering offset toward the side away from the edge */
     {
@@ -1247,8 +1374,10 @@ void pc_autopilot_license_guard(RaceCarState *car)
     }
     /* on the slalom path its speeds stand for the racing line's */
     float cap = 0.0f;
+    bool capOn = false;
     if (surface && speed > 1.0f && !sliding && in_path(l, st->lapDistance)
         && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
+        capOn = true;
         cap = corner_cap(l, st->lapDistance);
         if (cap == 0.0f || speed < cap - kCapBand) {
             ai->throttle = 1.0f;
@@ -1277,12 +1406,38 @@ void pc_autopilot_license_guard(RaceCarState *car)
     }
     /* near the box the stop's braking stands */
     const bool stopNear = l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear;
-    if (sliding && ai->brake > kSlideBrake && !stopNear)
+    const bool slideCut = sliding && ai->brake > kSlideBrake && !stopNear;
+    if (slideCut)
         ai->brake = kSlideBrake;
-    if (off >= kWheelsOut && ai->throttle > kOffThrottle)
+    const bool offCut = off >= kWheelsOut && ai->throttle > kOffThrottle;
+    if (offCut)
         ai->throttle = kOffThrottle;
 #ifdef GT3PC_LICENSE_TUNING
     trace_frame(car, l, speed, act, side, off, slip);
+    if (l->frames) {
+        GuardFrame g = GuardFrame();
+
+        g.speed = speed;
+        g.slip = slip;
+        for (int k = 0; k < kAheadCount; k++)
+            g.mask[k] = mask[k];
+        g.hit = hit;
+        g.act = act;
+        g.side = side;
+        g.off = off;
+        g.thrIn = thrIn;
+        g.brkIn = brkIn;
+        g.cap = cap;
+        g.capOn = capOn;
+        g.slideCut = slideCut;
+        g.offCut = offCut;
+        frame_trace(car, l, &g);
+    }
+#else
+    (void)mask;
+    (void)hit;
+    (void)thrIn;
+    (void)capOn;
 #endif
     if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && l->steerOffset == 0.0f)
         return;
