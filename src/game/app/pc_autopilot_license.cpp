@@ -20,6 +20,9 @@
 #include "game/race/dynamics/T326_race_rule_options.h"  /* RaceRuleOptions (licenseType, laps) */
 #include "game/race/dynamics/dynamics_conductor_internal.h" /* car_stopped_in_box */
 #include "game/race/race_cars.h"                        /* PC_RACE_CARS_MAX */
+#include "game/save/T429_game_status.h"                 /* getGameStatus (the direct start's day) */
+#include "game/save/T427_menu_status.h"                 /* MenuStatus::setEvent */
+#include "game/app/pc_challenge.h"                      /* pc_challenge_day_passed */
 #include "platform/fpu.h"
 #include "platform/log.h"
 
@@ -1526,6 +1529,58 @@ void pc_autopilot_license_steer(RaceCarState *car)
     if (l->steerOffset == 0.0f)
         return;
     st->steer += l->steerOffset;
+}
+
+/* the direct start's first page of the test: START taken once */
+static bool g_directGo = false;
+
+const char *pc_autopilot_license_direct(void)
+{
+#ifdef GT3PC_LICENSE_TUNING
+    static char code[8];
+    const char *s = getenv("GT3PC_LICENSE_START");
+
+    if (s == NULL || *s == '\0')
+        return NULL;
+    /* L0B, L0A, LIB, LIA, L0S or L0R, 000, the test 1..8: the 48 tests */
+    static const char *const kLicences[] = { "L0B", "L0A", "LIB", "LIA", "L0S", "L0R" };
+    bool ok = strlen(s) == 7 && strncmp(s + 3, "000", 3) == 0 && s[6] >= '1' && s[6] <= '8';
+    if (ok) {
+        ok = false;
+        for (unsigned i = 0; i < sizeof kLicences / sizeof kLicences[0]; i++)
+            if (strncmp(s, kLicences[i], 3) == 0)
+                ok = true;
+    }
+    if (!ok) {
+        pclog::write("PC: autopilot: license start %.32s refused (not a licence test's code: L0B, L0A, LIB, LIA, "
+                     "L0S or L0R, 000, the test 1..8); the game opens as usual", s);
+        return NULL;
+    }
+    memcpy(code, s, 8);
+    return code;
+#else
+    return NULL;
+#endif
+}
+
+void pc_autopilot_license_direct_start(const char *code)
+{
+    gt2k_game::MenuStatus *menu = getGameStatus()->getMenuStatus();
+
+    /* as action_go_license (T037) */
+    menu->setEvent(code);
+    getGameStatus()->day++;
+    pc_challenge_day_passed();
+    pclog::write("PC: autopilot: license start %s path direct", code);
+    g_directGo = true;
+}
+
+int pc_autopilot_license_direct_go(void)
+{
+    if (!g_directGo)
+        return 0;
+    g_directGo = false;
+    return 1;
 }
 
 #endif /* !_WIN32 */

@@ -118,7 +118,23 @@
  * course> guard <what it did> ..." - the course distance, the speed, the
  * offset from the racing line (left: +), the wheels the guard sees out
  * ahead, the surfaces under the wheels and the guard's action with the
- * inputs before and after it.  Neither trace changes what the guard does. */
+ * inputs before and after it.  Neither trace changes what the guard does.
+ *
+ * The direct start (the test build only): a licence test's code in the
+ * environment (the variable is named where the test build reads it,
+ * pc_autopilot_license_direct: "L0B0003" for B-3, "LIB0003" for IB-3; L0B,
+ * L0A, LIB, LIA, L0S or L0R, then 000 and the test 1..8) takes the game from its boot
+ * straight to that test (T000's main): no opening movie, no menus.  After
+ * the autoload, in place of the menus' first pass, the test is chosen as
+ * the License Center's "go_license" chooses it (MenuStatus::setEvent, a day
+ * passes) and main runs it as the menus' MAIN_MODE_LICENSE_TEST: the race
+ * (car, course, rules) comes from the event alone (run_license_test), whose
+ * first page takes START by itself (pc_autopilot_license_direct_go: the
+ * race starts; the later pages - retry, replay, exit - are the menu's), and
+ * the menus follow when the test is left.  "PC: autopilot: license start
+ * <code> path direct" logs it; any other value "PC: autopilot: license start <value>
+ * refused ..." and the game opens as it does without it.  The delivery
+ * build does not read the variable. */
 #ifndef GAME_APP_PC_AUTOPILOT_LICENSE_H
 #define GAME_APP_PC_AUTOPILOT_LICENSE_H
 
@@ -191,6 +207,17 @@ float pc_autopilot_license_stop_speed(const RaceCarState *car, float d);
  * carry of the last frame's steering offset is taken off the computer's
  * starting steering. */
 void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy);
+/* T000's main, before the opening movie: the direct start's test code
+ * (the environment's code checked), NULL when there is none or it is refused
+ * (logged) - always NULL in the delivery build. */
+const char *pc_autopilot_license_direct(void);
+/* T000's main, in place of the menus' first pass: test `code' chosen as the
+ * License Center's go_license chooses it (the event, a day passes). */
+void pc_autopilot_license_direct_start(const char *code);
+/* T053's run_license_test, for each page of the test: 1 once, for the
+ * first page after pc_autopilot_license_direct_start (START taken: the
+ * race), else 0 (the page as the menus show it). */
+int pc_autopilot_license_direct_go(void);
 
 #endif /* !_WIN32 */
 
