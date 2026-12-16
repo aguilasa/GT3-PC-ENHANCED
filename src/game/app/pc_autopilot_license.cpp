@@ -14,6 +14,7 @@
 #include "game/race/ai/T368_enemy_lines.h"              /* CourseLines, Line, LineNode */
 #include "game/race/ai/T369_line_select.h"              /* lines_select */
 #include "game/race/ai/T371_line_segment.h"             /* line_point_at */
+#include "game/race/ai/T367_ai_line.h"                  /* ai_step_speed */
 #include "game/app/pc_course_pick.h"                    /* pc_race_laps */
 #include "game/data/T484_race_database.h"               /* RaceDataBase (event->numberOfLaps) */
 #include "game/race/dynamics/T305_dynamics_conductor.h" /* DynamicsConductor (getRules, isDirtCourse) */
@@ -25,11 +26,13 @@
 #include "game/app/pc_challenge.h"                      /* pc_challenge_day_passed */
 #include "platform/fpu.h"
 #include "platform/log.h"
+#include "platform/os/win_compat.h"                     /* GetPrivateProfileStringA */
+#include "platform/paths.h"                             /* paths::ini_path */
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #ifdef GT3PC_LICENSE_TUNING
-#include <stdio.h>
 #include <stdlib.h>
 #endif
 
@@ -153,28 +156,77 @@ constexpr float kCapBand = 2.0f;
  * the guard as they were. */
 constexpr float kCornerScale = 1.0f;
 constexpr float kGuardCarry = 1.0f;
+/* the pace step's default: the computer's corner speeds as they are */
+constexpr int   kPaceStep = 0;
 
 /* The parameters' defaults (a test without a table entry) and the table:
  * one entry per test, by its race code. */
 constexpr PcLicenseParams kDefaultParams = { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale,
-                                             kGuardCarry, false };
+                                             kGuardCarry, false, kPaceStep };
 struct ParamEntry {
     const char     *race;
     PcLicenseParams p;
 };
 constexpr ParamEntry kParamTable[] = {
-    { "LIB0006", { 16.0f, 2.0f, 1.2f, 1.1f, 1.0f, 1.0f, false } }, /* the slaloms: the path 2 m from the pylons */
-    { "LIB0007", { 16.0f, 2.0f, 1.2f, 1.1f, 1.0f, 1.0f, false } },
+    { "LIB0006", { 16.0f, 2.0f, 1.2f, 1.1f, 1.0f, 1.0f, false, 0 } }, /* the slaloms: the path 2 m from the pylons */
+    { "LIB0007", { 16.0f, 2.0f, 1.2f, 1.1f, 1.0f, 1.0f, false, 0 } },
     /* the slow ones the search took under bronze, confirmed by a clean run */
-    { "L0A0008", { 16.0f, 2.5f, 1.0f, 1.1f, 0.8f, 1.0f, false } },
-    { "L0R0001", { 16.0f, 2.5f, 1.0f, 1.1f, 1.2f, 1.0f, false } },
-    { "L0S0007", { 16.0f, 2.5f, 1.0f, 0.792f, 0.88f, 1.0f, false } },
+    { "L0A0008", { 16.0f, 2.5f, 1.0f, 1.1f, 0.8f, 1.0f, false, 0 } },
+    { "L0R0001", { 16.0f, 2.5f, 1.0f, 1.1f, 1.2f, 1.0f, false, 0 } },
+    { "L0S0007", { 16.0f, 2.5f, 1.0f, 0.792f, 0.88f, 1.0f, false, 0 } },
     /* passed by the computer on its own and slow in the licence mode: off */
-    { "L0A0002", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true } },
-    { "L0A0003", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true } },
-    { "LIA0005", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true } },
-    { "L0S0006", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true } },
+    { "L0A0002", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true, kPaceStep } },
+    { "L0A0003", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true, kPaceStep } },
+    { "LIA0005", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true, kPaceStep } },
+    { "L0S0006", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true, kPaceStep } },
     { NULL, kDefaultParams },                   /* the end */
+};
+
+/* The gold path (pc_autopilot_license.h): at most kGoldMax points; the
+ * points ahead within kGoldReach m brake the car toward their speeds, at
+ * kGoldDecelShare of the measured deceleration (m/s^2: kGoldDecel at
+ * first - the cars of B-1 and B-2 brake at about 14 -, then a running mean
+ * of the car's, a frame weighing kGoldDecelMean, while the brake is at
+ * kGoldMeasureBrake or more and the throttle 0, each frame's within
+ * kGoldDecelMin .. kGoldDecelMax).  Under the cap full throttle; to
+ * kGoldOver m/s over it the throttle eased to 0; beyond, no throttle and
+ * the brake: kGoldCurveBrake over a point's braking curve
+ * (the planned braking's margin brings the car back under it),
+ * kGoldHoldGain per m/s (at least kGoldHoldMin) over a held speed. */
+constexpr int   kGoldMax = 64;
+constexpr float kGoldReach = 250.0f;
+constexpr float kGoldDecel = 10.0f;
+constexpr float kGoldDecelShare = 0.85f;
+constexpr float kGoldDecelMean = 0.1f;
+constexpr float kGoldMeasureBrake = 0.9f;
+constexpr float kGoldDecelMin = 4.0f;
+constexpr float kGoldDecelMax = 14.0f;
+constexpr float kGoldOver = 0.5f;
+constexpr float kGoldCurveBrake = 1.0f;
+constexpr float kGoldHoldGain = 0.15f;
+constexpr float kGoldHoldMin = 0.15f;
+
+/* A gold-path point: the marks name the stretch from it on for the guard
+ * (kGoldMarkKerb: kerb or grass allowed, kGoldMarkGrass: grass on
+ * purpose). */
+enum GoldMark { kGoldMarkNone = 0, kGoldMarkKerb = 1, kGoldMarkGrass = 2 };
+struct GoldPoint {
+    float at;                                   /* course distance, m */
+    float kmh;                                  /* the target speed, km/h (times the table's scale) */
+    float off;                                  /* the offset from the racing line, m (left: +) */
+    int   gear;                                 /* the gear the human used (0: none given); logged only */
+    int   mark;                                 /* GoldMark */
+};
+struct GoldTable {
+    const char      *race;
+    float            scale;                     /* on every target speed */
+    int              count;
+    const GoldPoint *points;
+};
+/* The tables, by race code (none yet: every test drives as without the
+ * gold path). */
+constexpr GoldTable kGoldTable[] = {
+    { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
 struct Pylon {
@@ -230,6 +282,22 @@ struct LicCar {
     bool  frames;                               /* the test build's per-frame trace on (GT3PC_LICENSE_FRAMES) */
     int   frameNo;                              /* the guard's frames this run (the trace's numbering) */
     int   lineNode;                             /* the racing line's node near the car (the trace's hint) */
+    bool  stepped;                              /* the pace step taken (until the give-back) */
+    int   stepFrom;                             /* speedStep before it */
+    bool  gold;                                 /* the gold path drives (set with the context) */
+    int   goldCount;                            /* its points below */
+    GoldPoint goldPt[kGoldMax];
+    float goldV[kGoldMax];                      /* each point's target, m/s (the scale applied) */
+    float goldDecel;                            /* the measured deceleration, m/s^2 */
+    bool  goldBraked;                           /* the last frame's brake at kGoldMeasureBrake or more */
+    float goldLastSpeed;                        /* the last frame's speed, m/s */
+    float goldLastD;                            /* the last frame's course distance (-1: none yet) */
+    int   goldNext;                             /* the next point to pass */
+    int   goldNode;                             /* the racing line's node near the car (the points' hint) */
+    int   goldPassed;                           /* the points passed this run */
+    float goldWorst;                            /* the largest speed difference at them, km/h */
+    int   goldWorstAt;                          /* its point */
+    int   goldAim;                              /* the frames its offset moved the aim */
 };
 LicCar g_cars[PC_RACE_CARS_MAX];
 
@@ -280,7 +348,8 @@ void read_context(RaceCarState *car, PcLicenseContext *c)
 
 #ifdef GT3PC_LICENSE_TUNING
 /* The test build's channel: GT3PC_LICENSE_PARAMS, "<key>=<value>" words
- * (lat, clear, aim, brake, corner, carry, off: not 0 for on) over *p; true when it set any.  Read in the
+ * (lat, clear, aim, brake, corner, carry, off: not 0 for on, step: rounded)
+ * over *p; true when it set any.  Read in the
  * default FPU mode: sscanf rounds to the current mode, and the game's
  * round-toward-zero turns "1.100" into 1.0999999 instead of 1.10f. */
 bool read_test_params(PcLicenseParams *p)
@@ -313,6 +382,8 @@ bool read_test_params(PcLicenseParams *p)
             p->carry = v;
         else if (strcmp(key, "off") == 0)
             p->off = v != 0.0f;
+        else if (strcmp(key, "step") == 0)
+            p->step = (int)floorf(v + 0.5f);
         else {
             pclog::write("PC: autopilot: license params: GT3PC_LICENSE_PARAMS key \"%s\" unknown", key);
             continue;
@@ -369,8 +440,9 @@ struct GuardFrame {
     int   side;                                 /* > 0: the wheels come out on the left */
     int   off;                                  /* the wheels already off the course */
     float thrIn, brkIn;                         /* the computer's throttle and brake */
-    float cap;                                  /* the slalom path's speed cap, m/s (0: none) */
+    float cap;                                  /* the slalom path's or the gold path's speed cap, m/s (0: none) */
     bool  capOn;                                /* on the slalom path: its speeds stood for the line's */
+    bool  goldOn;                               /* the gold path's speeds stood for the computer's */
     bool  slideCut;                             /* the brake capped for a slide */
     bool  offCut;                               /* the throttle capped with wheels off */
 };
@@ -383,8 +455,9 @@ struct GuardFrame {
  * the road's attr under each wheel now (-1 off the road), the wheels off
  * the course, and what the guard did (ahead: the throttle cut and the brake
  * for the wheels ahead; slide: the brake capped; offthr: the throttle
- * capped with wheels off; path: the slalom path's speeds; steer: the
- * steering offset) with the inputs before and after it. */
+ * capped with wheels off; path: the slalom path's speeds; gold: the gold
+ * path's speeds; steer: the steering offset) with the inputs before and
+ * after it. */
 void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
 {
     const DynCarState *st = &car->st;
@@ -426,6 +499,8 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             strcat(what, ",offthr");
         if (g->capOn)
             strcat(what, ",path");
+        if (g->goldOn)
+            strcat(what, ",gold");
         if (l->steerOffset != 0.0f)
             strcat(what, ",steer");
         if (what[0] == '\0')
@@ -468,10 +543,126 @@ void read_params(RaceCarState *car, LicCar *l)
      * a 0.88f would print as 0.879, not the value that was passed. */
     fpu::DefaultFpuMode fpu_guard;
     pclog::write("%s: license params %s lat %.3f clear %.3f aim %.3f brake %.3f corner %.3f carry %.3f off %d "
-                 "source %s (car %d)",
+                 "step %d source %s (car %d)",
                  prefix(car), l->ctx.race != NULL ? l->ctx.race : "-", (double)l->par.lat, (double)l->par.clear,
                  (double)l->par.aim, (double)l->par.brake, (double)l->par.corner, (double)l->par.carry,
-                 l->par.off ? 1 : 0, source, (int)car->st.carIndex);
+                 l->par.off ? 1 : 0, l->par.step, source, (int)car->st.carIndex);
+}
+
+/* [Autopilot] LicenseGoldPath=on (gt3pc.ini; off by default). */
+bool gold_key()
+{
+    char v[16];
+
+    GetPrivateProfileStringA("Autopilot", "LicenseGoldPath", "off", v, sizeof v, paths::ini_path().c_str());
+    return strcasecmp(v, "on") == 0 || strcmp(v, "1") == 0;
+}
+
+#ifdef GT3PC_LICENSE_TUNING
+/* The test build's table: "<scale> <m> <km/h> <offset> <gear> <mark> ..."
+ * into *pts (at most kGoldMax, course distances rising); the count, or -1
+ * when it is not one.  Read in the default FPU mode (see read_test_params). */
+int read_test_gold(const char *s, float *scale, GoldPoint *pts)
+{
+    fpu::DefaultFpuMode fpu_guard;
+    float v[1 + 5 * kGoldMax];
+    int n = 0;
+
+    for (;;) {
+        char *end;
+        const double x = strtod(s, &end);
+
+        if (end == s)
+            break;
+        if (n == (int)(sizeof v / sizeof v[0]))
+            return -1;
+        v[n++] = (float)x;
+        s = end;
+    }
+    while (*s == ' ' || *s == '\t' || *s == '\n')
+        s++;
+    if (*s != '\0' || n < 6 || (n - 1) % 5 != 0)
+        return -1;
+    *scale = v[0];
+    const int count = (n - 1) / 5;
+    for (int i = 0; i < count; i++) {
+        const float *q = &v[1 + 5 * i];
+
+        pts[i].at = q[0];
+        pts[i].kmh = q[1];
+        pts[i].off = q[2];
+        pts[i].gear = (int)q[3];
+        pts[i].mark = (int)q[4];
+        if (i > 0 && pts[i].at <= pts[i - 1].at)
+            return -1;
+    }
+    return count;
+}
+#endif
+
+/* The gold path: on by the key (or the test build's channel) for a test
+ * with a table whose licence mode is not off. */
+void read_gold(RaceCarState *car, LicCar *l)
+{
+    const char *race = l->ctx.race != NULL ? l->ctx.race : "-";
+    const char *source = "key";
+    bool on = gold_key();
+    float scale = 1.0f;
+    const GoldTable *t = NULL;
+
+    l->gold = false;
+    l->goldCount = 0;
+    for (const GoldTable *e = kGoldTable; e->race != NULL; e++)
+        if (strcmp(e->race, race) == 0) {
+            t = e;
+            break;
+        }
+    if (t != NULL) {
+        scale = t->scale;
+        l->goldCount = t->count < kGoldMax ? t->count : kGoldMax;
+        for (int i = 0; i < l->goldCount; i++)
+            l->goldPt[i] = t->points[i];
+    }
+#ifdef GT3PC_LICENSE_TUNING
+    if (const char *s = getenv("GT3PC_LICENSE_GOLD")) {
+        source = "test";
+        if (strcmp(s, "off") == 0 || strcmp(s, "0") == 0)
+            on = false;
+        else if (strcmp(s, "on") == 0 || strcmp(s, "1") == 0)
+            on = true;
+        else {
+            float ts;
+            const int n = read_test_gold(s, &ts, l->goldPt);
+
+            on = n > 0;
+            if (n > 0) {
+                scale = ts;
+                l->goldCount = n;
+                race = "test";
+            } else {
+                l->goldCount = 0;
+                pclog::write("PC: autopilot: gold path: GT3PC_LICENSE_GOLD not read (\"%s\")", s);
+            }
+        }
+    }
+#endif
+    for (int i = 0; i < l->goldCount; i++)
+        l->goldV[i] = l->goldPt[i].kmh / kMsToKmh * scale;
+    l->gold = on && l->goldCount > 0 && !l->par.off;
+    l->goldDecel = kGoldDecel;
+    fpu::DefaultFpuMode fpu_guard;
+    pclog::write("%s: gold path %s %s (car %d: key or channel %s, source %s, table %s, %d points, scale %.3f%s)",
+                 prefix(car), l->ctx.race != NULL ? l->ctx.race : "-", l->gold ? "on" : "off",
+                 (int)car->st.carIndex, on ? "on" : "off", source, l->goldCount > 0 ? race : "none", l->goldCount,
+                 (double)scale, l->par.off && on && l->goldCount > 0 ? ", the licence mode off" : "");
+    for (int i = 0; l->gold && i < l->goldCount; i++) {
+        const GoldPoint *p = &l->goldPt[i];
+
+        pclog::write("%s: gold path point %d at %.2f m: %.1f km/h (target %.1f), offset %+.2f m, gear %d, mark %d "
+                     "(car %d)",
+                     prefix(car), i, (double)p->at, (double)p->kmh, (double)(l->goldV[i] * kMsToKmh),
+                     (double)p->off, p->gear, p->mark, (int)car->st.carIndex);
+    }
 }
 
 void log_guard(RaceCarState *car, LicCar *l)
@@ -484,6 +675,12 @@ void log_guard(RaceCarState *car, LicCar *l)
         if (l->pylonNear[i] < 20.0f)
             pclog::write("%s: pylon %d passed: the car's centre %.2f m from it at %.2f m (car %d)", prefix(car), i,
                          (double)l->pylonNear[i], (double)l->pylonNearAt[i], (int)car->st.carIndex);
+    if (l->gold)
+        pclog::write("%s: gold path: %d points passed, largest difference %.1f km/h at point %d, deceleration %.2f "
+                     "m/s^2, aim moved %d frames (car %d)",
+                     prefix(car), l->goldPassed, l->goldPassed > 0 ? (double)l->goldWorst : -1.0,
+                     l->goldPassed > 0 ? l->goldWorstAt : -1, (double)l->goldDecel, l->goldAim,
+                     (int)car->st.carIndex);
     pclog::write("%s: guard %d %.1f (car %d: frames it acted on, its lowest km/h then)", prefix(car), l->acted,
                  l->acted > 0 ? (double)(l->minSpeed * kMsToKmh) : -1.0, (int)car->st.carIndex);
     pclog::write("%s: slalom path aim %d (car %d: frames the aim was on the slalom path)", prefix(car),
@@ -769,6 +966,109 @@ float corner_cap(const LicCar *l, float d)
         }
     }
     return cap;
+}
+
+/* The gold path's point at or before course distance d within its table
+ * (-1: before the first point or past the last). */
+int gold_segment(const LicCar *l, float d)
+{
+    const int n = l->goldCount;
+
+    if (n == 0 || d < l->goldPt[0].at || d > l->goldPt[n - 1].at)
+        return -1;
+    int i = 0;
+    while (i + 1 < n && d >= l->goldPt[i + 1].at)
+        i++;
+    return i;
+}
+
+/* The gold path's cap at course distance d (m/s; -1: none): the target
+ * there (the higher of the two points' speeds: rising, the car speeds up
+ * to the next one's; falling, it holds the last one's until the braking)
+ * and the braking to each point ahead within kGoldReach m (the next lap's
+ * too); *curve set when a point's braking sets it. */
+float gold_cap(const LicCar *l, float d, bool *curve)
+{
+    const int n = l->goldCount;
+    const int i = gold_segment(l, d);
+    float cap = -1.0f;
+
+    *curve = false;
+    if (i >= 0 && i + 1 < n) {
+        cap = l->goldV[i] > l->goldV[i + 1] ? l->goldV[i] : l->goldV[i + 1];
+    }
+    const float a = kGoldDecelShare * l->goldDecel;
+    for (int j = 0; j < n; j++) {
+        float ahead = l->goldPt[j].at - d;
+
+        if (ahead <= 0.0f && l->ctx.length > 0.0f)
+            ahead += l->ctx.length;
+        if (ahead <= 0.0f || ahead > kGoldReach)
+            continue;
+        const float c = sqrtf(l->goldV[j] * l->goldV[j] + 2.0f * a * ahead);
+        if (cap < 0.0f || c < cap) {
+            cap = c;
+            *curve = true;
+        }
+    }
+    return cap;
+}
+
+/* The gold path's offset from the racing line at course distance d (m,
+ * left: +), between its points. */
+float gold_offset(const LicCar *l, float d)
+{
+    const int i = gold_segment(l, d);
+
+    if (i < 0)
+        return 0.0f;
+    if (i + 1 >= l->goldCount)
+        return l->goldPt[i].off;
+    const float f = (d - l->goldPt[i].at) / (l->goldPt[i + 1].at - l->goldPt[i].at);
+    return l->goldPt[i].off + (l->goldPt[i + 1].off - l->goldPt[i].off) * f;
+}
+
+/* The gold points the car passed since the last frame, logged against
+ * their targets (a new lap starts them again). */
+void gold_points(RaceCarState *car, LicCar *l, float speed)
+{
+    const DynCarState *st = &car->st;
+    const float d = st->lapDistance;
+
+    if (l->goldLastD >= 0.0f && l->ctx.length > 0.0f && d < l->goldLastD - 0.5f * l->ctx.length)
+        l->goldNext = 0;
+    l->goldLastD = d;
+    while (l->goldNext < l->goldCount && d >= l->goldPt[l->goldNext].at) {
+        const int i = l->goldNext++;
+        const float kmh = speed * kMsToKmh, target = l->goldV[i] * kMsToKmh;
+        float lat = 0.0f;
+        bool latKnown = false;
+        CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
+
+        if (cl != NULL && lines_select(cl, kRacingLine) == kRacingLine) {
+            float x, y, h, nx, ny;
+            const int node = line_frame(cl, l->goldNode, d, &x, &y, &h, &nx, &ny);
+
+            if (node >= 0) {
+                l->goldNode = node;
+                lat = (st->pos[0] - x) * nx + (st->pos[1] - y) * ny;
+                latKnown = true;
+            }
+        }
+        if (l->goldPassed == 0 || fabsf(kmh - target) > l->goldWorst) {
+            l->goldWorst = fabsf(kmh - target);
+            l->goldWorstAt = i;
+        }
+        l->goldPassed++;
+        fpu::DefaultFpuMode fpu_guard;
+        char latText[16] = "-";
+        if (latKnown)
+            snprintf(latText, sizeof latText, "%+.2f", (double)lat);
+        pclog::write("%s: gold point %d at %.2f m: %.1f km/h, target %.1f km/h (%+.1f), offset %s m, target %+.2f m "
+                     "(car %d, %.2f m, deceleration %.2f m/s^2)",
+                     prefix(car), i, (double)l->goldPt[i].at, (double)kmh, (double)target, (double)(kmh - target),
+                     latText, (double)l->goldPt[i].off, (int)st->carIndex, (double)d, (double)l->goldDecel);
+    }
 }
 
 /* The road across the racing line at (x, y, h) along its left (nx, ny),
@@ -1154,6 +1454,7 @@ void pc_autopilot_license_take(RaceCarState *car)
                      prefix(car), c->race, c->type, c->gold, c->dirt ? 1 : 0, c->pylons, c->kind, c->index, c->silver,
                      c->bronze, c->laps, (double)c->length);
         read_params(car, l);
+        read_gold(car, l);
         if (l->par.off)
             pclog::write("%s: license mode off %s (car %d: no safe profile, corner scale, slalom path, box stop or "
                          "guard; the computer drives as in a race)",
@@ -1175,6 +1476,15 @@ void pc_autopilot_license_take(RaceCarState *car)
     l->steerOffset = 0.0f;
     l->steerCarried = 0.0f;
     l->logged = false;
+    l->goldBraked = false;
+    l->goldLastD = -1.0f;
+    l->goldPassed = 0;
+    l->goldWorst = 0.0f;
+    l->goldWorstAt = -1;
+    l->goldAim = 0;
+    l->goldNext = 0;                            /* the points behind the car not passed this run */
+    while (l->goldNext < l->goldCount && l->goldPt[l->goldNext].at < car->st.lapDistance)
+        l->goldNext++;
 #ifdef GT3PC_LICENSE_TUNING
     {
         const char *s = getenv("GT3PC_LICENSE_FRAMES");
@@ -1185,6 +1495,14 @@ void pc_autopilot_license_take(RaceCarState *car)
 #endif
     if (l->par.off)
         return;
+    if (l->par.step != 0 && !l->stepped) {
+        AIDriver *ai = &car->ai;
+
+        l->stepFrom = ai->speedStep;
+        l->stepped = ai_step_speed(ai, l->par.step) != 0;
+        pclog::write("%s: pace step: car %d speedStep %d -> %d (step %d)", prefix(car), (int)car->st.carIndex,
+                     l->stepFrom, (int)ai->speedStep, l->par.step);
+    }
     if (l->par.corner != 1.0f && !l->cornered) {
         AIParams *p = &car->ai.params;
         const float was = p->cornerScale;
@@ -1228,6 +1546,10 @@ void pc_autopilot_license_give_back(RaceCarState *car)
         /* divided back: a change made meanwhile (ai_reduce_pace at the end) stays */
         l->cornered = false;
         car->ai.params.cornerScale /= l->par.corner;
+    }
+    if (l->stepped) {
+        l->stepped = false;
+        ai_step_speed(&car->ai, l->stepFrom - car->ai.speedStep);
     }
     if (l->boxKnown)
         car->ai.unk_AE = 0;                     /* the stop's approach (T366) left to the next take */
@@ -1382,10 +1704,49 @@ void pc_autopilot_license_guard(RaceCarState *car)
         else
             l->steerOffset = target;
     }
-    /* on the slalom path its speeds stand for the racing line's */
+    /* the gold path's speeds stand for the computer's (and the slalom
+     * path's); the deceleration measured while it brakes hard */
     float cap = 0.0f;
     bool capOn = false;
-    if (surface && speed > 1.0f && !sliding && in_path(l, st->lapDistance)
+    bool goldOn = false;
+    if (l->gold) {
+        if (l->goldBraked && car->dt > 0.0f && !sliding) {
+            float dec = (l->goldLastSpeed - speed) / car->dt;
+
+            if (dec > 0.0f) {
+                if (dec < kGoldDecelMin)
+                    dec = kGoldDecelMin;
+                if (dec > kGoldDecelMax)
+                    dec = kGoldDecelMax;
+                l->goldDecel += (dec - l->goldDecel) * kGoldDecelMean;
+            }
+        }
+        gold_points(car, l, speed);
+        bool curve;
+        const float g = gold_cap(l, st->lapDistance, &curve);
+        if (g >= 0.0f && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
+            goldOn = true;
+            cap = g;
+            if (speed < g) {
+                ai->throttle = 1.0f;
+                ai->brake = 0.0f;
+            } else if (speed <= g + kGoldOver) {
+                ai->throttle = (g + kGoldOver - speed) / kGoldOver;
+                ai->brake = 0.0f;
+            } else {
+                float b = curve ? kGoldCurveBrake : (speed - g) * kGoldHoldGain;
+
+                if (!curve && b < kGoldHoldMin)
+                    b = kGoldHoldMin;
+                if (b > 1.0f)
+                    b = 1.0f;
+                ai->throttle = 0.0f;
+                ai->brake = b;
+            }
+        }
+    }
+    /* on the slalom path its speeds stand for the racing line's */
+    if (!l->gold && surface && speed > 1.0f && !sliding && in_path(l, st->lapDistance)
         && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
         capOn = true;
         cap = corner_cap(l, st->lapDistance);
@@ -1422,6 +1783,10 @@ void pc_autopilot_license_guard(RaceCarState *car)
     const bool offCut = off >= kWheelsOut && ai->throttle > kOffThrottle;
     if (offCut)
         ai->throttle = kOffThrottle;
+    if (l->gold) {
+        l->goldBraked = ai->brake >= kGoldMeasureBrake && ai->throttle <= 0.0f;
+        l->goldLastSpeed = speed;
+    }
 #ifdef GT3PC_LICENSE_TUNING
     trace_frame(car, l, speed, act, side, off, slip);
     if (l->frames) {
@@ -1439,6 +1804,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
         g.brkIn = brkIn;
         g.cap = cap;
         g.capOn = capOn;
+        g.goldOn = goldOn;
         g.slideCut = slideCut;
         g.offCut = offCut;
         frame_trace(car, l, &g);
@@ -1448,6 +1814,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
     (void)hit;
     (void)thrIn;
     (void)capOn;
+    (void)goldOn;
 #endif
     if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && l->steerOffset == 0.0f)
         return;
@@ -1471,8 +1838,24 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
         st->steer -= l->steerCarried;
         l->steerCarried = 0.0f;
     }
-    if (!l->driving || l->par.off || l->segCount == 0 || st->finished != 0 || car->ai.line != kRacingLine
-        || car->ai.recover != 0)
+    if (!l->driving || l->par.off || st->finished != 0 || car->ai.line != kRacingLine || car->ai.recover != 0)
+        return;
+    /* the gold path: its offset added to the computer's own point, across
+     * the racing line there */
+    if (l->gold) {
+        const float d = st->lapDistance + look;
+        const float o = gold_offset(l, d);
+        float x, y, h, nx, ny;
+
+        if (gold_segment(l, d) < 0 || o == 0.0f
+            || line_frame(car->dc->GetEnemyLineProcessorOld(), l->goldNode, d, &x, &y, &h, &nx, &ny) < 0)
+            return;
+        *dx += nx * o;
+        *dy += ny * o;
+        l->goldAim++;
+        return;
+    }
+    if (l->segCount == 0)
         return;
     /* while the computer's own look-ahead point is on the path */
     if (path_offset(l, st->lapDistance + look) == 0.0f)

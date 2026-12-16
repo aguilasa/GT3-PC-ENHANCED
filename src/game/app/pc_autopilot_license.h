@@ -11,9 +11,9 @@
  *
  * On a course that is not dirt the take also makes the computer driver
  * careful (its AIParams: brakeScale at least 1.1, a braking margin;
- * slideThrottle and slideBrake x 1.3, a stronger lift and brake beyond the
- * steering limit; steerRate x 0.95); the give-back puts the original values
- * back.  ("PC: autopilot: safe profile ..." logs them.)
+ * slideThrottle x 1.3, a stronger lift beyond the steering limit, with
+ * slideBrake left as it is; steerRate x 0.95); the give-back puts the
+ * original values back.  ("PC: autopilot: safe profile ..." logs them.)
  *
  * The guard, each frame the autopilot drives the car of a test, after the
  * computer driver's decision and before it reaches the car: the four wheels
@@ -94,19 +94,26 @@
  * steering, offset included, so the offset adds up while the guard acts;
  * under 1: 1 - carry times the frame's offset is taken off again before
  * the computer steers, in pc_autopilot_license_aim, or in the guard when
- * the computer did not get there - 0, none of it carried), and `off', the
+ * the computer did not get there - 0, none of it carried), `off', the
  * licence mode turned off for the test (a test the computer passes on its
  * own and the licence mode slows: no safe profile, no corner scale, no
  * slalom path, no box stop and a guard that only logs - the computer
  * drives it as it drives a race; "PC: autopilot: license mode off <race>"
- * logs it at the take).  At the take they come from a constant table by the test's race
+ * logs it at the take), and `step', the test's pace step: the computer's
+ * corner speeds moved by that many speedSteps of 10 km/h (ai_step_speed,
+ * T367: within -2..2) from the take, moved back at the give-back (0: none;
+ * "PC: autopilot: pace step ..." logs it).  The FAST pace of
+ * [Game] AutopilotPace (the F2 menu) is never applied in a licence test:
+ * the test's own pace is these parameters and the gold path below ("PC:
+ * autopilot: pace fast ignored ..." at a take with the FAST bit on).  At
+ * the take they come from a constant table by the test's race
  * code ("LIB0006"; a test without an entry keeps the defaults above, which
  * leave the computer and the guard as they were), so a replay drives with
  * the same ones.  A test build - compiled with GT3PC_LICENSE_TUNING
  * defined (-DCMAKE_CXX_FLAGS="-m32 -DGT3PC_LICENSE_TUNING"), never the
  * delivery one - also reads GT3PC_LICENSE_PARAMS ("lat=16 clear=2.5 aim=1
- * brake=1.1 corner=1 carry=1 off=0": any of the seven, the rest kept), which
- * stands over the table for the parameter search, and GT3PC_LICENSE_TRACE
+ * brake=1.1 corner=1 carry=1 off=0 step=0": any of the eight, the rest
+ * kept), which stands over the table for the parameter search, and GT3PC_LICENSE_TRACE
  * ("<from> <to>", course distances in m: the guard's frames there, and
  * one a second while the car is under 2 m/s, as "PC: autopilot: trace
  * ...").  "PC: autopilot: license params <race> ... source <default|table|
@@ -118,7 +125,44 @@
  * course> guard <what it did> ..." - the course distance, the speed, the
  * offset from the racing line (left: +), the wheels the guard sees out
  * ahead, the surfaces under the wheels and the guard's action with the
- * inputs before and after it.  Neither trace changes what the guard does.
+ * inputs before and after it ("gold": the gold path's speeds below, its cap
+ * in `cap').  Neither trace changes what the guard does.
+ *
+ * The gold path ([Autopilot] LicenseGoldPath=on in gt3pc.ini, off by
+ * default; read at the take): a test with a gold-path table - a constant
+ * table by the race code: points in course order, each {course distance,
+ * target speed (km/h), offset from the racing line (m, left: +), gear (the
+ * human's, 0 none: logged only - the car's gearbox shifts by itself, and
+ * the computer's AIDriver.gear is only the display's suggestion, T363),
+ * mark (the stretch from it on: kerb or grass allowed,
+ * grass on purpose - for the guard; 0 none)}, and a scale on the speeds -
+ * is driven by it from the take on (not when the test's licence mode is
+ * off).  The target at course distance d: between two points, the higher
+ * of their speeds (rising, the car speeds up to the next one's; falling, it
+ * holds the first one's until the braking below); past the last point
+ * none.  The cap is the lowest of that and, for each point ahead within
+ * 250 m, the speed from which a braking of 0.85 times the measured
+ * deceleration ends at that point's speed (the deceleration starts at 10
+ * m/s^2 and follows the car's while the brake is at 0.9 or more and the
+ * throttle 0: a running mean, within 4 .. 14 m/s^2).  Under the cap, full
+ * throttle; up to 0.5 m/s over it the throttle eased to 0; beyond, no
+ * throttle and the brake (full while a point's braking sets the cap, else
+ * 0.15 per m/s over it, at least 0.15).  That stands
+ * for the computer's throttle and brake (and the slalom path's speeds)
+ * before the guard, which still acts on it as on the computer's; within
+ * 30 m of a stop test's box the stop's braking stands.  From the first
+ * point to the last the offset at the computer's look-ahead point is added
+ * to that point across the racing line (pc_autopilot_license_aim, in place
+ * of the slalom path).  "PC:
+ * autopilot: gold path <race> on|off ..." logs at the take whether it
+ * drives and its table; "gold point <i> at ..." the car's speed and offset
+ * as it passes each point, against the point's; "gold path: ..." at the
+ * run's end the points passed and the largest speed difference.  The test
+ * build also reads GT3PC_LICENSE_GOLD: "off" or "on" over the key, or a
+ * table, "<scale> <m> <km/h> <offset> <gear> <mark> ..." (up to 64
+ * points), which turns it on and stands over the constant table for the
+ * test that runs.  The table, the key and the replayed inputs being the
+ * same, a replay drives the same.
  *
  * The direct start (the test build only): a licence test's code in the
  * environment (the variable is named where the test build reads it,
@@ -155,7 +199,8 @@ struct PcLicenseContext {
     int         bronze;
     bool        dirt;                       /* DynamicsConductor::isDirtCourse */
     int         pylons;                     /* the runway's objects (Runway.objectCount) */
-    int         laps;                       /* RaceRuleOptions.laps */
+    int         laps;                       /* the race record's numberOfLaps, by pc_race_laps (RaceRuleOptions.laps
+                                               without the record) */
     float       length;                     /* the lap's length, m */
 };
 
@@ -169,6 +214,7 @@ struct PcLicenseParams {
     float carry;                                /* the share of the guard's steering offset carried to the
                                                    next frame: 1 all of it, 0 none */
     bool  off;                                  /* the licence mode off: the computer drives as in a race */
+    int   step;                                 /* the pace step: speedSteps of 10 km/h on the corner speeds */
 };
 
 /* The context of car `carIndex', NULL when it has none. */

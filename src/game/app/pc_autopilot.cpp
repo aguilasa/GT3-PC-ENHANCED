@@ -19,6 +19,7 @@
 #include "platform/settings.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include <mutex>
 #include <vector>
@@ -139,8 +140,14 @@ void pace_take(RaceCarState *car, ApCar *a)
     AIDriver *ai = &car->ai;
     AIParams *p = &ai->params;
 
-    if (a->paced || pc_autopilot_license((int)car->st.carIndex) != NULL)
-        return;                                 /* the licence tests keep the computer's pace */
+    if (a->paced)
+        return;
+    if (pc_autopilot_license((int)car->st.carIndex) != NULL) {
+        /* the licence tests keep their own pace (the F2 menu's FAST too) */
+        pclog::write("%s: pace fast ignored: car %d frame %d (a licence test keeps its own pace)", prefix(car),
+                     (int)car->st.carIndex, a->frame);
+        return;
+    }
     a->paced = true;
     a->paceBrake = p->brakeScale;
     a->paceSlideThrottle = p->slideThrottle;
@@ -196,8 +203,16 @@ void pc_autopilot_input(RaceInput *ri, CarInput *in)
                 on = !on;
         autopilot::set_wanted(on);
     }
-    if (g_liveFrame == 0)
+    if (g_liveFrame == 0) {
         g_paceFast = settings::autopilot_pace_fast();   /* once, at the race's start */
+#ifdef GT3PC_LICENSE_TUNING
+        /* the test build: GT3PC_AUTOPILOT_PACE (fast | normal) over the setting */
+        if (const char *e = getenv("GT3PC_AUTOPILOT_PACE")) {
+            g_paceFast = strcmp(e, "fast") == 0;
+            pclog::write("PC: autopilot: pace %s (GT3PC_AUTOPILOT_PACE)", g_paceFast ? "fast" : "normal");
+        }
+#endif
+    }
     g_liveFrame++;
     if (g_paceFast)
         in->flags |= CAR_INPUT_AUTOPILOT_FAST;
