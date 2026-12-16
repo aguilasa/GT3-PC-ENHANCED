@@ -14,6 +14,8 @@
 #include "game/race/ai/T368_enemy_lines.h"              /* CourseLines, Line, LineNode */
 #include "game/race/ai/T369_line_select.h"              /* lines_select */
 #include "game/race/ai/T371_line_segment.h"             /* line_point_at */
+#include "game/app/pc_course_pick.h"                    /* pc_race_laps */
+#include "game/data/T484_race_database.h"               /* RaceDataBase (event->numberOfLaps) */
 #include "game/race/dynamics/T305_dynamics_conductor.h" /* DynamicsConductor (getRules, isDirtCourse) */
 #include "game/race/dynamics/T326_race_rule_options.h"  /* RaceRuleOptions (licenseType, laps) */
 #include "game/race/dynamics/dynamics_conductor_internal.h" /* car_stopped_in_box */
@@ -33,8 +35,11 @@ namespace {
 constexpr float kMsToKmh = 3.6f;
 
 /* The safe profile: the braking margin (AIParams.brakeScale at least this),
- * the lift and brake beyond the steering limit (slideThrottle, slideBrake
- * times this) and the steering speed (steerRate times this). */
+ * the lift beyond the steering limit (slideThrottle times this) and the
+ * steering speed (steerRate times this).  slideBrake, the brake beyond the
+ * steering limit, is left as it is: the licence tests' drivers have it at 0,
+ * which a factor keeps at 0, and a brake there would change the tests'
+ * results. */
 constexpr float kSafeBrakeScale = 1.10f;
 constexpr float kSafeSlide = 1.3f;
 constexpr float kSafeSteerRate = 0.95f;
@@ -192,7 +197,7 @@ struct LicCar {
     PcLicenseParams par;                        /* the test's parameters, set with the context */
     bool  driving;                              /* the autopilot drives (take .. give-back) */
     bool  profiled;                             /* the safe profile applied: the originals below kept */
-    float brakeScale, slideThrottle, slideBrake, steerRate;
+    float brakeScale, slideThrottle, steerRate;
     bool  headingKnown;                         /* heading holds the last frame's */
     float heading;                              /* the velocity's heading, rad */
     float steerOffset;                          /* added to the computer's steering, rad */
@@ -261,7 +266,12 @@ void read_context(RaceCarState *car, PcLicenseContext *c)
     c->bronze = org->getTargetTime(3);
     c->dirt = dc->isDirtCourse() != 0;
     c->pylons = runway != NULL && data->objs != NULL ? (int)runway->objectCount : 0;   /* setupRigidBodies' */
-    c->laps = rules->laps;
+    /* the race's own laps, as DynamicsConductor::attach sets them before it
+     * clears them for a race behind a menu (the replay the test plays
+     * after its result): the same count live and in every replay */
+    c->laps = org->raceDB != NULL && org->raceDB->event != NULL
+                  ? pc_race_laps(org, org->raceDB->event->numberOfLaps)
+                  : rules->laps;
     c->length = runway != NULL ? runway->lapLength : 0.0f;
 }
 
@@ -1187,18 +1197,16 @@ void pc_autopilot_license_take(RaceCarState *car)
         l->profiled = true;
         l->brakeScale = p->brakeScale;
         l->slideThrottle = p->slideThrottle;
-        l->slideBrake = p->slideBrake;
         l->steerRate = p->steerRate;
         if (p->brakeScale < l->par.brake)
             p->brakeScale = l->par.brake;
         p->slideThrottle *= kSafeSlide;
-        p->slideBrake *= kSafeSlide;
         p->steerRate *= kSafeSteerRate;
         pclog::write("%s: safe profile: car %d brakeScale %.3f -> %.3f, slideThrottle %.3f -> %.3f, slideBrake %.3f "
-                     "-> %.3f, steerRate %.3f -> %.3f",
+                     "(kept), steerRate %.3f -> %.3f",
                      prefix(car), (int)car->st.carIndex, (double)l->brakeScale, (double)p->brakeScale,
-                     (double)l->slideThrottle, (double)p->slideThrottle, (double)l->slideBrake,
-                     (double)p->slideBrake, (double)l->steerRate, (double)p->steerRate);
+                     (double)l->slideThrottle, (double)p->slideThrottle, (double)p->slideBrake,
+                     (double)l->steerRate, (double)p->steerRate);
     }
 }
 
@@ -1226,7 +1234,6 @@ void pc_autopilot_license_give_back(RaceCarState *car)
         l->profiled = false;
         p->brakeScale = l->brakeScale;
         p->slideThrottle = l->slideThrottle;
-        p->slideBrake = l->slideBrake;
         p->steerRate = l->steerRate;
     }
 }
