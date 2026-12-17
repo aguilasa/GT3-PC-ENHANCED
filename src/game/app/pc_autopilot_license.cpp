@@ -364,10 +364,81 @@ constexpr GoldPoint kGoldIB7[] = {
                                                     the integrated metre +13.6 m raw */
 };
 
+/* S-2, Seattle Circuit II, Ford GT40: a kink left under the flyover with the
+ * guard-rail tight on the right at its exit (245-260 m), where the computer
+ * crashed every time - it braked only inside the kink, one racing-line node
+ * ahead.  The human brakes firmly from 192 to 160 km/h just past the 50 m
+ * board, holds 160-167 through the apex on the left kerb and stays left of
+ * the centre to about 260 m.  The calibration: video L, game = L - 3:05.4,
+ * the speeds of the annex's table and of its every-2 s list; each metre is
+ * the integrated one stretched between the start and the finish (3863.2 m,
+ * -157.6 m raw); the kink's peak, the one reference inside it, -38.9 m raw
+ * and -31.8 m stretched.  The kink: the human's speeds, the braking point
+ * before 205.82 m (where the computer's own braking began), the aim 3 m
+ * left of the racing line through the apex and the wall probe from the
+ * apex to the exit.  On to game 69.4 s the computer's speeds (a point with
+ * no speed).  The bends of 71.4-79.4 s: at the human's 168, 118, 76 and 88
+ * km/h the car slid wide and hit the wall at 3174.72 m; lower speeds, two
+ * points between the annex's instants: 93.852 s, bronze (95.0). */
+constexpr GoldPoint kGoldS2[] = {
+    { 69.1f, 169.0f, 0.0f, 3, kGoldMarkNone },  /* "reta" L game 1.59, 169 km/h 3rd: 69.1 m stretched (the finish
+                                                   -157.6 m raw) */
+    { 119.9f, 182.0f, 0.0f, 3, kGoldMarkNone }, /* "reta" game 2.59, 182 3rd (the 100 m board): 119.9 m, the same
+                                                   stretch (the finish -157.6 m raw) */
+    { 181.8f, 192.0f, 0.0f, 3, kGoldMarkNone }, /* "fim da reta (pico)" game 3.73, 192 3rd: 181.8 m; the peak
+                                                   -38.9 m raw, -31.8 m stretched */
+    { 208.9f, 166.0f, 3.0f, 3, kGoldMarkNone }, /* "ponto de frenagem" game 4.25, 166: 208.9 m; the peak -31.8 m
+                                                   stretched; the aim 3 m left (the annex: left of the centre
+                                                   to about 260 m) */
+    { 221.2f, 160.0f, 3.0f, 3, kGoldMarkWall }, /* "ponto de frenagem" game 4.51, 160 (apex 4.5-4.8 s, 160-162 on
+                                                   the left kerb): 221.2 m; the peak -31.8 m stretched */
+    { 244.1f, 162.0f, 3.0f, 3, kGoldMarkWall }, /* "saida (muro a direita)" game 5.0, 162: 244.1 m; the peak
+                                                   -31.8 m stretched */
+    { 272.7f, 167.0f, 0.0f, 3, kGoldMarkNone }, /* "saida (muro a direita)" game 5.6, 167: 272.7 m, stretched
+                                                   (the finish -157.6 m raw) */
+    { 296.4f, 160.0f, 0.0f, 3, kGoldMarkNone }, /* "sob o viaduto" game 6.1, 160: 296.4 m, the same stretch */
+    { 344.4f, 0.0f, 0.0f, 3, kGoldMarkNone },   /* "sob o viaduto" game 7.1, 172: 344.4 m, the same stretch; no speed
+                                                   held: the computer's to game 69.4 */
+    { 3010.2f, 218.0f, 0.0f, 4, kGoldMarkNone }, /* game 69.4, 218 4th: 3010.2 m stretched (the finish -157.6 m
+                                                    raw) */
+    { 3090.0f, 190.0f, 0.0f, 0, kGoldMarkNone }, /* between game 69.4 (218, 3010.2 m) and 71.4 (168, 3121.9 m), the
+                                                    same stretch: the braking begun before the turn-in */
+    { 3121.9f, 150.0f, 0.0f, 3, kGoldMarkNone }, /* game 71.4, 168 3rd: 3121.9 m, the same stretch; 150 */
+    { 3160.0f, 125.0f, 0.0f, 0, kGoldMarkNone }, /* between game 71.4 (168, 3121.9 m) and 73.4 (118, 3204.8 m), the
+                                                    same stretch: the car held off the wall */
+    { 3204.8f, 112.0f, 0.0f, 2, kGoldMarkNone }, /* game 73.4, 118 2nd: 3204.8 m, the same stretch; 112 */
+    { 3317.1f, 72.0f, 0.0f, 2, kGoldMarkNone },  /* game 77.4, 76 2nd (the slowest bend): 3317.1 m, the same
+                                                    stretch; 72 */
+    { 3364.6f, 84.0f, 0.0f, 2, kGoldMarkNone },  /* game 79.4, 88 2nd: 3364.6 m, the same stretch; 84 */
+    { 3421.6f, 0.0f, 0.0f, 2, kGoldMarkNone },   /* game 81.3, 119 2nd: 3421.6 m, the same stretch; no speed held:
+                                                    the computer's to the finish */
+};
+
+/* R-2, the second half of Smokey Mountain, Corolla, on dirt: the human runs
+ * 169-172 km/h in 5th through the covered gallery (about 537-692 m in the
+ * annex), on its left half, without lifting.  The computer swung from side
+ * to side on full throttle in its slides there and hit the gallery's side
+ * at 634.76 m; the table lifts the throttle in a slide over that stretch
+ * (kGoldMarkDirtLift) and leaves the speeds to the computer (40.214 s, slow
+ * against bronze's 31.8): the human's speeds at 0.8, 0.9 and 1.0 took
+ * 49.598, 55.787 and 49.776 s.  The calibration: video Y, game = Y - 57:11.4;
+ * one reference, the computer's lowest speed in the gentle bend (232.6 m),
+ * -70.7 m raw, none stretched. */
+constexpr GoldPoint kGoldR2[] = {
+    { 440.0f, 0.0f, 0.0f, 4, kGoldMarkDirtLift }, /* in "subida / reta" Y game 8.6 -> 12.6, 146 -> 163 km/h, 4th -> 5th
+                                                     (integrated 312.4 -> 484.1 m; the gentle bend -70.7 m raw):
+                                                     the start of the slides before the gallery */
+    { 612.35f, 0.0f, 0.0f, 5, kGoldMarkNone },    /* in "entrada da galeria" Y game 13.6 -> 15.1, 169, 5th
+                                                     (integrated 530.2 -> 600.6 m; the gentle bend -70.7 m raw):
+                                                     the computer's first knock on the right, the lift's end */
+};
+
 constexpr GoldTable kGoldTable[] = {
     { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
     { "LIB0006", 0.97f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
     { "LIB0007", 0.95f, (int)(sizeof kGoldIB7 / sizeof kGoldIB7[0]), kGoldIB7 },
+    { "L0S0002", 1.0f, (int)(sizeof kGoldS2 / sizeof kGoldS2[0]), kGoldS2 },
+    { "L0R0002", 1.0f, (int)(sizeof kGoldR2 / sizeof kGoldR2[0]), kGoldR2 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
