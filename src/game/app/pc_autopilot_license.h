@@ -127,7 +127,8 @@
  * ahead, the surfaces under the wheels and the guard's action with the
  * inputs before and after it ("gold": the gold path's speeds below, its cap
  * in `cap'; "kerb": no brake for the wheels ahead on a kerb stretch;
- * "dirtlift": the throttle capped for a slide on dirt), then "mark <n>",
+ * "dirtlift": the throttle capped for a slide on dirt; "grass": wheels off
+ * on a grass-on-purpose stretch, the throttle not capped), then "mark <n>",
  * the gold path's marks on the car's stretch (0 none).  Neither trace
  * changes what the guard does.
  *
@@ -139,7 +140,8 @@
  * the computer's AIDriver.gear is only the display's suggestion, T363),
  * mark (for the guard on the stretch from it to the next point, the sum of:
  * 1 kerb or grass allowed - wheels seen out ahead only cut the throttle,
- * no brake added; 2 grass on purpose - logged only; 4 the wheels ahead also
+ * no brake added; 2 grass on purpose - wheels off the course do not cap
+ * the throttle; 4 the wheels ahead also
  * out where they or the body's side cross a solid wall; 8 on dirt, the
  * throttle at most 0.3 while the car slides; 0 none: the guard as
  * elsewhere)}, and a scale on the speeds - is driven by it from the take on

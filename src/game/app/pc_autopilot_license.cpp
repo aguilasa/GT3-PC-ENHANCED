@@ -211,7 +211,8 @@ constexpr float kGoldHoldMin = 0.15f;
  * one; nothing changes elsewhere):
  *   kGoldMarkKerb: kerb or grass allowed - wheels seen out ahead only cut
  *     the throttle, the guard adds no brake;
- *   kGoldMarkGrass: grass on purpose (logged only: the guard as elsewhere);
+ *   kGoldMarkGrass: grass on purpose - wheels off the course do not cap the
+ *     throttle at kOffThrottle (the guard's other actions as elsewhere);
  *   kGoldMarkWall: the wheels ahead also out where their path, or the body's
  *     side beyond them (kBodyMargin), crosses a solid wall of the course (a
  *     guard-rail or a pillar the road's surface does not show);
@@ -586,6 +587,7 @@ struct GuardFrame {
     bool  goldOn;                               /* the gold path's speeds stood for the computer's */
     bool  slideCut;                             /* the brake capped for a slide */
     bool  offCut;                               /* the throttle capped with wheels off */
+    bool  grassKept;                            /* wheels off on a grass stretch: the throttle not capped */
     int   mark;                                 /* the gold path's marks on the car's stretch */
     bool  kerbOnly;                             /* wheels out ahead on a kerb stretch: no brake added */
     bool  dirtLift;                             /* the throttle capped for a slide on dirt */
@@ -599,7 +601,8 @@ struct GuardFrame {
  * the road's attr under each wheel now (-1 off the road), the wheels off
  * the course, and what the guard did (ahead: the throttle cut and the brake
  * for the wheels ahead; slide: the brake capped; offthr: the throttle
- * capped with wheels off; kerb: no brake for the wheels ahead on a kerb
+ * capped with wheels off; grass: the wheels off on a grass-on-purpose
+ * stretch, the throttle not capped; kerb: no brake for the wheels ahead on a kerb
  * stretch; dirtlift: the throttle capped for a slide on dirt; path: the
  * slalom path's speeds; gold: the gold path's speeds; steer: the steering
  * offset) with the inputs before and after it, and the gold path's marks
@@ -643,6 +646,8 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             strcat(what, ",slide");
         if (g->offCut)
             strcat(what, ",offthr");
+        if (g->grassKept)
+            strcat(what, ",grass");
         if (g->kerbOnly)
             strcat(what, ",kerb");
         if (g->dirtLift)
@@ -2011,7 +2016,10 @@ void pc_autopilot_license_guard(RaceCarState *car)
                           && ai->throttle > kDirtSlideThrottle;
     if (dirtLift)
         ai->throttle = kDirtSlideThrottle;
-    const bool offCut = off >= kWheelsOut && ai->throttle > kOffThrottle;
+    /* on a stretch marked grass on purpose, wheels off keep the throttle */
+    const bool offWould = off >= kWheelsOut && ai->throttle > kOffThrottle;
+    const bool grassKept = offWould && (mark & kGoldMarkGrass) != 0;
+    const bool offCut = offWould && !grassKept;
     if (offCut)
         ai->throttle = kOffThrottle;
     if (l->gold) {
@@ -2038,6 +2046,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
         g.goldOn = goldOn;
         g.slideCut = slideCut;
         g.offCut = offCut;
+        g.grassKept = grassKept;
         g.mark = mark;
         g.kerbOnly = kerbOnly;
         g.dirtLift = dirtLift;
