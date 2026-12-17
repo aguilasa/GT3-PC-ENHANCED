@@ -126,7 +126,10 @@
  * offset from the racing line (left: +), the wheels the guard sees out
  * ahead, the surfaces under the wheels and the guard's action with the
  * inputs before and after it ("gold": the gold path's speeds below, its cap
- * in `cap').  Neither trace changes what the guard does.
+ * in `cap'; "kerb": no brake for the wheels ahead on a kerb stretch;
+ * "dirtlift": the throttle capped for a slide on dirt), then "mark <n>",
+ * the gold path's marks on the car's stretch (0 none).  Neither trace
+ * changes what the guard does.
  *
  * The gold path ([Autopilot] LicenseGoldPath=on in gt3pc.ini, off by
  * default; read at the take): a test with a gold-path table - a constant
@@ -134,13 +137,19 @@
  * target speed (km/h), offset from the racing line (m, left: +), gear (the
  * human's, 0 none: logged only - the car's gearbox shifts by itself, and
  * the computer's AIDriver.gear is only the display's suggestion, T363),
- * mark (the stretch from it on: kerb or grass allowed,
- * grass on purpose - for the guard; 0 none)}, and a scale on the speeds -
- * is driven by it from the take on (not when the test's licence mode is
- * off).  The target at course distance d: between two points, the higher
- * of their speeds (rising, the car speeds up to the next one's; falling, it
- * holds the first one's until the braking below); past the last point
- * none.  The cap is the lowest of that and, for each point ahead within
+ * mark (for the guard on the stretch from it to the next point, the sum of:
+ * 1 kerb or grass allowed - wheels seen out ahead only cut the throttle,
+ * no brake added; 2 grass on purpose - logged only; 4 the wheels ahead also
+ * out where they or the body's side cross a solid wall; 8 on dirt, the
+ * throttle at most 0.3 while the car slides; 0 none: the guard as
+ * elsewhere)}, and a scale on the speeds - is driven by it from the take on
+ * (not when the test's licence mode is off).  A point whose target speed is
+ * 0 holds none: no target on the stretches from and to it and no braking
+ * toward it, so a table may only mark stretches.  The target at course
+ * distance d: between two points that hold a speed, the higher of their
+ * speeds (rising, the car speeds up to the next one's; falling, it holds
+ * the first one's until the braking below); past the last point none.  The
+ * cap is the lowest of that and, for each point ahead within
  * 250 m, the speed from which a braking of 0.85 times the measured
  * deceleration ends at that point's speed (the deceleration starts at 10
  * m/s^2 and follows the car's while the brake is at 0.9 or more and the
@@ -157,7 +166,8 @@
  * autopilot: gold path <race> on|off ..." logs at the take whether it
  * drives and its table; "gold point <i> at ..." the car's speed and offset
  * as it passes each point, against the point's; "gold path: ..." at the
- * run's end the points passed and the largest speed difference.  The test
+ * run's end the points passed and the largest speed difference (a point
+ * that holds no speed logged, not counted).  The test
  * build also reads GT3PC_LICENSE_GOLD: "off" or "on" over the key, or a
  * table, "<scale> <m> <km/h> <offset> <gear> <mark> ..." (up to 64
  * points), which turns it on and stands over the constant table for the

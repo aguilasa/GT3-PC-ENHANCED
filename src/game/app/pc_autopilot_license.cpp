@@ -206,16 +206,35 @@ constexpr float kGoldCurveBrake = 1.0f;
 constexpr float kGoldHoldGain = 0.15f;
 constexpr float kGoldHoldMin = 0.15f;
 
-/* A gold-path point: the marks name the stretch from it on for the guard
- * (kGoldMarkKerb: kerb or grass allowed, kGoldMarkGrass: grass on
- * purpose). */
-enum GoldMark { kGoldMarkNone = 0, kGoldMarkKerb = 1, kGoldMarkGrass = 2 };
+/* A gold-path point: its mark, the sum of the bits below, names what the
+ * guard does on the stretch from it to the next point (none past the last
+ * one; nothing changes elsewhere):
+ *   kGoldMarkKerb: kerb or grass allowed - wheels seen out ahead only cut
+ *     the throttle, the guard adds no brake;
+ *   kGoldMarkGrass: grass on purpose (logged only: the guard as elsewhere);
+ *   kGoldMarkWall: the wheels ahead also out where their path, or the body's
+ *     side beyond them (kBodyMargin), crosses a solid wall of the course (a
+ *     guard-rail or a pillar the road's surface does not show);
+ *   kGoldMarkDirtLift: on dirt, the throttle at most kDirtSlideThrottle while
+ *     the car slides (its body slip angle above kSlideAngle).
+ * A point whose target speed is 0 holds none: no target on the stretches
+ * from and to it, no braking toward it (a table may mark stretches and leave
+ * the speeds to the computer). */
+enum GoldMark {
+    kGoldMarkNone = 0,
+    kGoldMarkKerb = 1,
+    kGoldMarkGrass = 2,
+    kGoldMarkWall = 4,
+    kGoldMarkDirtLift = 8,
+};
+/* the throttle's limit while the car slides on dirt (kGoldMarkDirtLift) */
+constexpr float kDirtSlideThrottle = 0.3f;
 struct GoldPoint {
     float at;                                   /* course distance, m */
     float kmh;                                  /* the target speed, km/h (times the table's scale) */
     float off;                                  /* the offset from the racing line, m (left: +) */
     int   gear;                                 /* the gear the human used (0: none given); logged only */
-    int   mark;                                 /* GoldMark */
+    int   mark;                                 /* GoldMark bits */
 };
 struct GoldTable {
     const char      *race;
@@ -445,6 +464,9 @@ struct GuardFrame {
     bool  goldOn;                               /* the gold path's speeds stood for the computer's */
     bool  slideCut;                             /* the brake capped for a slide */
     bool  offCut;                               /* the throttle capped with wheels off */
+    int   mark;                                 /* the gold path's marks on the car's stretch */
+    bool  kerbOnly;                             /* wheels out ahead on a kerb stretch: no brake added */
+    bool  dirtLift;                             /* the throttle capped for a slide on dirt */
 };
 
 /* The test build's per-frame trace: GT3PC_LICENSE_FRAMES set (not "0")
@@ -455,9 +477,11 @@ struct GuardFrame {
  * the road's attr under each wheel now (-1 off the road), the wheels off
  * the course, and what the guard did (ahead: the throttle cut and the brake
  * for the wheels ahead; slide: the brake capped; offthr: the throttle
- * capped with wheels off; path: the slalom path's speeds; gold: the gold
- * path's speeds; steer: the steering offset) with the inputs before and
- * after it. */
+ * capped with wheels off; kerb: no brake for the wheels ahead on a kerb
+ * stretch; dirtlift: the throttle capped for a slide on dirt; path: the
+ * slalom path's speeds; gold: the gold path's speeds; steer: the steering
+ * offset) with the inputs before and after it, and the gold path's marks
+ * on the car's stretch ("mark", 0 none). */
 void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
 {
     const DynCarState *st = &car->st;
@@ -487,7 +511,7 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             ahead[k][i] = g->mask[k] < 0 ? '-' : (g->mask[k] >> i & 1) != 0 ? '1' : '0';
         ahead[k][4] = '\0';
     }
-    char what[48] = "";
+    char what[80] = "";
     if (g->guardOff)
         strcpy(what, "off");
     else {
@@ -497,6 +521,10 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             strcat(what, ",slide");
         if (g->offCut)
             strcat(what, ",offthr");
+        if (g->kerbOnly)
+            strcat(what, ",kerb");
+        if (g->dirtLift)
+            strcat(what, ",dirtlift");
         if (g->capOn)
             strcat(what, ",path");
         if (g->goldOn)
@@ -514,11 +542,11 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
         snprintf(latText, sizeof latText, "%.2f", (double)lat);
     const char *at = g->hit == 0 ? "0.4" : g->hit == 1 ? "0.8" : g->hit == 2 ? "1.2" : "-";
     pclog::write("%s: frame %d %.2f m %.1f km/h lat %s ahead %s %s %s at %s attr %d %d %d %d off %d guard %s "
-                 "act %.2f side %d throttle %.2f %.2f brake %.2f %.2f offset %.3f slip %.3f cap %.1f (car %d)",
+                 "act %.2f side %d throttle %.2f %.2f brake %.2f %.2f offset %.3f slip %.3f cap %.1f mark %d (car %d)",
                  prefix(car), n, (double)st->lapDistance, (double)(g->speed * kMsToKmh), latText, ahead[0],
                  ahead[1], ahead[2], at, attr[0], attr[1], attr[2], attr[3], g->off, what, (double)g->act, g->side,
                  (double)g->thrIn, (double)ai->throttle, (double)g->brkIn, (double)ai->brake,
-                 (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), (int)st->carIndex);
+                 (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), g->mark, (int)st->carIndex);
 }
 #endif
 
@@ -715,10 +743,56 @@ bool point_out(RaceCourse *course, int *sector, float x, float y, float z, bool 
     return surface && ground_is_off_course(&c) != 0;
 }
 
+/* A chord (ax, ay) -> (bx, by) of the plane (world x, y) against the
+ * course's solid walls, as the car boxes meet them (T376: a wall vertex and
+ * the next one on its polyline; crossed from its outer side to its inner
+ * one; a non-solid wall ignored). */
+struct WallProbe {
+    float ax, ay, bx, by;
+    bool  crossed;
+};
+
+void wall_probe_cb(const WallSeg *w, void *ctx)
+{
+    WallProbe *p = (WallProbe *)ctx;
+
+    if (p->crossed || (w->flags & WALL_SOFT) != 0)
+        return;
+    const WallSeg *n = w + 1;
+    if (w->link < 0)
+        n += w->link;
+    const float wx = w->x, wy = -w->z;
+    const float sx = n->x - wx, sy = -n->z - wy;
+    const float s0 = sx * (p->ay - wy) - sy * (p->ax - wx);    /* > 0: outside */
+    const float s1 = sx * (p->by - wy) - sy * (p->bx - wx);
+    if (!(s0 > 0.0f && s1 < 0.0f))
+        return;
+    /* within the segment: its ends on either side of the chord */
+    const float cx = p->bx - p->ax, cy = p->by - p->ay;
+    const float e0 = cx * (wy - p->ay) - cy * (wx - p->ax);
+    const float e1 = cx * (-n->z - p->ay) - cy * (n->x - p->ax);
+    if ((e0 > 0.0f && e1 > 0.0f) || (e0 < 0.0f && e1 < 0.0f))
+        return;
+    p->crossed = true;
+}
+
+/* The chord from (ax, ay) to (bx, by) crosses a solid wall (the walls
+ * listed for the course's sector hint and its neighbours). */
+bool wall_crossed(RaceCourse *course, int sector, float ax, float ay, float bx, float by)
+{
+    WallProbe p = { ax, ay, bx, by, false };
+
+    course->forEachPoint(wall_probe_cb, &p, sector, ax < bx ? ax : bx, -(ay > by ? ay : by), ax > bx ? ax : bx,
+                         -(ay < by ? ay : by));
+    return p.crossed;
+}
+
 /* The wheels (bits 0..3: FL FR RL RR) off the course t s ahead along the
  * car's arc: its speed, its velocity's heading and that heading's turn rate
- * kept. */
-int wheels_out(RaceCarState *car, const LicCar *l, float t, float speed, float heading, float turn, bool surface)
+ * kept.  `walls': a wheel whose path there, or the body's side beyond it,
+ * crosses a solid wall counts as out too. */
+int wheels_out(RaceCarState *car, const LicCar *l, float t, float speed, float heading, float turn, bool surface,
+               bool walls)
 {
     const DynCarState *st = &car->st;
     const float a = turn * t;                    /* the heading's change */
@@ -755,6 +829,15 @@ int wheels_out(RaceCarState *car, const LicCar *l, float t, float speed, float h
             || point_out(car->course, &sector, st->pos[0] + dx + ox * ca - oy * sa,
                          st->pos[1] + dy + ox * sa + oy * ca, z, false))
             out |= 1 << i;
+        if (walls && (out & 1 << i) == 0) {
+            const int hint = car->contact[i].sector;
+            const float nx = st->pos[0] + w->offX, ny = st->pos[1] + w->offY;
+
+            if (wall_crossed(car->course, hint, nx, ny, x, y)
+                || wall_crossed(car->course, hint, x, y, st->pos[0] + dx + ox * ca - oy * sa,
+                                st->pos[1] + dy + ox * sa + oy * ca))
+                out |= 1 << i;
+        }
         /* a pylon: an obstacle as the road's edge is */
         for (int j = 0; j < l->pylonCount && (out & 1 << i) == 0; j++) {
             const Pylon *p = &l->pylon[j];
@@ -994,13 +1077,15 @@ float gold_cap(const LicCar *l, float d, bool *curve)
     float cap = -1.0f;
 
     *curve = false;
-    if (i >= 0 && i + 1 < n) {
+    if (i >= 0 && i + 1 < n && l->goldV[i] > 0.0f && l->goldV[i + 1] > 0.0f) {
         cap = l->goldV[i] > l->goldV[i + 1] ? l->goldV[i] : l->goldV[i + 1];
     }
     const float a = kGoldDecelShare * l->goldDecel;
     for (int j = 0; j < n; j++) {
         float ahead = l->goldPt[j].at - d;
 
+        if (l->goldV[j] <= 0.0f)
+            continue;                           /* a point that holds no speed */
         if (ahead <= 0.0f && l->ctx.length > 0.0f)
             ahead += l->ctx.length;
         if (ahead <= 0.0f || ahead > kGoldReach)
@@ -1012,6 +1097,17 @@ float gold_cap(const LicCar *l, float d, bool *curve)
         }
     }
     return cap;
+}
+
+/* The gold path's marks at course distance d: its stretch's point's (0
+ * without the gold path, before its first point or past its last). */
+int gold_mark(const LicCar *l, float d)
+{
+    if (!l->gold)
+        return kGoldMarkNone;
+    const int i = gold_segment(l, d);
+
+    return i >= 0 && i + 1 < l->goldCount ? l->goldPt[i].mark : kGoldMarkNone;
 }
 
 /* The gold path's offset from the racing line at course distance d (m,
@@ -1055,11 +1151,14 @@ void gold_points(RaceCarState *car, LicCar *l, float speed)
                 latKnown = true;
             }
         }
-        if (l->goldPassed == 0 || fabsf(kmh - target) > l->goldWorst) {
-            l->goldWorst = fabsf(kmh - target);
-            l->goldWorstAt = i;
+        /* a point that holds no speed is logged, not counted */
+        if (target > 0.0f) {
+            if (l->goldPassed == 0 || fabsf(kmh - target) > l->goldWorst) {
+                l->goldWorst = fabsf(kmh - target);
+                l->goldWorstAt = i;
+            }
+            l->goldPassed++;
         }
-        l->goldPassed++;
         fpu::DefaultFpuMode fpu_guard;
         char latText[16] = "-";
         if (latKnown)
@@ -1670,9 +1769,12 @@ void pc_autopilot_license_guard(RaceCarState *car)
     int side = 0;
     int mask[kAheadCount] = { -1, -1, -1 };     /* the trace's: each time ahead probed */
     int hit = -1;
+    /* the gold path's marks on the car's stretch (none elsewhere) */
+    const int mark = gold_mark(l, st->lapDistance);
+    const bool walls = (mark & kGoldMarkWall) != 0;
     if (speed > 1.0f) {
         for (int k = 0; k < kAheadCount; k++) {
-            const int m = wheels_out(car, l, kAhead[k], speed, heading, turn, surface);
+            const int m = wheels_out(car, l, kAhead[k], speed, heading, turn, surface, walls);
 
             mask[k] = m;
             if (bits(m) >= kWheelsOut) {
@@ -1685,7 +1787,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
 #ifdef GT3PC_LICENSE_TUNING
         /* the trace shows the times beyond the nearest too (nothing acts on them) */
         for (int k = hit + 1; l->frames && hit >= 0 && k < kAheadCount; k++)
-            mask[k] = wheels_out(car, l, kAhead[k], speed, heading, turn, surface);
+            mask[k] = wheels_out(car, l, kAhead[k], speed, heading, turn, surface, walls);
 #endif
     }
     const bool sliding = fabsf(slip) > kSlideAngle;
@@ -1770,9 +1872,11 @@ void pc_autopilot_license_guard(RaceCarState *car)
             ai->brake = 0.0f;
         }
     }
+    /* a stretch marked kerb or grass allowed: the throttle cut, no brake */
+    const bool kerbOnly = act > 0.0f && (mark & kGoldMarkKerb) != 0;
     if (act > 0.0f) {
         ai->throttle *= 1.0f - act;
-        if (ai->brake < act * kGuardBrake)
+        if (!kerbOnly && ai->brake < act * kGuardBrake)
             ai->brake = act * kGuardBrake;
     }
     /* near the box the stop's braking stands */
@@ -1780,6 +1884,11 @@ void pc_autopilot_license_guard(RaceCarState *car)
     const bool slideCut = sliding && ai->brake > kSlideBrake && !stopNear;
     if (slideCut)
         ai->brake = kSlideBrake;
+    /* on dirt, on a stretch so marked, a slide lifts the throttle */
+    const bool dirtLift = l->ctx.dirt && (mark & kGoldMarkDirtLift) != 0 && sliding
+                          && ai->throttle > kDirtSlideThrottle;
+    if (dirtLift)
+        ai->throttle = kDirtSlideThrottle;
     const bool offCut = off >= kWheelsOut && ai->throttle > kOffThrottle;
     if (offCut)
         ai->throttle = kOffThrottle;
@@ -1807,6 +1916,9 @@ void pc_autopilot_license_guard(RaceCarState *car)
         g.goldOn = goldOn;
         g.slideCut = slideCut;
         g.offCut = offCut;
+        g.mark = mark;
+        g.kerbOnly = kerbOnly;
+        g.dirtLift = dirtLift;
         frame_trace(car, l, &g);
     }
 #else
@@ -1816,7 +1928,8 @@ void pc_autopilot_license_guard(RaceCarState *car)
     (void)capOn;
     (void)goldOn;
 #endif
-    if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && l->steerOffset == 0.0f)
+    if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && !dirtLift
+        && l->steerOffset == 0.0f)
         return;
     if (l->acted == 0 || speed < l->minSpeed)
         l->minSpeed = speed;
