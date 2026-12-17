@@ -262,8 +262,8 @@ struct GoldTable {
  * whose pylons lie at the racing line's edge: 1 m and 0.5 m right of the
  * line, twice), 15 m before the pylon - the car lags its aim, and on the
  * plain offsets at the pylons it passed up to 10 m wide of them.  Every
- * stretch kerb allowed, up to the lift.  Scale 1.0: the human's speeds, the
- * run clean (at 0.97 it was slower). */
+ * stretch kerb allowed, up to the lift.  Scale 0.99: the run clean and the
+ * quickest of 0.98, 0.99 and 1.0 (48.606, 48.422 and 48.458 s). */
 constexpr GoldPoint kGoldIA7[] = {
     { 125.3f, 162.0f, 0.0f, 4, kGoldMarkKerb },  /* "Troca para 4a" L 8:15 (game 2.8): 124.9 m stretched between
                                                     the start and C1 (C1 -1.2 m stretched) */
@@ -301,8 +301,9 @@ constexpr GoldPoint kGoldIA7[] = {
  * 157-180 km/h with the inner wheels on the kerb.  The calibration: video Y,
  * stopwatch = Y - 25:10.7, the speed every second from 25:11 to 25:34; the
  * cones are pylons 2-9; the finish (1072.7 m) +16.8 m raw.  No offset: the
- * slalom path steers.  Every stretch kerb allowed.  Scale 0.95: at 1.0 the
- * car left the course at 713 m. */
+ * slalom path steers.  Every stretch kerb allowed.  Scale 0.97: the run
+ * clean and quicker than at 0.96 (25.137 against 25.199 s); at 0.98 the
+ * car left the course at 843 m (at 0.99, at 755 m). */
 constexpr GoldPoint kGoldIB6[] = {
     { 223.25f, 157.0f, 0.0f, 3, kGoldMarkKerb }, /* cone 1 (right) Y 25:16.3 (stopwatch 5.6) 157-160 km/h; pylon 2:
                                                     222.9 m, -14.4 m raw, -8.9 m stretched */
@@ -326,7 +327,8 @@ constexpr GoldPoint kGoldIB6[] = {
  * pylons 4-9 at the speed of the per-second reading whose stretched metre
  * (between cone 2 and the finish, 1072.7 m, +13.6 m raw) is nearest.  No
  * offset: the slalom path steers.  Every stretch kerb allowed.  Scale 0.95:
- * at 1.0 the car left the course at 653 m. */
+ * the run clean and quicker than at 0.94 and 0.96 (25.175 against 25.334
+ * and 25.233 s); at 0.97 the car left the course at 755 m. */
 constexpr GoldPoint kGoldIB7[] = {
     { 223.25f, 157.0f, 0.0f, 3, kGoldMarkKerb }, /* cone 1 (right) Y 26:13 (stopwatch 5.2) 157 km/h; pylon 2:
                                                     222.9 m, -34.6 m raw, -25.4 m stretched */
@@ -362,8 +364,8 @@ constexpr GoldPoint kGoldIB7[] = {
 };
 
 constexpr GoldTable kGoldTable[] = {
-    { "LIA0007", 1.0f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
-    { "LIB0006", 0.95f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
+    { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
+    { "LIB0006", 0.97f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
     { "LIB0007", 0.95f, (int)(sizeof kGoldIB7 / sizeof kGoldIB7[0]), kGoldIB7 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
