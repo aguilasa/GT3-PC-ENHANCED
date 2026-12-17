@@ -242,9 +242,129 @@ struct GoldTable {
     int              count;
     const GoldPoint *points;
 };
-/* The tables, by race code (none yet: every test drives as without the
- * gold path). */
+/* The tables, by race code (a test without one drives as without the gold
+ * path).  Each point's speed and instant are a gold run's, read from the
+ * licence videos (the HUD's km/h at a video time, "game" the test's clock);
+ * its metre is the course distance of that instant: the HUD speed
+ * integrated over the clock and stretched piecewise between references the
+ * run's log places - the start, the pylons the video times, the finish.
+ * "error" is the integrated metre less the log's at a reference (raw) and,
+ * at a pylon, the stretched metre less the log's when the pylon itself is
+ * left out (its neighbours predicting it). */
+
+/* IA-7, Complex String, Skyline GT-R V-spec II: five alternate bends (C1-C5)
+ * with pairs of pylons on the grass inside each, taken by the human in 4th at
+ * 175-188 km/h without the brake, the inner wheels on the kerb; then a lift
+ * before the final straight.  The calibration: video L, game = L - 492.23 s,
+ * the finish (2054.0 m) -58.8 m raw; the hairpin past the table is left to
+ * the computer (a table point there took the car off at its apex).  The
+ * offsets: twice the line 2.5 m inside the bend's first and last pylon (C4,
+ * whose pylons lie at the racing line's edge: 1 m and 0.5 m right of the
+ * line, twice), 15 m before the pylon - the car lags its aim, and on the
+ * plain offsets at the pylons it passed up to 10 m wide of them.  Every
+ * stretch kerb allowed, up to the lift.  Scale 1.0: the human's speeds, the
+ * run clean (at 0.97 it was slower). */
+constexpr GoldPoint kGoldIA7[] = {
+    { 125.3f, 162.0f, 0.0f, 4, kGoldMarkKerb },  /* "Troca para 4a" L 8:15 (game 2.8): 124.9 m stretched between
+                                                    the start and C1 (C1 -1.2 m stretched) */
+    { 579.2f, 184.0f, 0.0f, 4, kGoldMarkKerb },  /* "Chegada ao C1" L 8:24 (game 11.8): 578.8 m, the same stretch
+                                                    (C1 -1.2 m stretched) */
+    { 686.5f, 185.0f, 10.1f, 4, kGoldMarkKerb },  /* C1 (left) L 8:26.25 (game 14.0) 185 km/h; pylon 37 at 701.5 m
+                                                    (+7.56 m): C1 at 710.6 m, -33.5 m raw, -1.2 m stretched */
+    { 705.5f, 184.0f, 5.0f, 4, kGoldMarkKerb },  /* C1 L 8:26.75 (game 14.5) 184 km/h; pylon 39 at 720.5 m (+5.01 m);
+                                                    C1 -33.5 m raw, -1.2 m stretched */
+    { 867.0f, 184.0f, -3.2f, 4, kGoldMarkKerb }, /* C2 (right) L 8:29.5 (game 17.3) 184 km/h; pylon 40 at 882.0 m
+                                                    (-4.11 m): C2 at 891.5 m, -40.6 m raw, -3.5 m stretched */
+    { 886.75f, 182.0f, -0.9f, 4, kGoldMarkKerb }, /* C2 L 8:30.25 (game 18.0) 182 km/h; pylon 42 at 901.75 m (-2.94 m);
+                                                     C2 -40.6 m raw, -3.5 m stretched */
+    { 1049.75f, 183.0f, 8.2f, 4, kGoldMarkKerb }, /* C3 (left) L 8:33.25 (game 21.0) 183 km/h; pylon 43 at 1064.75 m
+                                                     (+6.62 m): C3 at 1074.2 m, -40.8 m raw, -1.1 m stretched */
+    { 1069.5f, 183.0f, 5.5f, 4, kGoldMarkKerb }, /* C3 L 8:33.75 (game 21.5) 183 km/h; pylon 45 at 1084.5 m (+5.23 m);
+                                                    C3 -40.8 m raw, -1.1 m stretched */
+    { 1230.75f, 178.0f, -2.0f, 4, kGoldMarkKerb }, /* C4 (right) L 8:36.75 (game 24.5) 178 km/h; pylon 46 at 1245.75 m
+                                                      (-1.11 m): C4 at 1255.2 m, -38.9 m raw, +5.1 m stretched */
+    { 1250.5f, 178.0f, -1.0f, 4, kGoldMarkKerb }, /* C4 L 8:37.5 (game 25.3) 178 km/h; pylon 48 at 1265.5 m (-0.48 m);
+                                                     C4 -38.9 m raw, +5.1 m stretched */
+    { 1413.0f, 180.0f, 3.7f, 4, kGoldMarkKerb }, /* C5 (left) L 8:40.25 (game 28.0) 180 km/h; pylon 49 at 1428.0 m
+                                                    (+4.36 m): C5 at 1437.3 m, -47.1 m raw, -3.7 m stretched */
+    { 1432.5f, 178.0f, 2.7f, 4, kGoldMarkKerb }, /* C5 L 8:41.0 (game 28.8) 178 km/h; pylon 51 at 1447.5 m (+3.85 m);
+                                                    C5 -47.1 m raw, -3.7 m stretched */
+    { 1531.8f, 177.0f, 0.0f, 4, kGoldMarkNone }, /* "Direita antes da reta final" L 8:42.5 (game 30.27) 177 km/h:
+                                                    1531.4 m stretched between C5 and the finish (-58.8 m raw) */
+    { 1568.4f, 0.0f, 0.0f, 4, kGoldMarkNone },   /* its end, L 8:43.25 (game 31.02) 168 km/h: 1568.0 m, the same
+                                                    stretch; no speed held past the lift, the computer brakes for
+                                                    the hairpin */
+};
+
+/* IB-6, Complex String, RUF RGT with the aids on: eight bends, each with one
+ * pylon inside past the kerb, 2.0 s apart, flat out in 3rd and 4th at
+ * 157-180 km/h with the inner wheels on the kerb.  The calibration: video Y,
+ * stopwatch = Y - 25:10.7, the speed every second from 25:11 to 25:34; the
+ * cones are pylons 2-9; the finish (1072.7 m) +16.8 m raw.  No offset: the
+ * slalom path steers.  Every stretch kerb allowed.  Scale 0.95: at 1.0 the
+ * car left the course at 713 m. */
+constexpr GoldPoint kGoldIB6[] = {
+    { 223.25f, 157.0f, 0.0f, 3, kGoldMarkKerb }, /* cone 1 (right) Y 25:16.3 (stopwatch 5.6) 157-160 km/h; pylon 2:
+                                                    222.9 m, -14.4 m raw, -8.9 m stretched */
+    { 317.5f, 167.0f, 0.0f, 3, kGoldMarkKerb },  /* cone 2 (left) Y 25:18.5 (7.8) 167; pylon 3: -8.2 m raw, +3.3 m */
+    { 411.25f, 166.0f, 0.0f, 3, kGoldMarkKerb }, /* cone 3 (right) Y 25:20.5 (9.8) 166; pylon 4: -8.6 m, +1.3 m */
+    { 508.25f, 167.0f, 0.0f, 3, kGoldMarkKerb }, /* cone 4 (left) Y 25:22.5 (11.8) 167; pylon 5: -11.6 m, -0.4 m */
+    { 603.5f, 167.0f, 0.0f, 3, kGoldMarkKerb },  /* cone 5 (right) Y 25:24.5 (13.8) 167; pylon 6: -13.7 m, -1.2 m */
+    { 696.5f, 168.0f, 0.0f, 4, kGoldMarkKerb },  /* cone 6 (left) Y 25:26.5 (15.8) 168, 4th; pylon 7: -13.3 m, -0.7 m */
+    { 790.75f, 175.0f, 0.0f, 4, kGoldMarkKerb }, /* cone 7 (right) Y 25:28.5 (17.8) 175; pylon 8: -11.5 m, -0.7 m */
+    { 886.0f, 180.0f, 0.0f, 4, kGoldMarkKerb },  /* cone 8 (left) Y 25:30.5 (19.8) 180; pylon 9: -8.3 m, -5.8 m */
+    { 953.6f, 189.0f, 0.0f, 4, kGoldMarkKerb },  /* "reta final" Y 25:32 (21.3) 189: 953.2 m stretched between cone
+                                                    8 and the finish (+16.8 m raw) */
+    { 1000.5f, 194.0f, 0.0f, 4, kGoldMarkKerb }, /* Y 25:33 (22.3) 194: 1000.1 m, the same stretch (+16.8 m) */
+    { 1048.7f, 199.0f, 0.0f, 4, kGoldMarkNone }, /* Y 25:34 (23.3) 199: 1048.3 m, the same stretch (+16.8 m) */
+};
+
+/* IB-7, the same course and pylons with the aids off: the human holds the
+ * same 165-180 km/h.  The calibration: video Y (the good attempt), stopwatch
+ * = Y - 26:07.8, the speed every second from 26:08 to 26:31; only cones 1
+ * and 2 have an instant of their own (pylons 2 and 3), so cones 3-8 are
+ * pylons 4-9 at the speed of the per-second reading whose stretched metre
+ * (between cone 2 and the finish, 1072.7 m, +13.6 m raw) is nearest.  No
+ * offset: the slalom path steers.  Every stretch kerb allowed.  Scale 0.95:
+ * at 1.0 the car left the course at 653 m. */
+constexpr GoldPoint kGoldIB7[] = {
+    { 223.25f, 157.0f, 0.0f, 3, kGoldMarkKerb }, /* cone 1 (right) Y 26:13 (stopwatch 5.2) 157 km/h; pylon 2:
+                                                    222.9 m, -34.6 m raw, -25.4 m stretched */
+    { 317.5f, 169.0f, 0.0f, 3, kGoldMarkKerb },  /* cone 2 (left) Y 26:15.5 (7.7) 169; pylon 3: -14.9 m raw,
+                                                    +13.7 m stretched */
+    { 411.25f, 171.0f, 0.0f, 3, kGoldMarkKerb }, /* pylon 4 (cones 3-5, Y 26:17-26:21, 165-171): 171 at
+                                                    26:17 and 26:18 (9.2, 10.2 s; 385.2 and 431.0 m);
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 508.25f, 165.0f, 0.0f, 3, kGoldMarkKerb }, /* pylon 5: 169 and 165 at 26:19 and 26:20 (11.2, 12.2 s; 476.5
+                                                    and 521.2 m);
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 603.5f, 168.0f, 0.0f, 3, kGoldMarkKerb },  /* pylon 6: 169 and 168 at 26:21 and 26:22 (13.2, 14.2 s; 565.9
+                                                    and 611.0 m);
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 696.5f, 171.0f, 0.0f, 4, kGoldMarkKerb },  /* pylon 7 (cones 6-8, Y 26:24-26:28, 171-180; 4th from 26:23):
+                                                    172 and 171 at 26:23 and 26:24 (15.2, 16.2 s; 656.5 and
+                                                    702.5 m);
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 790.75f, 173.0f, 0.0f, 4, kGoldMarkKerb }, /* pylon 8: 175 and 173 at 26:25 and 26:26 (17.2, 18.2 s; 748.8
+                                                    and 795.3 m);
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 886.0f, 180.0f, 0.0f, 4, kGoldMarkKerb },  /* pylon 9: 178 and 180 at 26:27 and 26:28 (19.2, 20.2 s; 842.3
+                                                    and 890.2 m);
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 939.4f, 184.0f, 0.0f, 4, kGoldMarkKerb },  /* "reta final" Y 26:29 (21.2) 184: 939.0 m;
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 989.3f, 189.0f, 0.0f, 4, kGoldMarkKerb },  /* Y 26:30 (22.2) 189: 988.9 m;
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 1040.8f, 196.0f, 0.0f, 4, kGoldMarkKerb }, /* "chegada" Y 26:31 (23.2) 196: 1040.4 m;
+                                                    cone 2 +13.7 m stretched, the finish +13.6 m raw */
+    { 1073.1f, 196.0f, 0.0f, 4, kGoldMarkNone }, /* the finish (stopwatch 23.815): 1072.7 m, the log's run;
+                                                    the integrated metre +13.6 m raw */
+};
+
 constexpr GoldTable kGoldTable[] = {
+    { "LIA0007", 1.0f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
+    { "LIB0006", 0.95f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
+    { "LIB0007", 0.95f, (int)(sizeof kGoldIB7 / sizeof kGoldIB7[0]), kGoldIB7 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
@@ -1954,19 +2074,21 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
     if (!l->driving || l->par.off || st->finished != 0 || car->ai.line != kRacingLine || car->ai.recover != 0)
         return;
     /* the gold path: its offset added to the computer's own point, across
-     * the racing line there */
+     * the racing line there; where it gives none (0), the slalom path below
+     * steers as without the gold path (the slaloms' tables hold speeds only) */
     if (l->gold) {
         const float d = st->lapDistance + look;
         const float o = gold_offset(l, d);
         float x, y, h, nx, ny;
 
-        if (gold_segment(l, d) < 0 || o == 0.0f
-            || line_frame(car->dc->GetEnemyLineProcessorOld(), l->goldNode, d, &x, &y, &h, &nx, &ny) < 0)
+        if (gold_segment(l, d) >= 0 && o != 0.0f) {
+            if (line_frame(car->dc->GetEnemyLineProcessorOld(), l->goldNode, d, &x, &y, &h, &nx, &ny) < 0)
+                return;
+            *dx += nx * o;
+            *dy += ny * o;
+            l->goldAim++;
             return;
-        *dx += nx * o;
-        *dy += ny * o;
-        l->goldAim++;
-        return;
+        }
     }
     if (l->segCount == 0)
         return;

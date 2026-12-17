@@ -162,7 +162,8 @@
  * 30 m of a stop test's box the stop's braking stands.  From the first
  * point to the last the offset at the computer's look-ahead point is added
  * to that point across the racing line (pc_autopilot_license_aim, in place
- * of the slalom path).  "PC:
+ * of the slalom path; where the offset is 0 the slalom path, if any, steers
+ * as without the gold path).  "PC:
  * autopilot: gold path <race> on|off ..." logs at the take whether it
  * drives and its table; "gold point <i> at ..." the car's speed and offset
  * as it passes each point, against the point's; "gold path: ..." at the
