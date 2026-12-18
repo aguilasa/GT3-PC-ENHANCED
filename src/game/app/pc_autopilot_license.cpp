@@ -587,8 +587,9 @@ constexpr GoldPoint kGoldIA8[] = {
  * -74.5 m raw.  The exit of the long left: at the human's 136 km/h from
  * 845.5 m the car ran wide to the right and off the course at 883.45 m, so
  * the exit's 122-125 km/h are held to 850 m (two points with no instant of
- * their own).  The tunnel's mouth kerb allowed.  Scale 1.0: 28.276 s,
- * bronze (29.5); at 0.99 and 1.01 the run clean too (28.290 and 28.084 s). */
+ * their own).  The tunnel's mouth kerb allowed.  Scale 1.01: 28.084 s,
+ * bronze (29.5); at 1.00 clean in 28.276 s, at 1.02 off the course at
+ * 858.02 m. */
 constexpr GoldPoint kGoldA6[] = {
     { 248.9f, 191.0f, 0.0f, 3, kGoldMarkNone },  /* "pico / inicio da frenagem" S 7:48.2 (game 5.00) 191 km/h: 248.9 m
                                                     integrated; the computer's peak +24.7 m raw */
@@ -634,8 +635,8 @@ constexpr GoldPoint kGoldA6[] = {
  * the chicane the aim left of the line along the first leg (cones on the
  * right) and right of it along the second, 15-20 m before each, the
  * stretch kerb allowed: with no offset there the car hit pylon 14 at
- * 3059.17 m.  Scale 1.0: 103.491 s, bronze (104.5); at 0.99 and 1.01 the
- * run clean too (104.145 and 103.337 s). */
+ * 3059.17 m.  Scale 1.01: 103.337 s, bronze (104.5); at 1.00 and 1.02 the
+ * run clean too (103.491 and 103.564 s). */
 constexpr GoldPoint kGoldS1[] = {
     { 343.0f, 160.0f, 0.0f, 4, kGoldMarkNone },  /* hud l2s_01 0:16 (game 8.08) 160 km/h: 343.0 m stretched (the lap
                                                     -134.2 m raw, pylons 0-11 +5.8 m) */
@@ -798,8 +799,8 @@ constexpr GoldPoint kGoldB1[] = {
 
 constexpr GoldTable kGoldTable[] = {
     { "L0B0001", 1.0f, (int)(sizeof kGoldB1 / sizeof kGoldB1[0]), kGoldB1 },
-    { "L0A0006", 1.0f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
-    { "L0S0001", 1.0f, (int)(sizeof kGoldS1 / sizeof kGoldS1[0]), kGoldS1 },
+    { "L0A0006", 1.01f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
+    { "L0S0001", 1.01f, (int)(sizeof kGoldS1 / sizeof kGoldS1[0]), kGoldS1 },
     { "LIA0004", 1.01f, (int)(sizeof kGoldIA4 / sizeof kGoldIA4[0]), kGoldIA4 },
     { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
     { "LIA0008", 0.96f, (int)(sizeof kGoldIA8 / sizeof kGoldIA8[0]), kGoldIA8 },
