@@ -515,8 +515,8 @@ constexpr GoldPoint kGoldIA8[] = {
     { 2290.0f, 55.0f, 10.0f, 2, kGoldMarkNone }, /* "Saida de G" L 648 (game 61.73) 60, Y 2152 (61.1) 65 2nd:
                                                     2234.5 m; F +12.3 m raw; the aim 10 m left */
     { 2330.0f, 75.0f, 0.0f, 2, kGoldMarkNone },  /* L 650 (game 63.73) 77: 2276.0 m; F +12.3 m raw */
-    { 2400.0f, 100.0f, 0.0f, 3, kGoldMarkNone }, /* L 652 (game 65.73) 102 3rd: 2325.0 m; past the finish (the run to
-                                                    2389.8 m; the finish 2361.1 m integrated), the cap to it */
+    { 2400.0f, 100.0f, 0.0f, 3, kGoldMarkNone }, /* L 652 (game 65.73) 102 3rd: 2325.0 m; F +12.3 m raw; past the
+                                                    finish (run to 2389.8 m, 2361.1 m integrated), the cap to it */
 };
 
 /* A-6, Mid-Field, Jaguar XKR: a right then a long left through a tunnel.
