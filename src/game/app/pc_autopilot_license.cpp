@@ -56,7 +56,8 @@ constexpr float kSafeSteerRate = 0.95f;
  * moved away from the side the wheels come out on (rad at the hardest, and
  * its speed, rad/s); the brake at most kSlideBrake while the car slides
  * (its body slip angle above kSlideAngle, rad); the throttle at most
- * kOffThrottle while two or more wheels are off the course. */
+ * kOffThrottle while two or more wheels are off the course (with the gold
+ * path, slow and the nose to the course, kGrassThrottle: below). */
 constexpr int   kAheadCount = 3;
 constexpr float kAhead[kAheadCount] = { 0.4f, 0.8f, 1.2f };
 constexpr float kAheadWeight[kAheadCount] = { 1.0f, 0.5f, 0.25f };
@@ -219,7 +220,9 @@ constexpr float kGoldHoldMin = 0.15f;
  *     guard-rail or a pillar the road's surface does not show);
  *   kGoldMarkDirtLift: on dirt, the throttle at most kDirtSlideThrottle while
  *     the car slides (its body slip angle above kSlideAngle);
- *   kGoldMarkDirtLine: on dirt, a dirt line over the stretch (below).
+ *   kGoldMarkDirtLine: on dirt, a dirt line over the stretch (below);
+ *   kGoldMarkPointLine: on a course that is not dirt, a point line over the
+ *     stretch (below).
  * A point whose target speed is 0 holds none: no target on the stretches
  * from and to it, no braking toward it (a table may mark stretches and leave
  * the speeds to the computer). */
@@ -230,6 +233,7 @@ enum GoldMark {
     kGoldMarkWall = 4,
     kGoldMarkDirtLift = 8,
     kGoldMarkDirtLine = 16,
+    kGoldMarkPointLine = 32,
 };
 /* the throttle's limit while the car slides on dirt (kGoldMarkDirtLift) */
 constexpr float kDirtSlideThrottle = 0.3f;
@@ -253,12 +257,51 @@ constexpr float kDirtLineLat = 24.0f;
 constexpr float kDirtLineAim = 1.2f;
 constexpr float kDirtSteerGain = 2.0f;
 constexpr float kDirtSlipYaw = 2.0f;
+/* A point line (kGoldMarkPointLine, laid at the take on a course that is not
+ * dirt): the racing line from the point to the next walked every kPointWalk
+ * m of the course distance and a point taken every kPointStep m of its own
+ * length (the course distance runs unevenly through a hairpin: in IA-8's G
+ * the car travels 50 m while it moves 20); across each point the road less
+ * kPointEdge m each side (the car's centre that far inside: its wheels on
+ * the course) and, by a pylon, the slalom path's clearance; within that the
+ * least curved way (straighten), joining the racing line at both ends.  The
+ * car follows it by its position, not by the course distance: the point
+ * nearest to it (looked for from the last one) and its length along the
+ * line there.  Its speeds: each point's from the line's curvature over
+ * kPointSpan points each side at kPointLat m/s^2 lateral, and the braking to
+ * each point ahead within kGoldReach m as the gold path's (kGoldDecelShare of
+ * the measured deceleration), from kGoldReach m before the line too; they
+ * stand for the gold path's where lower.  The aim: the line's point
+ * kPointAim times kPathLook of the speed ahead (at least kPathLookMin m). */
+constexpr float kPointWalk = 0.25f;
+constexpr float kPointStep = 3.0f;
+constexpr float kPointEdge = 1.5f;
+constexpr float kPointLat = 13.0f;
+constexpr int   kPointSpan = 3;
+constexpr float kPointAim = 1.0f;
+constexpr int   kPointMax = 600;
+constexpr int   kPointLines = 4;
+constexpr int   kPointPin = 3;                 /* points at each end held on the racing line */
+constexpr int   kPointSeek = 12;               /* points looked at ahead of the last nearest one */
+/* Wheels off the course with the gold path on: below kGrassSpeed (m/s)
+ * and with the car's nose within kGrassAim rad of the computer's aim (the
+ * course ahead), the throttle is held at kGrassThrottle, not kOffThrottle:
+ * enough to drive back onto the course from the grass. */
+constexpr float kGrassSpeed = 16.6666667f;     /* 60 km/h */
+constexpr float kGrassAim = 0.5f;
+constexpr float kGrassThrottle = 0.6f;
 struct GoldPoint {
     float at;                                   /* course distance, m */
     float kmh;                                  /* the target speed, km/h (times the table's scale) */
     float off;                                  /* the offset from the racing line, m (left: +) */
     int   gear;                                 /* the gear the human used (0: none given); logged only */
     int   mark;                                 /* GoldMark bits */
+};
+/* A point line's stretch: its points ptX/ptY/ptS/ptV[first .. first + count). */
+struct PointLine {
+    float from, to;                             /* the course distances it was laid over */
+    int   first, count;
+    bool  done;                                 /* the car went past its end this run */
 };
 struct GoldTable {
     const char      *race;
@@ -469,15 +512,17 @@ constexpr GoldPoint kGoldR2[] = {
  * the clock; its references are the computer's slowest points in each bend
  * (cf05's trace), raw errors A -86.8, B -24.5, C +22.8, D +76.8, E -85.2 and
  * F +12.3 m, none stretched; the finish 2361.1 m integrated against the
- * run's 2389.8 m.  So each point sits on the computer's own slowest point of
- * its bend (or the stretch between them) and holds the human's speed of
- * that bend, braking fully into it.  In G the racing line hugs the inner
- * edge and the computer's aim cut over the apex kerb onto the inner grass,
- * where the car stalled: the offsets move the aim out to the left there, and
- * the stretch is marked grass on purpose.  Scale 0.95: the run finished at
- * 0.95 (85.885 s, slow against bronze's 72.5); at 0.94 it finished in
- * 115.141 s, at 0.96 it stopped on the grass past G (about 2300 m) with the
- * throttle held at kOffThrottle, at 0.97 and 1.0 it left the course in A. */
+ * run's 2389.8 m.  So each point to C sits on the computer's own slowest
+ * point of its bend (or the stretch between them) and holds the human's
+ * speed of that bend, braking fully into it.  From C's second low (1290 m)
+ * to the S past G a point line (kGoldMarkPointLine) stands for the bends'
+ * points: there the course distance runs unevenly (in G the car travelled
+ * 50 m while it moved 20), so a speed or an offset by the metre held the car
+ * at G's 40 km/h up the straight before it and its aim cut over G's apex
+ * kerb onto the grass (85.885 s with the points, slow against bronze's
+ * 72.5).  The line over G and the S alone left the car short of bronze; from
+ * C's second low on it gains in D, E and F too.  Scale 0.96 on the points to
+ * C: 0.95 finished slower, 0.97 left the course in A. */
 constexpr GoldPoint kGoldIA8[] = {
     { 250.0f, 208.0f, 0.0f, 5, kGoldMarkNone },  /* "Fim da reta" L 591-592 (game 4.73-5.73) 208 km/h 5th: integrated
                                                     250.3-308.1 m; A -86.8 m raw */
@@ -499,48 +544,11 @@ constexpr GoldPoint kGoldIA8[] = {
     { 1075.0f, 135.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva C, apoio" L 610 (game 23.73) 135: 1097.4 m; C +22.8 m raw */
     { 1200.0f, 138.0f, 0.0f, 3, kGoldMarkNone }, /* L 612 (game 25.73) 138: 1171.7 m (C's pylons 34-36, 1201.75-1221.25
                                                     m, seen at L 611); C +22.8 m raw */
-    { 1290.0f, 127.0f, 0.0f, 3, kGoldMarkNone }, /* L 614 (game 27.73) 127: 1246.3 m; at the computer's second slowest
-                                                    of C, 1290 m; C +22.8 m raw */
-    { 1350.0f, 140.0f, 0.0f, 4, kGoldMarkNone }, /* L 616 (game 29.73) 141: 1319.9 m; D +76.8 m raw */
-    { 1425.0f, 150.0f, 0.0f, 4, kGoldMarkNone }, /* L 617-618 (game 30.73-31.73) 149-159 4th (T1): 1360.1-1402.9 m;
-                                                    D +76.8 m raw */
-    { 1480.0f, 117.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva D" L 620 (game 33.73) 119 3rd: 1477.6 m; the computer's
-                                                    braking for D, 1480 m; D +76.8 m raw */
-    { 1550.0f, 112.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva D, minimo" L 621-622 (game 34.73-35.73) 115-117, Y 2126
-                                                    (35.1) 107-110: 1510.1-1542.4 m; at the computer's slowest of
-                                                    D, 1560 m; D +76.8 m raw */
-    { 1600.0f, 117.0f, 0.0f, 3, kGoldMarkNone }, /* L 622 (game 35.73) 117: 1542.4 m (D's pylons 31-33, 1629.25-1648.5
-                                                    m, seen at L 623); D +76.8 m raw */
-    { 1675.0f, 126.0f, 0.0f, 3, kGoldMarkNone }, /* L 627 (game 40.73) 126: 1707.5 m; D +76.8 m raw */
-    { 1750.0f, 114.0f, 0.0f, 3, kGoldMarkNone }, /* D's second low, L 625 (game 38.73) 114: 1641.7 m; at the
-                                                    computer's second slowest of D, 1740 m; D +76.8 m raw */
-    { 1800.0f, 125.0f, 0.0f, 3, kGoldMarkNone }, /* E's approach L 629 (game 42.73) 129: 1781.3 m; E -85.2 m raw */
-    { 1900.0f, 100.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva E" L 630-631 (game 43.73-44.73) 103-97: 1813.5-1841.3 m;
-                                                    E -85.2 m raw */
-    { 1925.0f, 95.0f, 0.0f, 3, kGoldMarkNone },  /* "Curva E, minimo" L 634 (game 47.73) 94, Y 2136.5 (45.6) ~85:
-                                                    1924.5 m; at the computer's slowest of E, 1925 m; E -85.2 m raw */
-    { 1975.0f, 103.0f, 0.0f, 3, kGoldMarkNone }, /* L 635 (game 48.73) 103: 1951.8 m (E's pylons 28-30, 1950.75-1968.5
-                                                    m, seen at L 633); E -85.2 m raw */
-    { 2010.0f, 104.0f, 0.0f, 3, kGoldMarkNone }, /* L 636 (game 49.73) 104: 1980.6 m; F +12.3 m raw */
-    { 2045.0f, 70.0f, 0.0f, 2, kGoldMarkNone },  /* "Curva F" L 639 (game 52.73) 68 2nd, Y 2142.5 (51.6) braking from
-                                                    124: 2064.2 m; where the computer left the course; F +12.3 m
-                                                    raw */
-    { 2100.0f, 72.0f, 0.0f, 2, kGoldMarkNone },  /* "Curva F, minimo" L 640-641 (game 53.73-54.73) 76, Y 2144 (53.1)
-                                                    74: 2084.2-2105.3 m; F +12.3 m raw */
-    { 2130.0f, 76.0f, 0.0f, 2, kGoldMarkNone },  /* L 642 (game 55.73) 76: 2126.4 m; F +12.3 m raw */
-    { 2170.0f, 75.0f, 0.0f, 2, kGoldMarkNone },  /* L 643 (game 56.73) 75: 2147.4 m (F's pylons 25-27, 2162.0-2181.0 m,
-                                                    seen at L 639-641); F +12.3 m raw */
-    { 2225.0f, 55.0f, 3.0f, 2, kGoldMarkNone },  /* "Grampo G, freada" L 645 (game 58.73) 56, Y 2149.0-2149.5
-                                                    (58.1-58.6) 100 -> 71 1st: 2192.2 m; past F's reference (+12.3 m
-                                                    raw), none in G; the aim 3 m left */
-    { 2245.0f, 42.0f, 10.0f, 1, kGoldMarkGrass }, /* "Grampo G, minimo" L 646 (game 59.73) 50, Y 2150.5 (59.6) 43:
-                                                     2207.0 m; none in G, F +12.3 m raw; the aim 10 m left */
-    { 2265.0f, 40.0f, 18.0f, 1, kGoldMarkGrass }, /* L 647 (game 60.73) 44 1st: 2220.0 m (G's pylons 22-24,
-                                                     2278.25-2284.25 m, seen at L 645-646); F +12.3 m raw; the
-                                                     aim 18 m left */
-    { 2290.0f, 55.0f, 10.0f, 2, kGoldMarkNone }, /* "Saida de G" L 648 (game 61.73) 60, Y 2152 (61.1) 65 2nd:
-                                                    2234.5 m; F +12.3 m raw; the aim 10 m left */
-    { 2330.0f, 75.0f, 0.0f, 2, kGoldMarkNone },  /* L 650 (game 63.73) 77: 2276.0 m; F +12.3 m raw */
+    { 1290.0f, 127.0f, 0.0f, 3, kGoldMarkPointLine }, /* L 614 (game 27.73) 127: 1246.3 m; at the computer's
+                                                          second slowest of C, 1290 m; C +22.8 m raw; the point
+                                                          line from here (D to the S past G) */
+    { 2385.0f, 0.0f, 0.0f, 2, kGoldMarkNone },   /* the point line's end, no speed held: L 650-652 (game
+                                                    63.73-65.73) 77-102 2nd-3rd: 2276.0-2325.0 m; F +12.3 m raw */
     { 2400.0f, 100.0f, 0.0f, 3, kGoldMarkNone }, /* L 652 (game 65.73) 102 3rd: 2325.0 m; F +12.3 m raw; past the
                                                     finish (run to 2389.8 m, 2361.1 m integrated), the cap to it */
 };
@@ -753,7 +761,7 @@ constexpr GoldTable kGoldTable[] = {
     { "L0S0001", 1.0f, (int)(sizeof kGoldS1 / sizeof kGoldS1[0]), kGoldS1 },
     { "LIA0004", 1.01f, (int)(sizeof kGoldIA4 / sizeof kGoldIA4[0]), kGoldIA4 },
     { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
-    { "LIA0008", 0.95f, (int)(sizeof kGoldIA8 / sizeof kGoldIA8[0]), kGoldIA8 },
+    { "LIA0008", 0.96f, (int)(sizeof kGoldIA8 / sizeof kGoldIA8[0]), kGoldIA8 },
     { "LIB0006", 0.97f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
     { "LIB0007", 0.95f, (int)(sizeof kGoldIB7 / sizeof kGoldIB7[0]), kGoldIB7 },
     { "L0S0002", 1.0f, (int)(sizeof kGoldS2 / sizeof kGoldS2[0]), kGoldS2 },
@@ -835,6 +843,17 @@ struct LicCar {
     float goldWorst;                            /* the largest speed difference at them, km/h */
     int   goldWorstAt;                          /* its point */
     int   goldAim;                              /* the frames its offset moved the aim */
+    int   ptLines;                              /* the point lines (kGoldMarkPointLine) */
+    PointLine ptLine[kPointLines];
+    float ptX[kPointMax], ptY[kPointMax];       /* their points, world m */
+    float ptS[kPointMax];                       /* each point's length along its line, m */
+    float ptV[kPointMax];                       /* its curvature's speed, m/s (0: none) */
+    int   ptOn;                                 /* the line the car follows, 1 + its index (0: none) */
+    int   ptIdx;                                /* its point nearest to the car */
+    float ptAt;                                 /* the car's length along it, m */
+    float ptOff;                                /* the car's distance from it, m (left: +) */
+    int   ptFrames;                             /* the frames its speeds stood this run */
+    int   grassFrames;                          /* the frames wheels off kept kGrassThrottle this run */
 };
 LicCar g_cars[PC_RACE_CARS_MAX];
 
@@ -990,6 +1009,8 @@ struct GuardFrame {
     bool  dirtLift;                             /* the throttle capped for a slide on dirt */
     bool  lineOn;                               /* a dirt line's speeds stood for the computer's */
     bool  lineSteer;                            /* a dirt line's steering stood for the computer's */
+    bool  pointOn;                              /* a point line's speeds stood for the gold path's */
+    bool  grassThr;                             /* wheels off, slow, the nose to the course: kGrassThrottle */
 };
 
 /* The test build's per-frame trace: GT3PC_LICENSE_FRAMES set (not "0")
@@ -1038,7 +1059,7 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             ahead[k][i] = g->mask[k] < 0 ? '-' : (g->mask[k] >> i & 1) != 0 ? '1' : '0';
         ahead[k][4] = '\0';
     }
-    char what[80] = "";
+    char what[96] = "";
     if (g->guardOff)
         strcpy(what, "off");
     else {
@@ -1062,6 +1083,10 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             strcat(what, ",line");
         if (g->lineSteer)
             strcat(what, ",linesteer");
+        if (g->pointOn)
+            strcat(what, ",point");
+        if (g->grassThr)
+            strcat(what, ",grassthr");
         if (l->steerOffset != 0.0f)
             strcat(what, ",steer");
         if (what[0] == '\0')
@@ -1077,13 +1102,16 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
     char lineText[16] = "-";
     if (in_dirt_line(l, st->lapDistance))
         snprintf(lineText, sizeof lineText, "%.2f", (double)path_offset(l, st->lapDistance));
+    char pointText[16] = "-";
+    if (l->ptOn != 0)
+        snprintf(pointText, sizeof pointText, "%.2f", (double)l->ptOff);
     pclog::write("%s: frame %d %.2f m %.1f km/h lat %s ahead %s %s %s at %s attr %d %d %d %d off %d guard %s "
                  "act %.2f side %d throttle %.2f %.2f brake %.2f %.2f offset %.3f slip %.3f cap %.1f mark %d line %s "
-                 "(car %d)",
+                 "point %s (car %d)",
                  prefix(car), n, (double)st->lapDistance, (double)(g->speed * kMsToKmh), latText, ahead[0],
                  ahead[1], ahead[2], at, attr[0], attr[1], attr[2], attr[3], g->off, what, (double)g->act, g->side,
                  (double)g->thrIn, (double)ai->throttle, (double)g->brkIn, (double)ai->brake,
-                 (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), g->mark, lineText,
+                 (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), g->mark, lineText, pointText,
                  (int)st->carIndex);
 }
 #endif
@@ -1247,6 +1275,9 @@ void log_guard(RaceCarState *car, LicCar *l)
                      prefix(car), l->goldPassed, l->goldPassed > 0 ? (double)l->goldWorst : -1.0,
                      l->goldPassed > 0 ? l->goldWorstAt : -1, (double)l->goldDecel, l->goldAim,
                      (int)car->st.carIndex);
+    if (l->gold)
+        pclog::write("%s: point line speeds %d frames, grass throttle %d frames (car %d)", prefix(car), l->ptFrames,
+                     l->grassFrames, (int)car->st.carIndex);
     pclog::write("%s: guard %d %.1f (car %d: frames it acted on, its lowest km/h then)", prefix(car), l->acted,
                  l->acted > 0 ? (double)(l->minSpeed * kMsToKmh) : -1.0, (int)car->st.carIndex);
     pclog::write("%s: slalom path aim %d (car %d: frames the aim was on the slalom path)", prefix(car),
@@ -2158,6 +2189,248 @@ void lay_dirt_lines(RaceCarState *car, LicCar *l)
             build_path(car, l, cl, l->goldPt[i].at, l->goldPt[i + 1].at, true);
 }
 
+/* A point line (kGoldMarkPointLine) over the course distances [from, to]. */
+void lay_point_line(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float to)
+{
+    static float lx[kPointMax], ly[kPointMax], nx[kPointMax], ny[kPointMax], lo[kPointMax], hi[kPointMax], o[kPointMax];
+    const int first = l->ptLines > 0 ? l->ptLine[l->ptLines - 1].first + l->ptLine[l->ptLines - 1].count : 0;
+    int n = 0, hint = 0;
+    float run = 0.0f, px = 0.0f, py = 0.0f;
+
+    if (l->ptLines >= kPointLines)
+        return;
+    /* the racing line walked: a point every kPointStep m of its length */
+    for (float d = from; d <= to && first + n < kPointMax; d += kPointWalk) {
+        float x, y, h, ax, ay;
+        const int node = line_frame(cl, hint, d, &x, &y, &h, &ax, &ay);
+
+        if (node < 0) {
+            pclog::write("%s: point line: no racing line at %.1f m (car %d)", prefix(car), (double)d,
+                         (int)car->st.carIndex);
+            return;
+        }
+        hint = node;
+        if (n > 0)
+            run += sqrtf((x - px) * (x - px) + (y - py) * (y - py));
+        px = x;
+        py = y;
+        if (n > 0 && run < kPointStep && d + kPointWalk <= to)
+            continue;
+        float r, lf;
+        road_across(car->course, x, y, h, ax, ay, &r, &lf);
+        lx[n] = x;
+        ly[n] = y;
+        nx[n] = ax;
+        ny[n] = ay;
+        lo[n] = r + kPointEdge;
+        hi[n] = lf - kPointEdge;
+        if (lo[n] > hi[n])
+            lo[n] = hi[n] = (lo[n] + hi[n]) * 0.5f;
+        n++;
+        run = 0.0f;
+    }
+    if (n < 2 * kPointPin + 2)
+        return;
+    /* its ends on the racing line, along it */
+    for (int i = 0; i < kPointPin; i++)
+        lo[i] = hi[i] = lo[n - 1 - i] = hi[n - 1 - i] = 0.0f;
+    /* the pylons by the road: kept on the racing line's side */
+    int pylons = 0;
+    for (int j = 0; j < l->pylonCount; j++) {
+        const Pylon *p = &l->pylon[j];
+        bool counted = false;
+
+        if (!p->slalom || p->at < from || p->at > to)
+            continue;
+        for (int i = 1; i < n - 1; i++) {
+            const float tx = ny[i], ty = -nx[i];        /* along the line */
+            const float along = (p->x - lx[i]) * tx + (p->y - ly[i]) * ty;
+            const float across = (p->x - lx[i]) * nx[i] + (p->y - ly[i]) * ny[i];
+
+            if (fabsf(along) > kPathPylonLong)
+                continue;
+            counted = true;
+            if (across < 0.0f) {
+                if (lo[i] < across + l->par.clear)
+                    lo[i] = across + l->par.clear;
+                if (hi[i] < lo[i])
+                    hi[i] = lo[i];
+            } else {
+                if (hi[i] > across - l->par.clear)
+                    hi[i] = across - l->par.clear;
+                if (lo[i] > hi[i])
+                    lo[i] = hi[i];
+            }
+        }
+        if (counted)
+            pylons++;
+    }
+    straighten(n, lx, ly, nx, ny, lo, hi, o);
+    float *X = &l->ptX[first], *Y = &l->ptY[first], *S = &l->ptS[first], *V = &l->ptV[first];
+    for (int i = 0; i < n; i++) {
+        X[i] = lx[i] + nx[i] * o[i];
+        Y[i] = ly[i] + ny[i] * o[i];
+        const float ex = i == 0 ? 0.0f : X[i] - X[i - 1], ey = i == 0 ? 0.0f : Y[i] - Y[i - 1];
+        S[i] = i == 0 ? 0.0f : S[i - 1] + sqrtf(ex * ex + ey * ey);
+    }
+    float most = 0.0f, slow = 0.0f;
+    for (int i = 0; i < n; i++) {
+        const int a = i - kPointSpan < 0 ? 0 : i - kPointSpan;
+        const int b = i + kPointSpan > n - 1 ? n - 1 : i + kPointSpan;
+        const float k = a < i && i < b ? fabsf((float)curvature3(X[a], Y[a], X[i], Y[i], X[b], Y[b])) : 0.0f;
+
+        V[i] = k > 1e-4f ? sqrtf(kPointLat / k) : 0.0f;
+        if (fabsf(o[i]) > fabsf(most))
+            most = o[i];
+        if (V[i] > 0.0f && (slow == 0.0f || V[i] < slow))
+            slow = V[i];
+    }
+    PointLine *g = &l->ptLine[l->ptLines++];
+    g->from = from;
+    g->to = to;
+    g->first = first;
+    g->count = n;
+    g->done = false;
+    fpu::DefaultFpuMode fpu_guard;
+    pclog::write("%s: point line %.1f .. %.1f m (car %d: %d points every %.1f m, %.1f m long, %d pylons by it, the "
+                 "farthest %+.2f m from the racing line, its slowest corner %.1f km/h)",
+                 prefix(car), (double)from, (double)to, (int)car->st.carIndex, n, (double)kPointStep,
+                 (double)S[n - 1], pylons, (double)most, (double)(slow * kMsToKmh));
+}
+
+/* The gold path's point lines (kGoldMarkPointLine, a course that is not
+ * dirt): one from each point so marked to the next. */
+void lay_point_lines(RaceCarState *car, LicCar *l)
+{
+    CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
+    bool any = false;
+
+    for (int i = 0; i + 1 < l->goldCount; i++)
+        any = any || (l->goldPt[i].mark & kGoldMarkPointLine) != 0;
+    if (!any)
+        return;
+    if (car->course == NULL || cl == NULL || cl->data == NULL || lines_select(cl, kRacingLine) != kRacingLine) {
+        pclog::write("%s: point line: no racing line (car %d)", prefix(car), (int)car->st.carIndex);
+        return;
+    }
+    for (int i = 0; i + 1 < l->goldCount; i++)
+        if ((l->goldPt[i].mark & kGoldMarkPointLine) != 0)
+            lay_point_line(car, l, cl, l->goldPt[i].at, l->goldPt[i + 1].at);
+}
+
+/* The car against the point lines: from the course distance of a line's
+ * first point the line it follows (l->ptOn), by its position the nearest
+ * point (looked for from the last one), its length along the line there
+ * and its distance across; past the line's last point the line is done for
+ * the run. */
+void point_track(RaceCarState *car, LicCar *l)
+{
+    const DynCarState *st = &car->st;
+    const float d = st->lapDistance;
+
+    if (l->ptOn == 0) {
+        for (int k = 0; k < l->ptLines; k++) {
+            const PointLine *g = &l->ptLine[k];
+
+            if (!g->done && d >= g->from && d < g->to) {
+                l->ptOn = k + 1;
+                l->ptIdx = g->first;
+                break;
+            }
+        }
+        if (l->ptOn == 0)
+            return;
+    }
+    PointLine *g = &l->ptLine[l->ptOn - 1];
+    const int end = g->first + g->count - 1;
+    const float cx = st->pos[0], cy = st->pos[1];
+    int best = l->ptIdx;
+    float bd = 1e30f;
+    for (int i = l->ptIdx - 2 < g->first ? g->first : l->ptIdx - 2; i <= end && i <= l->ptIdx + kPointSeek; i++) {
+        const float e = (l->ptX[i] - cx) * (l->ptX[i] - cx) + (l->ptY[i] - cy) * (l->ptY[i] - cy);
+
+        if (e < bd) {
+            bd = e;
+            best = i;
+        }
+    }
+    l->ptIdx = best;
+    /* along the segment from it (or to it, at the end) */
+    const int a = best < end ? best : end - 1;
+    const float sx = l->ptX[a + 1] - l->ptX[a], sy = l->ptY[a + 1] - l->ptY[a];
+    const float sl = sqrtf(sx * sx + sy * sy);
+    const float t = sl > 1e-4f ? ((cx - l->ptX[a]) * sx + (cy - l->ptY[a]) * sy) / sl : 0.0f;
+    l->ptAt = l->ptS[a] + t;
+    l->ptOff = sl > 1e-4f ? (sx * (cy - l->ptY[a]) - sy * (cx - l->ptX[a])) / sl : 0.0f;
+    if (l->ptAt >= l->ptS[end] || d > g->to + kPathLookMin || d < g->from - kGoldReach) {
+        g->done = true;
+        l->ptOn = 0;
+    }
+}
+
+/* The point lines' cap at the car (m/s; -1: none): on a line, its point's
+ * speed and the braking to each point ahead within kGoldReach m; before a
+ * line not yet done, the braking to its points from the course distance
+ * left to its first one.  *curve set when a braking sets it. */
+float point_cap(const LicCar *l, float d, bool *curve)
+{
+    const float a = kGoldDecelShare * l->goldDecel;
+    float cap = -1.0f;
+
+    *curve = false;
+    for (int k = 0; k < l->ptLines; k++) {
+        const PointLine *g = &l->ptLine[k];
+        float base;
+        int i0;
+
+        if (l->ptOn == k + 1) {
+            base = -l->ptAt;
+            i0 = l->ptIdx;
+            if (l->ptV[i0] > 0.0f && (cap < 0.0f || l->ptV[i0] < cap)) {
+                cap = l->ptV[i0];
+                *curve = false;
+            }
+            i0++;
+        } else if (!g->done && d < g->from && g->from - d <= kGoldReach) {
+            base = g->from - d;
+            i0 = g->first;
+        } else
+            continue;
+        for (int i = i0; i < g->first + g->count; i++) {
+            const float ahead = base + l->ptS[i];
+
+            if (ahead > kGoldReach)
+                break;
+            if (ahead <= 0.0f || l->ptV[i] <= 0.0f)
+                continue;
+            const float c = sqrtf(l->ptV[i] * l->ptV[i] + 2.0f * a * ahead);
+            if (cap < 0.0f || c < cap) {
+                cap = c;
+                *curve = true;
+            }
+        }
+    }
+    return cap;
+}
+
+/* The aim on the point line the car follows: its point `reach' m of the
+ * line ahead of the car (past its end, along its last stretch); relative to
+ * the car in *dx, *dy. */
+void point_aim(const RaceCarState *car, const LicCar *l, float reach, float *dx, float *dy)
+{
+    const PointLine *g = &l->ptLine[l->ptOn - 1];
+    const int end = g->first + g->count - 1;
+    const float want = l->ptAt + reach;
+    int i = l->ptIdx;
+
+    while (i < end - 1 && l->ptS[i + 1] < want)
+        i++;
+    const float sl = l->ptS[i + 1] - l->ptS[i];
+    const float f = sl > 1e-4f ? (want - l->ptS[i]) / sl : 0.0f;
+    *dx = l->ptX[i] + (l->ptX[i + 1] - l->ptX[i]) * f - car->st.pos[0];
+    *dy = l->ptY[i] + (l->ptY[i + 1] - l->ptY[i]) * f - car->st.pos[1];
+}
+
 }  // namespace
 
 const PcLicenseContext *pc_autopilot_license(int carIndex)
@@ -2195,6 +2468,8 @@ void pc_autopilot_license_take(RaceCarState *car)
                 scan_pylons(car, l);
             if (l->gold && c->dirt)
                 lay_dirt_lines(car, l);
+            if (l->gold && !c->dirt)
+                lay_point_lines(car, l);
         }
     }
     l->driving = true;
@@ -2213,6 +2488,11 @@ void pc_autopilot_license_take(RaceCarState *car)
     l->goldWorst = 0.0f;
     l->goldWorstAt = -1;
     l->goldAim = 0;
+    l->ptOn = 0;
+    l->ptFrames = 0;
+    l->grassFrames = 0;
+    for (int k = 0; k < l->ptLines; k++)
+        l->ptLine[k].done = false;
     l->goldNext = 0;                            /* the points behind the car not passed this run */
     while (l->goldNext < l->goldCount && l->goldPt[l->goldNext].at < car->st.lapDistance)
         l->goldNext++;
@@ -2443,6 +2723,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
     float cap = 0.0f;
     bool capOn = false;
     bool goldOn = false;
+    bool pointOn = false;
     if (l->gold) {
         if (l->goldBraked && car->dt > 0.0f && !sliding) {
             float dec = (l->goldLastSpeed - speed) / car->dt;
@@ -2457,7 +2738,17 @@ void pc_autopilot_license_guard(RaceCarState *car)
         }
         gold_points(car, l, speed);
         bool curve;
-        const float g = gold_cap(l, st->lapDistance, &curve);
+        float g = gold_cap(l, st->lapDistance, &curve);
+        /* a point line's speeds where they are lower */
+        point_track(car, l);
+        bool pcurve;
+        const float pc = point_cap(l, st->lapDistance, &pcurve);
+        if (pc >= 0.0f && (g < 0.0f || pc < g)) {
+            g = pc;
+            curve = pcurve;
+            pointOn = true;
+            l->ptFrames++;
+        }
         if (g >= 0.0f && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
             goldOn = true;
             cap = g;
@@ -2530,13 +2821,24 @@ void pc_autopilot_license_guard(RaceCarState *car)
         ai->steer = dirt_steer(car, l, speed, slip);
     l->lineSteered = lineSteer;
     l->lineSteer = ai->steer;
-    l->aimSet = false;
-    /* on a stretch marked grass on purpose, wheels off keep the throttle */
+    /* on a stretch marked grass on purpose, wheels off keep the throttle;
+     * with the gold path, slow and the nose to the course, kGrassThrottle */
     const bool offWould = off >= kWheelsOut && ai->throttle > kOffThrottle;
     const bool grassKept = offWould && (mark & kGoldMarkGrass) != 0;
+    bool grassThr = false;
+    if (offWould && !grassKept && l->gold && speed < kGrassSpeed && l->aimSet) {
+        const float fx = st->rot[0][0], fy = st->rot[0][1];
+        const float dot = fx * l->aimX + fy * l->aimY, cross = fx * l->aimY - fy * l->aimX;
+
+        grassThr = fabsf(atan2f(cross, dot)) < kGrassAim;
+    }
+    l->aimSet = false;
     const bool offCut = offWould && !grassKept;
-    if (offCut)
-        ai->throttle = kOffThrottle;
+    if (offCut) {
+        ai->throttle = grassThr ? (ai->throttle < kGrassThrottle ? ai->throttle : kGrassThrottle) : kOffThrottle;
+        if (grassThr)
+            l->grassFrames++;
+    }
     if (l->gold) {
         l->goldBraked = ai->brake >= kGoldMeasureBrake && ai->throttle <= 0.0f;
         l->goldLastSpeed = speed;
@@ -2567,6 +2869,8 @@ void pc_autopilot_license_guard(RaceCarState *car)
         g.dirtLift = dirtLift;
         g.lineOn = lineOn;
         g.lineSteer = lineSteer;
+        g.pointOn = pointOn;
+        g.grassThr = offCut && grassThr;
         frame_trace(car, l, &g);
     }
 #else
@@ -2576,6 +2880,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
     (void)capOn;
     (void)goldOn;
     (void)lineOn;
+    (void)pointOn;
 #endif
     if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && !dirtLift
         && l->steerOffset == 0.0f)
@@ -2604,6 +2909,20 @@ void aim_point(RaceCarState *car, LicCar *l, float look, float *dx, float *dy)
     /* the gold path: its offset added to the computer's own point, across
      * the racing line there; where it gives none (0), the slalom path below
      * steers as without the gold path (the slaloms' tables hold speeds only) */
+    /* a point line: its own point ahead, by the car's position on it */
+    if (l->gold && l->ptLines > 0) {
+        point_track(car, l);
+        if (l->ptOn != 0) {
+            const float speed = sqrtf(st->vel[0] * st->vel[0] + st->vel[1] * st->vel[1]);
+            float reach = kPointAim * kPathLook * speed;
+
+            if (reach < kPathLookMin)
+                reach = kPathLookMin;
+            point_aim(car, l, reach, dx, dy);
+            l->goldAim++;
+            return;
+        }
+    }
     if (l->gold) {
         const float d = st->lapDistance + look;
         const float o = gold_offset(l, d);

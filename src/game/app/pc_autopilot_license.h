@@ -27,7 +27,9 @@
  * eased away from the side they come out on (pc_autopilot_license_steer,
  * after the computer's output); while the car slides (a body slip angle
  * above 0.25 rad) the brake is capped at 0.3; while two or more wheels are
- * already off the course the throttle is held at 0.2 at most.  On a dirt
+ * already off the course the throttle is held at 0.2 at most (with the gold
+ * path below, under 60 km/h and with the car's nose within 0.5 rad of the
+ * computer's aim, at 0.6: it drives back from the grass).  On a dirt
  * course (no course-out rule) only the road's edge counts.  Every input is
  * the replayed race's (the car's state, the course), so a replay repeats
  * it.  The car stays DRIVER_PAD and its fault byte is never touched: the
@@ -129,10 +131,13 @@
  * in `cap'; "kerb": no brake for the wheels ahead on a kerb stretch;
  * "dirtlift": the throttle capped for a slide on dirt; "grass": wheels off
  * on a grass-on-purpose stretch, the throttle not capped; "line" and
- * "linesteer": a dirt line's speeds and its steering), then "mark <n>",
- * the gold path's marks on the car's stretch (0 none), and "line <m>", the
- * dirt line's offset from the racing line at the car ("-" off any dirt
- * line).  Neither trace changes what the guard does.
+ * "linesteer": a dirt line's speeds and its steering; "point": a point
+ * line's speeds; "grassthr": wheels off, the throttle held at 0.6, not 0.2),
+ * then "mark <n>", the gold path's marks on the car's stretch (0 none),
+ * "line <m>", the dirt line's offset from the racing line at the car ("-"
+ * off any dirt line), and "point <m>", the car's distance from the point
+ * line it follows (left: +; "-" on none).  Neither trace changes what the
+ * guard does.
  *
  * The gold path ([Autopilot] LicenseGoldPath=on in gt3pc.ini, off by
  * default; read at the take): a test with a gold-path table - a constant
@@ -146,8 +151,8 @@
  * the throttle; 4 the wheels ahead also
  * out where they or the body's side cross a solid wall; 8 on dirt, the
  * throttle at most 0.3 while the car slides; 16 on dirt, a dirt line,
- * below; 0 none: the guard as
- * elsewhere)}, and a scale on the speeds - is driven by it from the take on
+ * below; 32 on a course that is not dirt, a point line, below; 0 none: the
+ * guard as elsewhere)}, and a scale on the speeds - is driven by it from the take on
  * (not when the test's licence mode is off).  A dirt line, laid at the take
  * from each point marked 16 to the next on a dirt course ("PC: autopilot:
  * dirt line <from> .. <to> m ..."), is the slalom path's least curved way
@@ -158,7 +163,22 @@
  * gold path's unless those are lower -, and the computer's steering rule
  * (T366) turned both ways for its steering: the yaw rate toward the arc
  * through the aim less twice the body slip angle, the gain twice the
- * computer's, the correction held to the front tyres' peak slip angle.  A point whose target speed is
+ * computer's, the correction held to the front tyres' peak slip angle.  A
+ * point line, laid at the take from each point marked 32 to the next on a
+ * course that is not dirt ("PC: autopilot: point line <from> .. <to> m
+ * ..."), is a path of points 3 m apart along its own length (the racing
+ * line walked, not the course distance, which runs unevenly through a
+ * hairpin): the least curved way through the road with the car's centre
+ * 1.5 m inside its edges and, by a pylon, the slalom path's clearance, its
+ * ends on the racing line.  The car follows it by its position: the point
+ * nearest to it and its length along the line there, from the first
+ * point's course distance to the line's last point.  Its point 0.4 s of the
+ * speed ahead (at least 12 m) stands for the computer's aim, and its
+ * curvature's speeds at 13 m/s^2 lateral, with the gold path's braking to
+ * each point ahead (from 250 m before the line too), for the gold path's
+ * where lower.  "PC: autopilot: point line speeds <n> frames, grass
+ * throttle <n> frames" at the run's end counts the frames its speeds stood
+ * and those the throttle was held at 0.6 with wheels off.  A point whose target speed is
  * 0 holds none: no target on the stretches from and to it and no braking
  * toward it, so a table may only mark stretches.  The target at course
  * distance d: between two points that hold a speed, the higher of their
