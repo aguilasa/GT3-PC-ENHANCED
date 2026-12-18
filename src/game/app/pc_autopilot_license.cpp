@@ -222,7 +222,8 @@ constexpr float kGoldHoldMin = 0.15f;
  *     the car slides (its body slip angle above kSlideAngle);
  *   kGoldMarkDirtLine: on dirt, a dirt line over the stretch (below);
  *   kGoldMarkPointLine: on a course that is not dirt, a point line over the
- *     stretch (below).
+ *     stretch (below);
+ *   kGoldMarkManualBox: the launch and the upshifts of a manual box (below).
  * A point whose target speed is 0 holds none: no target on the stretches
  * from and to it, no braking toward it (a table may mark stretches and leave
  * the speeds to the computer). */
@@ -234,7 +235,28 @@ enum GoldMark {
     kGoldMarkDirtLift = 8,
     kGoldMarkDirtLine = 16,
     kGoldMarkPointLine = 32,
+    kGoldMarkManualBox = 64,
 };
+/* The manual box (kGoldMarkManualBox).  The computer drives the automatic:
+ * a car in a control mode shifts by transmission mode 0 whatever the
+ * player's (car_select_gear, T343); from a standstill its clutch waits for
+ * 3/4 of the rev limit (car_input_ai, T358), and each upshift, over the rev
+ * limit, frees the engine until it comes down to the wheels' speed in the
+ * new gear with the throttle shut (CLUTCH_SHIFT, car_clutch_state and
+ * car_engine_speed, T296): B-1's car stands still at the start and gets
+ * no drive through its 1-2 and 2-3 shifts.  On the
+ * stretch, standing (under kBoxStanding m/s) with the clutch free and the
+ * throttle open, the clutch goes in at once (it takes hold once the engine
+ * is over its idle); and with the clutch locked and the throttle over
+ * kBoxThrottle, no brake, kBoxMargin rpm under the rev limit, the guard
+ * shifts up itself the way GT3's manual modes 3 and 6 do (car_engine_speed,
+ * T296): the clutch kept locked and the axles spun to the engine's speed in
+ * the new gear; the box then holds the gear kBoxHold frames, as after its
+ * own shifts.  Not on an electric, CVT or clutchless box. */
+constexpr float kBoxStanding = 1.0f;
+constexpr float kBoxThrottle = 0.25f;
+constexpr int   kBoxMargin = 50;
+constexpr int   kBoxHold = 12;
 /* the throttle's limit while the car slides on dirt (kGoldMarkDirtLift) */
 constexpr float kDirtSlideThrottle = 0.3f;
 /* A dirt line (kGoldMarkDirtLine, laid at the take): the slalom path's
@@ -756,7 +778,26 @@ constexpr GoldPoint kGoldIA4[] = {
                                                     (1690.3 m measured), -21.6 m raw */
 };
 
+/* B-1, the New Beetle 2.0's straight with the stop in the box: the gold
+ * runs start with the manual box ("start in second gear", T 0:21), the
+ * fastest one (Y, 34.096 s) in 2nd at the 100 m gantry and in 3rd at the
+ * 200 m one.  The table holds no speed (the computer's, and the stop in
+ * the box, as without the gold path); it marks the manual box from the start up to
+ * the 200 m gantry: the launch and the 1-2 and 2-3 shifts.  The run starts
+ * at 10340.25 m, before the line (the lap 10342.2 m), hence the last two
+ * points.  The calibration: video Y, game = Y - 6.38 s, the finish
+ * (1011.1 m) -9.2 m raw. */
+constexpr GoldPoint kGoldB1[] = {
+    { 0.0f, 0.0f, 0.0f, 2, kGoldMarkManualBox }, /* the line START, game 0.00: 0.0 m */
+    { 200.0f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* "200 m" Y 0:17 (game 10.62) 98, 3rd: 200.0 m, the 200M gantry,
+                                                    -29.0 m raw, +4.7 m stretched */
+    { 10340.0f, 0.0f, 0.0f, 2, kGoldMarkManualBox }, /* the start, before the line: 10340.0 m (the run from
+                                                        10340.25 m) */
+    { 10342.5f, 0.0f, 0.0f, 2, kGoldMarkNone },  /* past the lap's end (10342.2 m): 10342.5 m */
+};
+
 constexpr GoldTable kGoldTable[] = {
+    { "L0B0001", 1.0f, (int)(sizeof kGoldB1 / sizeof kGoldB1[0]), kGoldB1 },
     { "L0A0006", 1.0f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
     { "L0S0001", 1.0f, (int)(sizeof kGoldS1 / sizeof kGoldS1[0]), kGoldS1 },
     { "LIA0004", 1.01f, (int)(sizeof kGoldIA4 / sizeof kGoldIA4[0]), kGoldIA4 },
@@ -854,6 +895,8 @@ struct LicCar {
     float ptOff;                                /* the car's distance from it, m (left: +) */
     int   ptFrames;                             /* the frames its speeds stood this run */
     int   grassFrames;                          /* the frames wheels off kept kGrassThrottle this run */
+    int   boxLaunch;                            /* the frames the manual box put the clutch in this run */
+    int   boxShifts;                            /* the upshifts it made this run */
 };
 LicCar g_cars[PC_RACE_CARS_MAX];
 
@@ -1011,6 +1054,8 @@ struct GuardFrame {
     bool  lineSteer;                            /* a dirt line's steering stood for the computer's */
     bool  pointOn;                              /* a point line's speeds stood for the gold path's */
     bool  grassThr;                             /* wheels off, slow, the nose to the course: kGrassThrottle */
+    bool  launch;                               /* the manual box put the clutch in */
+    bool  upshift;                              /* the manual box shifted up */
 };
 
 /* The test build's per-frame trace: GT3PC_LICENSE_FRAMES set (not "0")
@@ -1025,11 +1070,13 @@ struct GuardFrame {
  * stretch, the throttle not capped; kerb: no brake for the wheels ahead on a kerb
  * stretch; dirtlift: the throttle capped for a slide on dirt; path: the
  * slalom path's speeds; gold: the gold path's speeds; line: a dirt line's
- * speeds; linesteer: a dirt line's steering; steer: the steering offset)
- * with the inputs before and after it, the gold path's marks on the car's
- * stretch ("mark", 0 none) and the dirt line's offset from the racing line
- * at the car's course distance ("line", m, left: +; "-" off any dirt
- * line). */
+ * speeds; linesteer: a dirt line's steering; point: a point line's speeds;
+ * grassthr: wheels off, kGrassThrottle; launch and upshift: the manual box's;
+ * steer: the steering offset) with the inputs before and after it, the gold
+ * path's marks on the car's stretch ("mark", 0 none), the dirt line's offset
+ * from the racing line at the car's course distance ("line", m, left: +;
+ * "-" off any dirt line), the car's distance from its point line ("point")
+ * and the car's gear, clutch state and rpm before the frame's physics. */
 void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
 {
     const DynCarState *st = &car->st;
@@ -1087,6 +1134,10 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             strcat(what, ",point");
         if (g->grassThr)
             strcat(what, ",grassthr");
+        if (g->launch)
+            strcat(what, ",launch");
+        if (g->upshift)
+            strcat(what, ",upshift");
         if (l->steerOffset != 0.0f)
             strcat(what, ",steer");
         if (what[0] == '\0')
@@ -1107,12 +1158,12 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
         snprintf(pointText, sizeof pointText, "%.2f", (double)l->ptOff);
     pclog::write("%s: frame %d %.2f m %.1f km/h lat %s ahead %s %s %s at %s attr %d %d %d %d off %d guard %s "
                  "act %.2f side %d throttle %.2f %.2f brake %.2f %.2f offset %.3f slip %.3f cap %.1f mark %d line %s "
-                 "point %s (car %d)",
+                 "point %s gear %d clutch %d rpm %d (car %d)",
                  prefix(car), n, (double)st->lapDistance, (double)(g->speed * kMsToKmh), latText, ahead[0],
                  ahead[1], ahead[2], at, attr[0], attr[1], attr[2], attr[3], g->off, what, (double)g->act, g->side,
                  (double)g->thrIn, (double)ai->throttle, (double)g->brkIn, (double)ai->brake,
                  (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), g->mark, lineText, pointText,
-                 (int)st->carIndex);
+                 (int)st->gear, (int)st->clutchState, (int)st->rpm, (int)st->carIndex);
 }
 #endif
 
@@ -1278,6 +1329,9 @@ void log_guard(RaceCarState *car, LicCar *l)
     if (l->gold)
         pclog::write("%s: point line speeds %d frames, grass throttle %d frames (car %d)", prefix(car), l->ptFrames,
                      l->grassFrames, (int)car->st.carIndex);
+    if (l->gold)
+        pclog::write("%s: manual box launch %d frames, upshifts %d (car %d)", prefix(car), l->boxLaunch, l->boxShifts,
+                     (int)car->st.carIndex);
     pclog::write("%s: guard %d %.1f (car %d: frames it acted on, its lowest km/h then)", prefix(car), l->acted,
                  l->acted > 0 ? (double)(l->minSpeed * kMsToKmh) : -1.0, (int)car->st.carIndex);
     pclog::write("%s: slalom path aim %d (car %d: frames the aim was on the slalom path)", prefix(car),
@@ -2431,6 +2485,38 @@ void point_aim(const RaceCarState *car, const LicCar *l, float reach, float *dx,
     *dy = l->ptY[i] + (l->ptY[i + 1] - l->ptY[i]) * f - car->st.pos[1];
 }
 
+/* The manual box's launch and upshift (kGoldMarkManualBox) for this frame:
+ * the clutch put in (*launch), the gear shifted up (*upshift). */
+void manual_box(RaceCarState *car, LicCar *l, bool *launch, bool *upshift)
+{
+    DynCarState *st = &car->st;
+    AIDriver *ai = &car->ai;
+    const GearCalc *gc = &car->params.gear;
+
+    if (gearbox_is_electric(gc) || gearbox_is_ratio_glide(gc))
+        return;
+    if (st->clutchState == CLUTCH_FREE && st->gear >= 1 && st->speedX < kBoxStanding && ai->throttle > 0.0f) {
+        st->clutch = 1.0f;
+        *launch = true;
+        l->boxLaunch++;
+    }
+    if (st->clutchState == CLUTCH_LOCKED && st->gear >= 1 && st->gear < gc->gearCount && ai->throttle > kBoxThrottle
+        && ai->brake <= 0.0f && st->rpm >= (int)gc->revLimit - kBoxMargin) {
+        st->gear = (u8)(st->gear + 1);
+        const float axleSpeed = st->engineSpeed / gc->ratio[gearbox_ratio_slot(gc, st->gear)];
+        for (int axle = 0; axle < 2; axle++) {
+            const float spin = gc->tyreRadius[axle] * axleSpeed;
+
+            st->axleSpeed[axle] = axleSpeed;
+            st->wheel[axle * 2].spin = spin;
+            st->wheel[axle * 2 + 1].spin = spin;
+        }
+        ai->shiftTimer = kBoxHold;
+        *upshift = true;
+        l->boxShifts++;
+    }
+}
+
 }  // namespace
 
 const PcLicenseContext *pc_autopilot_license(int carIndex)
@@ -2491,6 +2577,8 @@ void pc_autopilot_license_take(RaceCarState *car)
     l->ptOn = 0;
     l->ptFrames = 0;
     l->grassFrames = 0;
+    l->boxLaunch = 0;
+    l->boxShifts = 0;
     for (int k = 0; k < l->ptLines; k++)
         l->ptLine[k].done = false;
     l->goldNext = 0;                            /* the points behind the car not passed this run */
@@ -2843,6 +2931,11 @@ void pc_autopilot_license_guard(RaceCarState *car)
         l->goldBraked = ai->brake >= kGoldMeasureBrake && ai->throttle <= 0.0f;
         l->goldLastSpeed = speed;
     }
+    /* on a stretch marked manual box, the launch and the upshifts a manual
+     * box gives */
+    bool launch = false, upshift = false;
+    if ((mark & kGoldMarkManualBox) != 0)
+        manual_box(car, l, &launch, &upshift);
 #ifdef GT3PC_LICENSE_TUNING
     trace_frame(car, l, speed, act, side, off, slip);
     if (l->frames) {
@@ -2871,6 +2964,8 @@ void pc_autopilot_license_guard(RaceCarState *car)
         g.lineSteer = lineSteer;
         g.pointOn = pointOn;
         g.grassThr = offCut && grassThr;
+        g.launch = launch;
+        g.upshift = upshift;
         frame_trace(car, l, &g);
     }
 #else
@@ -2881,6 +2976,8 @@ void pc_autopilot_license_guard(RaceCarState *car)
     (void)goldOn;
     (void)lineOn;
     (void)pointOn;
+    (void)launch;
+    (void)upshift;
 #endif
     if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && !dirtLift
         && l->steerOffset == 0.0f)

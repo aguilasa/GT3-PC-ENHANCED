@@ -132,26 +132,31 @@
  * "dirtlift": the throttle capped for a slide on dirt; "grass": wheels off
  * on a grass-on-purpose stretch, the throttle not capped; "line" and
  * "linesteer": a dirt line's speeds and its steering; "point": a point
- * line's speeds; "grassthr": wheels off, the throttle held at 0.6, not 0.2),
+ * line's speeds; "grassthr": wheels off, the throttle held at 0.6, not 0.2;
+ * "launch" and "upshift": the manual box's clutch in and its upshift),
  * then "mark <n>", the gold path's marks on the car's stretch (0 none),
  * "line <m>", the dirt line's offset from the racing line at the car ("-"
- * off any dirt line), and "point <m>", the car's distance from the point
- * line it follows (left: +; "-" on none).  Neither trace changes what the
- * guard does.
+ * off any dirt line), "point <m>", the car's distance from the point
+ * line it follows (left: +; "-" on none), and "gear <n> clutch <state> rpm
+ * <rpm>", the car's gear, its clutch's state (0 free, 1 locked, 2
+ * slipping, 3 in a shift) and its rpm as the guard saw them, before the
+ * frame's physics.  Neither trace changes what the guard does.
  *
  * The gold path ([Autopilot] LicenseGoldPath=on in gt3pc.ini, off by
  * default; read at the take): a test with a gold-path table - a constant
  * table by the race code: points in course order, each {course distance,
  * target speed (km/h), offset from the racing line (m, left: +), gear (the
- * human's, 0 none: logged only - the car's gearbox shifts by itself, and
- * the computer's AIDriver.gear is only the display's suggestion, T363),
+ * human's, 0 none: logged only - the car's gearbox shifts by itself, but
+ * for the mark 64 below, and the computer's AIDriver.gear is only the
+ * display's suggestion, T363),
  * mark (for the guard on the stretch from it to the next point, the sum of:
  * 1 kerb or grass allowed - wheels seen out ahead only cut the throttle,
  * no brake added; 2 grass on purpose - wheels off the course do not cap
  * the throttle; 4 the wheels ahead also
  * out where they or the body's side cross a solid wall; 8 on dirt, the
  * throttle at most 0.3 while the car slides; 16 on dirt, a dirt line,
- * below; 32 on a course that is not dirt, a point line, below; 0 none: the
+ * below; 32 on a course that is not dirt, a point line, below; 64 the
+ * manual box, below; 0 none: the
  * guard as elsewhere)}, and a scale on the speeds - is driven by it from the take on
  * (not when the test's licence mode is off).  A dirt line, laid at the take
  * from each point marked 16 to the next on a dirt course ("PC: autopilot:
@@ -178,7 +183,17 @@
  * each point ahead (from 250 m before the line too), for the gold path's
  * where lower.  "PC: autopilot: point line speeds <n> frames, grass
  * throttle <n> frames" at the run's end counts the frames its speeds stood
- * and those the throttle was held at 0.6 with wheels off.  A point whose target speed is
+ * and those the throttle was held at 0.6 with wheels off.  The manual box,
+ * on a stretch marked 64 (not on an electric, CVT or clutchless box): the
+ * computer drives the automatic, whose clutch from a standstill waits for
+ * 3/4 of the rev limit and whose upshift frees the engine until it comes
+ * down to the wheels with the throttle shut; there, standing with the
+ * clutch free and the throttle open, the clutch goes in at once, and with
+ * the clutch locked, the throttle over 0.25 and no brake, 50 rpm under the
+ * rev limit the guard shifts up itself as GT3's manual modes 3 and 6 do -
+ * the clutch kept locked, the axles spun to the engine's speed in the new
+ * gear -, the gear then held 12 frames.  "PC: autopilot: manual box launch
+ * <n> frames, upshifts <n>" at the run's end counts them.  A point whose target speed is
  * 0 holds none: no target on the stretches from and to it and no braking
  * toward it, so a table may only mark stretches.  The target at course
  * distance d: between two points that hold a speed, the higher of their
