@@ -663,9 +663,69 @@ constexpr GoldPoint kGoldS1[] = {
                                                     held: the computer's to the finish */
 };
 
+/* IA-4, Tokyo R246, Castrol Mugen NSX: a straight to a braked right, then
+ * an S taken over its kerbs.  The computer braked from 248 km/h at 781 m
+ * down to 116 km/h by 880 m, then ran wide out of the right with the guard
+ * braking (85 km/h at 1000 m), 35.715 s, slow (bronze 34.4).  The human
+ * brakes past the 100 m board from 249-252 to 117-122 km/h, leaves the
+ * right wide over the left kerb (123 to 173 km/h), and lifts once before the
+ * S (198 to 163 km/h in 4th) to cross it over the kerbs.  The calibration:
+ * video L, game = L - 268.44 s, the annex's table integrated from the
+ * flying start (155 km/h held to game 0.6) and stretched to the finish, the
+ * only reference: 1668.6 m integrated, 1690.3 m measured, -21.6 m raw
+ * (-1.28 %), so no stretched error; against this table's run the car's
+ * lowest in the right came at 945.21 m (117.6 km/h), +17 to +24 m past the
+ * human's 921.5-928.3 m.  The table starts at the end of the straight (the
+ * computer is at full throttle before it) and leaves the last stretch to
+ * the finish at the human's speeds.  At the human's 165 and 163 km/h at the
+ * S's entry the car collided at 1395.41 m, at 160 and 157 at 1437.45 m:
+ * the entry is held at 155 and 150.  The right's exit and the S kerb
+ * allowed.  Scale 1.01: 34.194 s, bronze; at 1.0 34.204 s and at 1.02
+ * 34.536 s (slow), both clean. */
+constexpr GoldPoint kGoldIA4[] = {
+    { 819.6f, 249.0f, 0.0f, 5, kGoldMarkNone },  /* "Fim da reta" L 283.0 (game 14.56) 249 km/h, the 100 m board:
+                                                    819.6 m stretched (809.1 m integrated); the finish -21.6 m
+                                                    raw */
+    { 829.1f, 230.0f, 0.0f, 4, kGoldMarkNone },  /* "Inicio da freada" L 283.14 (game 14.70) 230: 829.1 m; the
+                                                    finish -21.6 m raw */
+    { 865.0f, 189.0f, 0.0f, 4, kGoldMarkNone },  /* "Placa de 50 m" L 283.75 (game 15.30) 189, 4th to 3rd: 865.0 m;
+                                                    the finish -21.6 m raw */
+    { 921.5f, 120.0f, 0.0f, 3, kGoldMarkNone },  /* "Minimo da 1a curva" L 285.0 (game 16.60) 120: 921.5 m; the
+                                                    finish -21.6 m raw, the car's lowest +23.7 m */
+    { 928.3f, 122.0f, 0.0f, 3, kGoldMarkNone },  /* the same, L 285.25 (game 16.80) 122: 928.3 m; the finish -21.6 m
+                                                    raw, the car's lowest +16.9 m */
+    { 937.3f, 123.0f, 0.0f, 3, kGoldMarkKerb },  /* "Saida" L 285.5 (game 17.06) 123, wide over the left kerb:
+                                                    937.3 m; the finish -21.6 m raw */
+    { 950.9f, 135.0f, 0.0f, 3, kGoldMarkKerb },  /* the same, game 17.435 135: 950.9 m; the finish -21.6 m raw */
+    { 966.0f, 151.0f, 0.0f, 4, kGoldMarkKerb },  /* the same, game 17.81 151: 966.0 m; the finish -21.6 m raw */
+    { 982.5f, 161.0f, 0.0f, 4, kGoldMarkKerb },  /* the same, game 18.185 161 in 4th: 982.5 m; the finish -21.6 m
+                                                    raw */
+    { 1000.1f, 173.0f, 0.0f, 4, kGoldMarkKerb }, /* the same, L 287.0 (game 18.56) 173: 1000.1 m; the finish -21.6 m
+                                                    raw; kerb allowed from here to T1, the human's wide
+                                                    exit */
+    { 1147.3f, 183.0f, 0.0f, 4, kGoldMarkNone }, /* "T1" L ~290 (game 21.5) 183: 1147.3 m; the finish -21.6 m raw */
+    { 1242.3f, 190.0f, 0.0f, 4, kGoldMarkNone }, /* "Aproximacao do S" L 291.75 (game 23.31) 190, the 100 m board:
+                                                    1242.3 m; the finish -21.6 m raw */
+    { 1296.8f, 197.0f, 0.0f, 4, kGoldMarkNone }, /* the same, L 292.75 (game 24.31) 197, the 50 m board: 1296.8 m;
+                                                    the finish -21.6 m raw */
+    { 1310.7f, 198.0f, 0.0f, 4, kGoldMarkNone }, /* "Pico antes do S" L 293.0 (game 24.56) 198: 1310.7 m; the finish
+                                                    -21.6 m raw */
+    { 1323.9f, 179.0f, 0.0f, 4, kGoldMarkNone }, /* "Freada curta" L 293.25 (game 24.81) 179: 1323.9 m; the finish
+                                                    -21.6 m raw */
+    { 1336.0f, 155.0f, 0.0f, 4, kGoldMarkKerb }, /* the same, L 293.5 (game 25.06) 165, held at 155: 1336.0 m; the
+                                                    finish -21.6 m raw */
+    { 1347.6f, 150.0f, 0.0f, 4, kGoldMarkKerb }, /* the same, L 293.75 (game 25.31) 163, held at 150; "S (dir/esq)"
+                                                    over the kerbs from there: 1347.6 m; the finish -21.6 m raw */
+    { 1479.1f, 172.0f, 0.0f, 4, kGoldMarkNone }, /* "S (dir/esq)" L 296.5 (game 28.1) 172: 1479.1 m; the finish
+                                                    -21.6 m raw */
+    { 1690.0f, 200.0f, 0.0f, 4, kGoldMarkNone }, /* "Chegada" L 300.57 (game 32.13) 200: 1690.0 m, the finish
+                                                    (1690.3 m measured) */
+};
+
 constexpr GoldTable kGoldTable[] = {
     { "L0A0006", 1.0f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
     { "L0S0001", 1.0f, (int)(sizeof kGoldS1 / sizeof kGoldS1[0]), kGoldS1 },
+    { "LIA0004", 1.01f, (int)(sizeof kGoldIA4 / sizeof kGoldIA4[0]), kGoldIA4 },
     { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
     { "LIA0008", 0.95f, (int)(sizeof kGoldIA8 / sizeof kGoldIA8[0]), kGoldIA8 },
     { "LIB0006", 0.97f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
