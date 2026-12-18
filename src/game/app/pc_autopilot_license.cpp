@@ -719,7 +719,7 @@ constexpr GoldPoint kGoldIA4[] = {
     { 1479.1f, 172.0f, 0.0f, 4, kGoldMarkNone }, /* "S (dir/esq)" L 296.5 (game 28.1) 172: 1479.1 m; the finish
                                                     -21.6 m raw */
     { 1690.0f, 200.0f, 0.0f, 4, kGoldMarkNone }, /* "Chegada" L 300.57 (game 32.13) 200: 1690.0 m, the finish
-                                                    (1690.3 m measured) */
+                                                    (1690.3 m measured), -21.6 m raw */
 };
 
 constexpr GoldTable kGoldTable[] = {
