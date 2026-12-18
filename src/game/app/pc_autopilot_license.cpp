@@ -569,8 +569,8 @@ constexpr GoldPoint kGoldIA8[] = {
     { 1290.0f, 127.0f, 0.0f, 3, kGoldMarkPointLine }, /* L 614 (game 27.73) 127: 1246.3 m; at the computer's
                                                           second slowest of C, 1290 m; C +22.8 m raw; the point
                                                           line from here (D to the S past G) */
-    { 2385.0f, 0.0f, 0.0f, 2, kGoldMarkNone },   /* the point line's end, no speed held: L 650-652 (game
-                                                    63.73-65.73) 77-102 2nd-3rd: 2276.0-2325.0 m; F +12.3 m raw */
+    { 2385.0f, 0.0f, 0.0f, 2, kGoldMarkNone },   /* the point line's end, no speed held: L 650-652
+                                                    (game 63.73-65.73) 77-102 2nd-3rd: 2276.0-2325.0 m; F +12.3 m raw */
     { 2400.0f, 100.0f, 0.0f, 3, kGoldMarkNone }, /* L 652 (game 65.73) 102 3rd: 2325.0 m; F +12.3 m raw; past the
                                                     finish (run to 2389.8 m, 2361.1 m integrated), the cap to it */
 };
