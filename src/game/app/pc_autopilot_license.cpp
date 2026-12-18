@@ -538,13 +538,12 @@ constexpr GoldPoint kGoldR2[] = {
  * point of its bend (or the stretch between them) and holds the human's
  * speed of that bend, braking fully into it.  From C's second low (1290 m)
  * to the S past G a point line (kGoldMarkPointLine) stands for the bends'
- * points: there the course distance runs unevenly (in G the car travelled
- * 50 m while it moved 20), so a speed or an offset by the metre held the car
- * at G's 40 km/h up the straight before it and its aim cut over G's apex
- * kerb onto the grass (85.885 s with the points, slow against bronze's
- * 72.5).  The line over G and the S alone left the car short of bronze; from
- * C's second low on it gains in D, E and F too.  Scale 0.96 on the points to
- * C: 0.95 finished slower, 0.97 left the course in A. */
+ * points: there the course distance runs unevenly (in G, from 2245 to
+ * 2265 m, the car travelled 54 m while the course distance moved 20), so a
+ * speed or an offset by the metre held the car at G's 40 km/h up the
+ * straight before it and its aim cut over G's apex kerb onto the grass
+ * (85.885 s with the points, slow against bronze's 72.5).  Scale 0.96 on
+ * the points to C: 0.95 finished slower, 0.97 left the course in A. */
 constexpr GoldPoint kGoldIA8[] = {
     { 250.0f, 208.0f, 0.0f, 5, kGoldMarkNone },  /* "Fim da reta" L 591-592 (game 4.73-5.73) 208 km/h 5th: integrated
                                                     250.3-308.1 m; A -86.8 m raw */
