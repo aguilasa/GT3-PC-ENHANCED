@@ -396,22 +396,22 @@ constexpr GoldPoint kGoldS2[] = {
                                                    -31.8 m stretched */
     { 272.7f, 167.0f, 0.0f, 3, kGoldMarkNone }, /* "saida (muro a direita)" game 5.6, 167: 272.7 m, stretched
                                                    (the finish -157.6 m raw) */
-    { 296.4f, 160.0f, 0.0f, 3, kGoldMarkNone }, /* "sob o viaduto" game 6.1, 160: 296.4 m, the same stretch */
-    { 344.4f, 0.0f, 0.0f, 3, kGoldMarkNone },   /* "sob o viaduto" game 7.1, 172: 344.4 m, the same stretch; no speed
-                                                   held: the computer's to game 69.4 */
+    { 296.4f, 160.0f, 0.0f, 3, kGoldMarkNone }, /* "sob o viaduto" game 6.1, 160: 296.4 m (finish -157.6 m raw) */
+    { 344.4f, 0.0f, 0.0f, 3, kGoldMarkNone },   /* "sob o viaduto" game 7.1, 172: 344.4 m (finish -157.6 m raw);
+                                                   no speed held: the computer's to game 69.4 */
     { 3010.2f, 218.0f, 0.0f, 4, kGoldMarkNone }, /* game 69.4, 218 4th: 3010.2 m stretched (the finish -157.6 m
                                                     raw) */
     { 3090.0f, 190.0f, 0.0f, 0, kGoldMarkNone }, /* between game 69.4 (218, 3010.2 m) and 71.4 (168, 3121.9 m), the
-                                                    same stretch: the braking begun before the turn-in */
-    { 3121.9f, 150.0f, 0.0f, 3, kGoldMarkNone }, /* game 71.4, 168 3rd: 3121.9 m, the same stretch; 150 */
+                                                    same stretch (finish -157.6 m raw): braking before the turn-in */
+    { 3121.9f, 150.0f, 0.0f, 3, kGoldMarkNone }, /* game 71.4, 168 3rd: 3121.9 m (finish -157.6 m raw); 150 */
     { 3160.0f, 125.0f, 0.0f, 0, kGoldMarkNone }, /* between game 71.4 (168, 3121.9 m) and 73.4 (118, 3204.8 m), the
-                                                    same stretch: the car held off the wall */
-    { 3204.8f, 112.0f, 0.0f, 2, kGoldMarkNone }, /* game 73.4, 118 2nd: 3204.8 m, the same stretch; 112 */
-    { 3317.1f, 72.0f, 0.0f, 2, kGoldMarkNone },  /* game 77.4, 76 2nd (the slowest bend): 3317.1 m, the same
-                                                    stretch; 72 */
-    { 3364.6f, 84.0f, 0.0f, 2, kGoldMarkNone },  /* game 79.4, 88 2nd: 3364.6 m, the same stretch; 84 */
-    { 3421.6f, 0.0f, 0.0f, 2, kGoldMarkNone },   /* game 81.3, 119 2nd: 3421.6 m, the same stretch; no speed held:
-                                                    the computer's to the finish */
+                                                    same stretch (finish -157.6 m raw): the car held off the wall */
+    { 3204.8f, 112.0f, 0.0f, 2, kGoldMarkNone }, /* game 73.4, 118 2nd: 3204.8 m (finish -157.6 m raw); 112 */
+    { 3317.1f, 72.0f, 0.0f, 2, kGoldMarkNone },  /* game 77.4, 76 2nd (the slowest bend): 3317.1 m (finish
+                                                    -157.6 m raw); 72 */
+    { 3364.6f, 84.0f, 0.0f, 2, kGoldMarkNone },  /* game 79.4, 88 2nd: 3364.6 m (finish -157.6 m raw); 84 */
+    { 3421.6f, 0.0f, 0.0f, 2, kGoldMarkNone },   /* game 81.3, 119 2nd: 3421.6 m (finish -157.6 m raw); no speed
+                                                    held: the computer's to the finish */
 };
 
 /* R-2, the second half of Smokey Mountain, Corolla, on dirt: the human runs
