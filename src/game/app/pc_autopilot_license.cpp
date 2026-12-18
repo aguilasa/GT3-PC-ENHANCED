@@ -615,7 +615,7 @@ constexpr GoldPoint kGoldA6[] = {
     { 850.0f, 125.0f, 0.0f, 3, kGoldMarkNone },  /* the same stretch, past game 22.1's 845.5 m; -74.5 m raw */
     { 884.6f, 145.0f, 0.0f, 3, kGoldMarkNone },  /* "reta final" S 8:06 (game 23.1) 145: 884.6 m; -74.5 m raw */
     { 1057.9f, 0.0f, 0.0f, 3, kGoldMarkNone },   /* "chegada" S 8:09.8 (game 26.890) ~185: 1057.9 m; no speed held:
-                                                    the computer's to the finish */
+                                                    the computer's to the finish; -74.5 m raw */
 };
 
 /* S-1, Apricot Hill, VX220, one flying lap: the computer left the course at
