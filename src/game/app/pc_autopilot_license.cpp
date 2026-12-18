@@ -634,9 +634,10 @@ constexpr GoldPoint kGoldA6[] = {
  * around it from the table rows; the aim 2.5 m left through the apex; in
  * the chicane the aim left of the line along the first leg (cones on the
  * right) and right of it along the second, 15-20 m before each, the
- * stretch kerb allowed: with no offset there the car hit pylon 14 at
- * 3059.17 m.  Scale 1.01: 103.337 s, bronze (104.5); at 1.00 and 1.02 the
- * run clean too (103.491 and 103.564 s). */
+ * stretch kerb allowed: with no offset from 2959.5 m to 3065.0 m the car
+ * hit pylon 3 at 3012.65 m, at scale 1.00.  Scale 1.01: 103.337 s,
+ * bronze (104.5); at 1.00 and 1.02 the run clean too (103.491 and
+ * 103.564 s). */
 constexpr GoldPoint kGoldS1[] = {
     { 343.0f, 160.0f, 0.0f, 4, kGoldMarkNone },  /* hud l2s_01 0:16 (game 8.08) 160 km/h: 343.0 m stretched (the lap
                                                     -134.2 m raw, pylons 0-11 +5.8 m) */
