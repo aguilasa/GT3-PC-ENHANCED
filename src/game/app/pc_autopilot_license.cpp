@@ -519,7 +519,153 @@ constexpr GoldPoint kGoldIA8[] = {
                                                     2389.8 m; the finish 2361.1 m integrated), the cap to it */
 };
 
+/* A-6, Mid-Field, Jaguar XKR: a right then a long left through a tunnel.
+ * The computer braked from 190 to about 138 km/h for the first right, held
+ * it and slid out on the left (the outside), off the course at 405.00 m; the
+ * human brakes 0.3-0.5 s past the 50 m board from 191 to 111-113 km/h, takes
+ * the tunnel's mouth at 118-122 km/h with the right wheels on the inner kerb
+ * and the long left at 119-124 km/h.  The calibration: video S, game = S -
+ * 7:42.9, the annex's table (S, 1 reading/s, 4/s from 4.0 to 10.6 s)
+ * integrated from the flying start; no reference stretched: the computer's
+ * peak before the first right +24.7 m raw, its lowest in it (where it left)
+ * -74.5 m raw.  The exit of the long left: at the human's 136 km/h from
+ * 845.5 m the car ran wide to the right and off the course at 883.45 m, so
+ * the exit's 122-125 km/h are held to 850 m (two points with no instant of
+ * their own).  The tunnel's mouth kerb allowed.  Scale 1.0: 28.276 s,
+ * bronze (29.5); at 0.99 and 1.01 the run clean too (28.290 and 28.084 s). */
+constexpr GoldPoint kGoldA6[] = {
+    { 248.9f, 191.0f, 0.0f, 3, kGoldMarkNone },  /* "pico / inicio da frenagem" S 7:48.2 (game 5.00) 191 km/h: 248.9 m
+                                                    integrated; the computer's peak +24.7 m raw */
+    { 330.2f, 111.0f, 0.0f, 2, kGoldMarkNone },  /* "minimo da 1a direita" S 7:50.2 (game 7.0) 111: 330.2 m; the
+                                                    computer's lowest -74.5 m raw */
+    { 355.1f, 113.0f, 0.0f, 2, kGoldMarkNone },  /* the same, S 7:51.0 (game 7.8) 113: 355.1 m; -74.5 m raw */
+    { 367.7f, 113.0f, 0.0f, 2, kGoldMarkNone },  /* "aceleracao em 2a" S 7:51.4 (game 8.2) 113: 367.7 m; -74.5 m raw */
+    { 406.2f, 118.0f, 0.0f, 2, kGoldMarkNone },  /* the same, S 7:52.6 (game 9.4) 118: 406.2 m; -74.5 m raw */
+    { 419.4f, 120.0f, 0.0f, 2, kGoldMarkKerb },  /* "zebra interna da entrada do tunel" S 7:53.0 (game 9.8) 120:
+                                                    419.4 m; -74.5 m raw */
+    { 446.3f, 122.0f, 0.0f, 2, kGoldMarkNone },  /* the same, S 7:53.8 (game 10.6) 122: 446.3 m; -74.5 m raw */
+    { 463.0f, 119.0f, 0.0f, 3, kGoldMarkNone },  /* "dentro do tunel" S 7:54 (game 11.1) 119: 463.0 m; -74.5 m raw */
+    { 496.6f, 123.0f, 0.0f, 3, kGoldMarkNone },  /* "placa 50 m da esquerda" S 7:55 (game 12.1) 123: 496.6 m;
+                                                    -74.5 m raw */
+    { 531.6f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* "esquerda longa (entrada)" S 7:56 (game 13.1) 129: 531.6 m;
+                                                    -74.5 m raw */
+    { 567.9f, 132.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 7:57 (game 14.1) 132: 567.9 m; -74.5 m raw */
+    { 599.2f, 119.0f, 0.0f, 3, kGoldMarkNone },  /* "esquerda longa (meio)" S 7:58 (game 15.0) 119: 599.2 m;
+                                                    -74.5 m raw */
+    { 703.9f, 124.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 8:01 (game 18.1) 124: 703.9 m; -74.5 m raw */
+    { 738.0f, 122.0f, 0.0f, 3, kGoldMarkNone },  /* "saida" S 8:02 (game 19.1) 122: 738.0 m; -74.5 m raw */
+    { 800.0f, 122.0f, 0.0f, 3, kGoldMarkNone },  /* between "saida" game 19.1 (122, 738.0 m) and 22.1 (136, 845.5 m):
+                                                    the car held off the right edge; -74.5 m raw */
+    { 850.0f, 125.0f, 0.0f, 3, kGoldMarkNone },  /* the same stretch, past game 22.1's 845.5 m; -74.5 m raw */
+    { 884.6f, 145.0f, 0.0f, 3, kGoldMarkNone },  /* "reta final" S 8:06 (game 23.1) 145: 884.6 m; -74.5 m raw */
+    { 1057.9f, 0.0f, 0.0f, 3, kGoldMarkNone },   /* "chegada" S 8:09.8 (game 26.890) ~185: 1057.9 m; no speed held:
+                                                    the computer's to the finish */
+};
+
+/* S-1, Apricot Hill, VX220, one flying lap: the computer left the course at
+ * 2604.92 m, at the apex of the right after the hairpin, on the inside - its
+ * racing line put the right wheels past the inner kerb - while the human
+ * takes it at 120-125 km/h with the right wheels on that kerb; the cones of
+ * the final chicane sit just past the kerbs, the line passing 0.54-4.31 m
+ * left of the first leg's (its log's pylon lines).  The calibration: video
+ * L, game = the test's clock; the HUD every 2 s (cf08-hud-S-1.tsv, "hud"
+ * below) integrated from
+ * the flying start and stretched between the start, the chicane's legs
+ * (pylons 0-11 +5.8 m, pylons 12-20 -6.9 m stretched) and the lap (3865.4
+ * m, -134.2 m raw); the annex's table rows ("table" below) stretched by the
+ * lap alone (-158.1 m raw).  The human's speeds, the hairpin and the bends
+ * around it from the table rows; the aim 2.5 m left through the apex; in
+ * the chicane the aim left of the line along the first leg (cones on the
+ * right) and right of it along the second, 15-20 m before each, the
+ * stretch kerb allowed: with no offset there the car hit pylon 14 at
+ * 3059.17 m.  Scale 1.0: 103.491 s, bronze (104.5); at 0.99 and 1.01 the
+ * run clean too (104.145 and 103.337 s). */
+constexpr GoldPoint kGoldS1[] = {
+    { 343.0f, 160.0f, 0.0f, 4, kGoldMarkNone },  /* hud l2s_01 0:16 (game 8.08) 160 km/h: 343.0 m stretched (the lap
+                                                    -134.2 m raw, pylons 0-11 +5.8 m) */
+    { 435.3f, 159.0f, 0.0f, 4, kGoldMarkNone },  /* hud l2s_01 0:18 (game 10.08) 159: 435.3 m; the same */
+    { 449.8f, 157.0f, 0.0f, 4, kGoldMarkNone },  /* table "frenagem p/ curva 2" game 10.6 157: 449.8 m stretched (the
+                                                    lap -158.1 m raw) */
+    { 528.0f, 113.0f, 0.0f, 3, kGoldMarkNone },  /* the same, game 12.6 113: 528.0 m; the lap -158.1 m raw */
+    { 560.9f, 114.0f, 0.0f, 3, kGoldMarkNone },  /* table "curva 2 (esquerda) apice" game 13.6 114: 560.9 m; the lap
+                                                    -158.1 m raw */
+    { 626.3f, 112.0f, 0.0f, 3, kGoldMarkNone },  /* the same, game 15.6 112: 626.3 m; the lap -158.1 m raw */
+    { 650.2f, 113.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:24 (game 16.10) 113: 650.2 m; the lap -134.2 m raw,
+                                                    pylons 0-11 +5.8 m */
+    { 719.2f, 123.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:26 (game 18.12) 123 (the 180-degree left): 719.2 m;
+                                                    the same */
+    { 791.6f, 130.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:28 (game 20.10) 130: 791.6 m; the same */
+    { 867.7f, 133.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:30 (game 22.10) 133: 867.7 m; the same */
+    { 946.1f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:32 (game 24.10) 138: 946.1 m; the same */
+    { 1025.3f, 136.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_01 0:34 (game 26.10) 136: 1025.3 m; the same */
+    { 1104.2f, 134.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_01 0:36 (game 28.12) 134: 1104.2 m; the same */
+    { 1181.8f, 137.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_01 0:38 (game 30.10) 137: 1181.8 m; the same */
+    { 1262.8f, 143.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_01 0:40 (game 32.10) 143: 1262.8 m; the same */
+    { 1347.6f, 150.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_01 0:42 (game 34.10) 150: 1347.6 m; the same */
+    { 1434.9f, 152.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_01 0:44 (game 36.10) 152, 4th: 1434.9 m; the same */
+    { 1521.7f, 148.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_01 0:46 (game 38.10) 148: 1521.7 m; the same */
+    { 1605.9f, 146.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_02 0:48 (game 40.08) 146: 1605.9 m; the same */
+    { 1689.8f, 144.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_02 0:50 (game 42.08) 144: 1689.8 m; the same */
+    { 1774.5f, 146.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_02 0:52 (game 44.10) 146: 1774.5 m; the same */
+    { 1861.8f, 156.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_02 0:54 (game 46.10) 156: 1861.8 m; the same */
+    { 1955.0f, 166.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_02 0:56 (game 48.10) 166 (the hairpin's straight):
+                                                    1955.0 m; the same */
+    { 2053.9f, 176.0f, 0.0f, 4, kGoldMarkNone }, /* hud l2s_02 0:58 (game 50.10) 176: 2053.9 m; the same */
+    { 2149.8f, 181.0f, 0.0f, 4, kGoldMarkNone }, /* table "frenagem do grampo" game 52.6 181: 2149.8 m stretched (the
+                                                    lap -158.1 m raw); the computer's peak before the hairpin -12.6 m
+                                                    stretched (hud) */
+    { 2193.6f, 121.0f, 0.0f, 3, kGoldMarkNone }, /* the same, game 53.6 121: 2193.6 m; the lap -158.1 m raw */
+    { 2223.2f, 84.0f, 0.0f, 2, kGoldMarkNone },  /* the same, game 54.6 84: 2223.2 m; the lap -158.1 m raw */
+    { 2246.4f, 76.0f, 0.0f, 2, kGoldMarkNone },  /* table "grampo (direita) apice" game 55.6 76: 2246.4 m; the lap
+                                                    -158.1 m raw; the computer's lowest in the hairpin +4.0 m
+                                                    stretched (hud) */
+    { 2292.8f, 84.0f, 0.0f, 2, kGoldMarkNone },  /* table "saida do grampo" game 57.6 84: 2292.8 m; the lap -158.1 m
+                                                    raw */
+    { 2373.1f, 101.0f, 0.0f, 2, kGoldMarkNone }, /* the same, game 60.6 101: 2373.1 m; the lap -158.1 m raw */
+    { 2411.7f, 104.0f, 0.0f, 3, kGoldMarkNone }, /* table "curva longa a direita, acelerando" game 61.9 104: 2411.7 m;
+                                                    the lap -158.1 m raw */
+    { 2540.2f, 118.0f, 0.0f, 3, kGoldMarkNone }, /* the same, game 65.9 118: 2540.2 m; the lap -158.1 m raw */
+    { 2557.5f, 120.0f, 2.5f, 3, kGoldMarkNone }, /* table "apice da curva a direita" game 66.4 120: 2557.5 m; the lap
+                                                    -158.1 m raw; the aim 2.5 m left */
+    { 2610.7f, 125.0f, 2.5f, 3, kGoldMarkNone }, /* the same, game 67.9 125: 2610.7 m; the lap -158.1 m raw (where the
+                                                    computer left, 2604.92 m: hud game 66.9) */
+    { 2629.0f, 127.0f, 0.0f, 3, kGoldMarkNone }, /* table "saida da curva, reta curta" game 68.4 127: 2629.0 m; the
+                                                    lap -158.1 m raw */
+    { 2706.1f, 139.0f, 0.0f, 3, kGoldMarkNone }, /* the same, game 70.4 139: 2706.1 m; the lap -158.1 m raw */
+    { 2810.7f, 149.0f, 0.0f, 3, kGoldMarkNone }, /* table "trecho ate a chicane" game 72.9 149: 2810.7 m; the lap
+                                                    -158.1 m raw */
+    { 2832.3f, 150.0f, 0.0f, 3, kGoldMarkNone }, /* table "curva a esquerda antes da chicane" game 73.4 150: 2832.3 m;
+                                                    the lap -158.1 m raw */
+    { 2852.3f, 126.0f, 0.0f, 3, kGoldMarkNone }, /* the same, game 73.9 126: 2852.3 m; the lap -158.1 m raw */
+    { 2870.5f, 125.0f, 0.0f, 3, kGoldMarkNone }, /* table "entre a curva e a chicane" game 74.4 125: 2870.5 m; the lap
+                                                    -158.1 m raw */
+    { 2959.5f, 121.0f, 1.5f, 3, kGoldMarkNone }, /* the same, game 76.9 121: 2959.5 m; the lap -158.1 m raw; the aim
+                                                    1.5 m left (the first leg's cones on the right) */
+    { 2977.0f, 120.0f, 2.0f, 3, kGoldMarkNone }, /* table "chicane de cones" game 77.4 120: 2977.0 m; the lap -158.1 m
+                                                    raw; the aim 2.0 m left */
+    { 2995.0f, 120.0f, 1.5f, 3, kGoldMarkKerb }, /* table "chicane, perna direita (cones a direita)" game 77.4-78.4
+                                                    120-119: pylons 0-11 at 3002.00-3038.25 m (+5.8 m stretched);
+                                                    7 m before pylon 0, the aim 1.5 m left */
+    { 3020.0f, 119.0f, 1.5f, 3, kGoldMarkKerb }, /* the same leg, 119, 2 m before pylon 6 (3022.00 m); +5.8 m
+                                                    stretched */
+    { 3040.0f, 116.0f, -2.5f, 3, kGoldMarkKerb }, /* table "chicane, perna esquerda (cones a esquerda)" game 78.9-79.4
+                                                     120-116: pylons 12-20 at 3056.75-3080.25 m (-6.9 m stretched);
+                                                     17 m before pylon 12, the aim 2.5 m right */
+    { 3065.0f, 109.0f, -2.0f, 3, kGoldMarkKerb }, /* table "saida da chicane (minimo)" game 80.4-80.9 109 (3078.6-3094.4
+                                                     m, the lap -158.1 m raw), from pylon 15 (3064.50 m; -6.9 m
+                                                     stretched); the aim 2.0 m right */
+    { 3085.0f, 109.0f, 0.0f, 3, kGoldMarkNone }, /* the same, past pylon 20 (3080.25 m); -6.9 m stretched */
+    { 3162.7f, 114.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_02 1:30 (game 82.14) 114: 3162.7 m; the lap -134.2 m raw,
+                                                    pylons 12-20 -6.9 m stretched */
+    { 3226.9f, 120.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_02 1:32 (game 84.10) 120: 3226.9 m; the same */
+    { 3298.2f, 127.0f, 0.0f, 3, kGoldMarkNone }, /* hud l2s_02 1:34 (game 86.16) 127: 3298.2 m; the same */
+    { 3368.1f, 0.0f, 0.0f, 3, kGoldMarkNone },   /* hud l2s_03 1:36 (game 88.10) 130: 3368.1 m; the same; no speed
+                                                    held: the computer's to the finish */
+};
+
 constexpr GoldTable kGoldTable[] = {
+    { "L0A0006", 1.0f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
+    { "L0S0001", 1.0f, (int)(sizeof kGoldS1 / sizeof kGoldS1[0]), kGoldS1 },
     { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
     { "LIA0008", 0.95f, (int)(sizeof kGoldIA8 / sizeof kGoldIA8[0]), kGoldIA8 },
     { "LIB0006", 0.97f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
