@@ -3,6 +3,7 @@
 #ifndef _WIN32
 #include "game/app/pc_autopilot_license.h"
 #include "game/car/physics/T302_car_state.h"            /* RaceCarState, DynCarState, AIDriver */
+#include "game/car/physics/T284_car_param.h"            /* CarDynamics_getTyre */
 #include "game/car/physics/T347_ground_surface.h"       /* ground_is_off_course */
 #include "game/course/T179_course_data.h"               /* CourseData (runway, objs) */
 #include "game/course/T457_runway.h"                    /* Runway (objectCount, objects) */
@@ -217,7 +218,8 @@ constexpr float kGoldHoldMin = 0.15f;
  *     side beyond them (kBodyMargin), crosses a solid wall of the course (a
  *     guard-rail or a pillar the road's surface does not show);
  *   kGoldMarkDirtLift: on dirt, the throttle at most kDirtSlideThrottle while
- *     the car slides (its body slip angle above kSlideAngle).
+ *     the car slides (its body slip angle above kSlideAngle);
+ *   kGoldMarkDirtLine: on dirt, a dirt line over the stretch (below).
  * A point whose target speed is 0 holds none: no target on the stretches
  * from and to it, no braking toward it (a table may mark stretches and leave
  * the speeds to the computer). */
@@ -227,9 +229,30 @@ enum GoldMark {
     kGoldMarkGrass = 2,
     kGoldMarkWall = 4,
     kGoldMarkDirtLift = 8,
+    kGoldMarkDirtLine = 16,
 };
 /* the throttle's limit while the car slides on dirt (kGoldMarkDirtLift) */
 constexpr float kDirtSlideThrottle = 0.3f;
+/* A dirt line (kGoldMarkDirtLine, laid at the take): the slalom path's
+ * least curved way (build_path) from the point to the next one, through the
+ * course's surface with the car's centre at least kDirtLineEdge m inside
+ * its edges (no pylons on a rally stretch); its curvature's speeds at
+ * kDirtLineLat m/s^2 lateral (the slalom path's braking to them) stand for
+ * the computer's, and the aim is the line's point kDirtLineAim times
+ * kPathLook of the speed ahead.  On it the steering is the computer's own
+ * rule (T366: toward the yaw rate of the arc through the aim, plus the
+ * front wheels' velocity angle; its steerRate) turned both ways - it also
+ * steers out of a turn the car makes faster than wanted, where the
+ * computer only follows the front wheels - with its steerGain times
+ * kDirtSteerGain, the wanted yaw rate less kDirtSlipYaw (rad/s per rad)
+ * times the body slip angle (a car already sideways is not turned further
+ * in), and the correction held to the front tyres' peak slip angle (on
+ * asphalt the computer's own limit, which it drops on dirt). */
+constexpr float kDirtLineEdge = 0.0f;
+constexpr float kDirtLineLat = 24.0f;
+constexpr float kDirtLineAim = 1.2f;
+constexpr float kDirtSteerGain = 2.0f;
+constexpr float kDirtSlipYaw = 2.0f;
 struct GoldPoint {
     float at;                                   /* course distance, m */
     float kmh;                                  /* the target speed, km/h (times the table's scale) */
@@ -416,21 +439,24 @@ constexpr GoldPoint kGoldS2[] = {
 
 /* R-2, the second half of Smokey Mountain, Corolla, on dirt: the human runs
  * 169-172 km/h in 5th through the covered gallery (about 537-692 m in the
- * annex), on its left half, without lifting.  The computer swung from side
- * to side on full throttle in its slides there and hit the gallery's side
- * at 634.76 m; the table lifts the throttle in a slide over that stretch
- * (kGoldMarkDirtLift) and leaves the speeds to the computer (40.214 s, slow
- * against bronze's 31.8): the human's speeds at 0.8, 0.9 and 1.0 took
- * 49.598, 55.787 and 49.776 s.  The calibration: video Y, game = Y - 57:11.4;
- * one reference, the computer's lowest speed in the gentle bend (232.6 m),
- * -70.7 m raw, none stretched. */
+ * annex), on its left half, without lifting, and takes the right-left-right
+ * after it at 132-139 km/h in 4th.  On the racing line the computer swung
+ * from side to side on full throttle in its slides, about 10 m each way:
+ * it hit the gallery's side at 634.76 m, and with the throttle lifted in a
+ * slide there (kGoldMarkDirtLift) it finished in 40.214 s, slow against
+ * bronze's 31.8; the human's speeds at 0.8, 0.9 and 1.0 took 49.598, 55.787
+ * and 49.776 s.  So the table lays a dirt line over the whole run
+ * (kGoldMarkDirtLine): the least curved way through the road, its speeds
+ * and the dirt line's steering.  The calibration: video Y, game = Y -
+ * 57:11.4; one reference, the computer's lowest speed in the gentle bend
+ * (232.6 m), -70.7 m raw, none stretched. */
 constexpr GoldPoint kGoldR2[] = {
-    { 440.0f, 0.0f, 0.0f, 4, kGoldMarkDirtLift }, /* in "subida / reta" Y game 8.6 -> 12.6, 146 -> 163 km/h, 4th -> 5th
-                                                     (integrated 312.4 -> 484.1 m; the gentle bend -70.7 m raw):
-                                                     the start of the slides before the gallery */
-    { 612.35f, 0.0f, 0.0f, 5, kGoldMarkNone },    /* in "entrada da galeria" Y game 13.6 -> 15.1, 169, 5th
-                                                     (integrated 530.2 -> 600.6 m; the gentle bend -70.7 m raw):
-                                                     the computer's first knock on the right, the lift's end */
+    { 0.0f, 0.0f, 0.0f, 4, kGoldMarkDirtLine }, /* "START" Y game 0.6, 128 km/h 4th (the flying start; integrated
+                                                   22 m, the gentle bend -70.7 m raw): the dirt line from the run's
+                                                   start */
+    { 1250.0f, 0.0f, 0.0f, 5, kGoldMarkNone },  /* "chegada" Y game 28.775, 183, 5th (integrated ~1199 m, the gentle
+                                                   bend -70.7 m raw): the line's end, short of the run's finish on
+                                                   the asphalt */
 };
 
 /* IA-8, Complex String reversed, Skyline GT-R N1: seven bends of decreasing
@@ -750,6 +776,7 @@ struct Pylon {
 struct PathSeg {
     float from;
     int   first, count;
+    bool  dirt;                                 /* a dirt line (kGoldMarkDirtLine), not a slalom path */
 };
 
 /* per car, cleared by pc_autopilot_license_reset */
@@ -798,6 +825,10 @@ struct LicCar {
     bool  goldBraked;                           /* the last frame's brake at kGoldMeasureBrake or more */
     float goldLastSpeed;                        /* the last frame's speed, m/s */
     float goldLastD;                            /* the last frame's course distance (-1: none yet) */
+    bool  aimSet;                               /* the computer's aim this frame (below), for the dirt line */
+    float aimX, aimY;                           /* its point from the car, world axes, m */
+    bool  lineSteered;                          /* the last frame steered by the dirt line's rule */
+    float lineSteer;                            /* its steering then, rad */
     int   goldNext;                             /* the next point to pass */
     int   goldNode;                             /* the racing line's node near the car (the points' hint) */
     int   goldPassed;                           /* the points passed this run */
@@ -933,6 +964,8 @@ void trace_frame(RaceCarState *car, const LicCar *l, float speed, float act, int
 }
 
 int line_frame(CourseLines *cl, int hint, float d, float *x, float *y, float *h, float *nx, float *ny);
+float path_offset(const LicCar *l, float d);
+bool in_dirt_line(const LicCar *l, float d);
 
 /* What the guard saw and did in a frame, for the per-frame trace. */
 struct GuardFrame {
@@ -955,6 +988,8 @@ struct GuardFrame {
     int   mark;                                 /* the gold path's marks on the car's stretch */
     bool  kerbOnly;                             /* wheels out ahead on a kerb stretch: no brake added */
     bool  dirtLift;                             /* the throttle capped for a slide on dirt */
+    bool  lineOn;                               /* a dirt line's speeds stood for the computer's */
+    bool  lineSteer;                            /* a dirt line's steering stood for the computer's */
 };
 
 /* The test build's per-frame trace: GT3PC_LICENSE_FRAMES set (not "0")
@@ -968,9 +1003,12 @@ struct GuardFrame {
  * capped with wheels off; grass: the wheels off on a grass-on-purpose
  * stretch, the throttle not capped; kerb: no brake for the wheels ahead on a kerb
  * stretch; dirtlift: the throttle capped for a slide on dirt; path: the
- * slalom path's speeds; gold: the gold path's speeds; steer: the steering
- * offset) with the inputs before and after it, and the gold path's marks
- * on the car's stretch ("mark", 0 none). */
+ * slalom path's speeds; gold: the gold path's speeds; line: a dirt line's
+ * speeds; linesteer: a dirt line's steering; steer: the steering offset)
+ * with the inputs before and after it, the gold path's marks on the car's
+ * stretch ("mark", 0 none) and the dirt line's offset from the racing line
+ * at the car's course distance ("line", m, left: +; "-" off any dirt
+ * line). */
 void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
 {
     const DynCarState *st = &car->st;
@@ -1020,6 +1058,10 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
             strcat(what, ",path");
         if (g->goldOn)
             strcat(what, ",gold");
+        if (g->lineOn)
+            strcat(what, ",line");
+        if (g->lineSteer)
+            strcat(what, ",linesteer");
         if (l->steerOffset != 0.0f)
             strcat(what, ",steer");
         if (what[0] == '\0')
@@ -1032,12 +1074,17 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
     if (latKnown)
         snprintf(latText, sizeof latText, "%.2f", (double)lat);
     const char *at = g->hit == 0 ? "0.4" : g->hit == 1 ? "0.8" : g->hit == 2 ? "1.2" : "-";
+    char lineText[16] = "-";
+    if (in_dirt_line(l, st->lapDistance))
+        snprintf(lineText, sizeof lineText, "%.2f", (double)path_offset(l, st->lapDistance));
     pclog::write("%s: frame %d %.2f m %.1f km/h lat %s ahead %s %s %s at %s attr %d %d %d %d off %d guard %s "
-                 "act %.2f side %d throttle %.2f %.2f brake %.2f %.2f offset %.3f slip %.3f cap %.1f mark %d (car %d)",
+                 "act %.2f side %d throttle %.2f %.2f brake %.2f %.2f offset %.3f slip %.3f cap %.1f mark %d line %s "
+                 "(car %d)",
                  prefix(car), n, (double)st->lapDistance, (double)(g->speed * kMsToKmh), latText, ahead[0],
                  ahead[1], ahead[2], at, attr[0], attr[1], attr[2], attr[3], g->off, what, (double)g->act, g->side,
                  (double)g->thrIn, (double)ai->throttle, (double)g->brkIn, (double)ai->brake,
-                 (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), g->mark, (int)st->carIndex);
+                 (double)l->steerOffset, (double)g->slip, (double)(g->cap * kMsToKmh), g->mark, lineText,
+                 (int)st->carIndex);
 }
 #endif
 
@@ -1499,6 +1546,18 @@ bool in_path(const LicCar *l, float d)
     return false;
 }
 
+/* Course distance d within a dirt line (kGoldMarkDirtLine). */
+bool in_dirt_line(const LicCar *l, float d)
+{
+    for (int k = 0; k < l->segCount; k++) {
+        const PathSeg *g = &l->seg[k];
+
+        if (g->dirt && d >= g->from && d <= g->from + (g->count - 1) * kPathStep)
+            return true;
+    }
+    return false;
+}
+
 /* The racing line's point at course distance d and its left (unit), from
  * node `hint'; -1 without it, else the node. */
 int line_frame(CourseLines *cl, int hint, float d, float *x, float *y, float *h, float *nx, float *ny)
@@ -1515,6 +1574,32 @@ int line_frame(CourseLines *cl, int hint, float d, float *x, float *y, float *h,
     *nx = -ty / tl;
     *ny = tx / tl;
     return node;
+}
+
+/* The computer's throttle and brake held to a corner cap (m/s; 0: none):
+ * full throttle up to kCapBand under it, eased to 0 at it, over it the brake
+ * (kCapBrakeGain per m/s, at least kCapBrakeMin); true while it brakes. */
+bool hold_cap(AIDriver *ai, float speed, float cap)
+{
+    if (cap == 0.0f || speed < cap - kCapBand) {
+        ai->throttle = 1.0f;
+        ai->brake = 0.0f;
+        return false;
+    }
+    if (speed > cap) {
+        float b = (speed - cap) * kCapBrakeGain;
+
+        if (b < kCapBrakeMin)
+            b = kCapBrakeMin;
+        if (b > 1.0f)
+            b = 1.0f;
+        ai->throttle = 0.0f;
+        ai->brake = b;
+        return true;
+    }
+    ai->throttle = (cap - speed) / kCapBand;
+    ai->brake = 0.0f;
+    return false;
 }
 
 /* The corner cap (m/s; 0: none) of a car at course distance d: the slalom
@@ -1768,9 +1853,13 @@ void straighten(int n, const float *lx, const float *ly, const float *nx, const 
 
 /* The slalom path over the stretch of course distances [from, to]: its
  * corridor (the road less the edge, the pylons' sides) and the least
- * curved way through it. */
-void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float to)
+ * curved way through it; with `dirt' set, a dirt line (kGoldMarkDirtLine):
+ * the road less kDirtLineEdge, its speeds at kDirtLineLat. */
+void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float to, bool dirt = false)
 {
+    const float edge = dirt ? kDirtLineEdge : kPathEdge;
+    const float lat = dirt ? kDirtLineLat : l->par.lat;
+    const char *what = dirt ? "dirt line" : "slalom path";
     static float lx[kPathMax], ly[kPathMax], nx[kPathMax], ny[kPathMax], lo[kPathMax], hi[kPathMax];
     RaceCourse *course = car->course;
     const int first = l->segCount > 0 ? l->seg[l->segCount - 1].first + l->seg[l->segCount - 1].count : 0;
@@ -1788,14 +1877,14 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         const int node = line_frame(cl, hint, from + i * kPathStep, &lx[i], &ly[i], &h, &nx[i], &ny[i]);
 
         if (node < 0) {
-            pclog::write("%s: slalom path: no racing line at %.1f m (car %d)", prefix(car),
+            pclog::write("%s: %s: no racing line at %.1f m (car %d)", prefix(car), what,
                          (double)(from + i * kPathStep), (int)car->st.carIndex);
             return;
         }
         hint = node;
         road_across(course, lx[i], ly[i], h, nx[i], ny[i], &r, &lf);
-        lo[i] = r + kPathEdge;
-        hi[i] = lf - kPathEdge;
+        lo[i] = r + edge;
+        hi[i] = lf - edge;
         if (lo[i] > hi[i])
             lo[i] = hi[i] = (lo[i] + hi[i]) * 0.5f;
     }
@@ -1849,12 +1938,13 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         const float abc = sqrtf((ax * ax + ay * ay) * (bx * bx + by * by) * (cx * cx + cy * cy));
         const float k = abc > 1e-3f ? 2.0f * fabsf(ax * by - ay * bx) / abc : 0.0f;    /* Menger, 1/m */
 
-        l->pathSpeed[first + i] = k > 1e-4f ? sqrtf(l->par.lat / k) : 0.0f;
+        l->pathSpeed[first + i] = k > 1e-4f ? sqrtf(lat / k) : 0.0f;
     }
     PathSeg *g = &l->seg[l->segCount++];
     g->from = from;
     g->first = first;
     g->count = n;
+    g->dirt = dirt;
     float most = 0.0f, slow = 0.0f;
     for (int i = 0; i < n; i++) {
         if (fabsf(o[i]) > fabsf(most))
@@ -1863,9 +1953,10 @@ void build_path(RaceCarState *car, LicCar *l, CourseLines *cl, float from, float
         if (v > 0.0f && (slow == 0.0f || v < slow))
             slow = v;
     }
-    pclog::write("%s: slalom path %.1f .. %.1f m (car %d: %d pylons on or by the road, %d points, the farthest %+.2f m "
+    pclog::write("%s: %s %.1f .. %.1f m (car %d: %d pylons on or by the road, %d points, the farthest %+.2f m "
                  "from the racing line, its slowest corner %.1f km/h)",
-                 prefix(car), (double)from, (double)(from + (n - 1) * kPathStep), (int)car->st.carIndex, pylons, n,
+                 prefix(car), what, (double)from, (double)(from + (n - 1) * kPathStep), (int)car->st.carIndex, pylons,
+                 n,
                  (double)most, (double)(slow * kMsToKmh));
 }
 
@@ -2019,6 +2110,54 @@ void log_stopped(RaceCarState *car, LicCar *l)
                  (double)(st->lapDistance - l->stopAt), wheels, (double)(v / kKmh1), in, (unsigned)car->dc->clock);
 }
 
+/* The dirt line's steering (kGoldMarkDirtLine) toward the computer's aim
+ * this frame, from the last frame's (the line's, else the computer's). */
+float dirt_steer(RaceCarState *car, const LicCar *l, float speed, float slip)
+{
+    const DynCarState *st = &car->st;
+    const AIParams *p = &car->ai.params;
+    const float px = l->aimX, py = l->aimY;
+    const float dist2 = px * px + py * py;
+    /* the arc's yaw rate, the velocity's heading as the computer's (yaw 0 along +y) */
+    const float vh = atan2f(-st->vel[0], st->vel[1]);
+    const float sinDir = -sinf(vh), cosDir = cosf(vh);
+    const float want = dist2 > 1.0f ? speed * -2.0f * (cosDir * px - sinDir * py) / dist2 : 0.0f;
+    const float peak = (CarDynamics_getTyre(&car->params, 0, st->wheel[0].surface)->peakSlipAngle
+                        + CarDynamics_getTyre(&car->params, 1, st->wheel[1].surface)->peakSlipAngle) * 0.5f;
+    float corr = (want - kDirtSlipYaw * slip - st->yawRate) * p->steerGain * kDirtSteerGain;
+    if (corr > peak)
+        corr = peak;
+    if (corr < -peak)
+        corr = -peak;
+    float target = (st->wheel[0].velAngle + st->wheel[1].velAngle) * 0.5f + corr;
+    if (target > 0.7853982f)                    /* 45 deg, as the computer's */
+        target = 0.7853982f;
+    if (target < -0.7853982f)
+        target = -0.7853982f;
+    const float from = l->lineSteered ? l->lineSteer : car->ai.steer;
+    const float step = p->steerRate * car->dt;
+    if (target > from + step)
+        return from + step;
+    if (target < from - step)
+        return from - step;
+    return target;
+}
+
+/* The gold path's dirt lines (kGoldMarkDirtLine): one from each point so
+ * marked to the next. */
+void lay_dirt_lines(RaceCarState *car, LicCar *l)
+{
+    CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
+
+    if (car->course == NULL || cl == NULL || cl->data == NULL || lines_select(cl, kRacingLine) != kRacingLine) {
+        pclog::write("%s: dirt line: no racing line (car %d)", prefix(car), (int)car->st.carIndex);
+        return;
+    }
+    for (int i = 0; i + 1 < l->goldCount; i++)
+        if ((l->goldPt[i].mark & kGoldMarkDirtLine) != 0)
+            build_path(car, l, cl, l->goldPt[i].at, l->goldPt[i + 1].at, true);
+}
+
 }  // namespace
 
 const PcLicenseContext *pc_autopilot_license(int carIndex)
@@ -2054,6 +2193,8 @@ void pc_autopilot_license_take(RaceCarState *car)
                 scan_box(car, l);
             if (c->pylons > 0)
                 scan_pylons(car, l);
+            if (l->gold && c->dirt)
+                lay_dirt_lines(car, l);
         }
     }
     l->driving = true;
@@ -2338,29 +2479,31 @@ void pc_autopilot_license_guard(RaceCarState *car)
             }
         }
     }
+    /* on a dirt line its speeds stand for the computer's (and for the gold
+     * path's, unless those are lower) */
+    bool lineOn = false;
+    if (l->gold && l->ctx.dirt && speed > 1.0f && in_dirt_line(l, st->lapDistance)) {
+        const float c = corner_cap(l, st->lapDistance);
+
+        if (!goldOn || (c > 0.0f && c < cap)) {
+            lineOn = true;
+            cap = c;
+            if (hold_cap(ai, speed, cap)) {
+                if (l->capActed == 0 || cap < l->capMin)
+                    l->capMin = cap;
+                l->capActed++;
+            }
+        }
+    }
     /* on the slalom path its speeds stand for the racing line's */
     if (!l->gold && surface && speed > 1.0f && !sliding && in_path(l, st->lapDistance)
         && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
         capOn = true;
         cap = corner_cap(l, st->lapDistance);
-        if (cap == 0.0f || speed < cap - kCapBand) {
-            ai->throttle = 1.0f;
-            ai->brake = 0.0f;
-        } else if (speed > cap) {
-            float b = (speed - cap) * kCapBrakeGain;
-
-            if (b < kCapBrakeMin)
-                b = kCapBrakeMin;
-            if (b > 1.0f)
-                b = 1.0f;
-            ai->throttle = 0.0f;
-            ai->brake = b;
+        if (hold_cap(ai, speed, cap)) {
             if (l->capActed == 0 || cap < l->capMin)
                 l->capMin = cap;
             l->capActed++;
-        } else {
-            ai->throttle = (cap - speed) / kCapBand;
-            ai->brake = 0.0f;
         }
     }
     /* a stretch marked kerb or grass allowed: the throttle cut, no brake */
@@ -2380,6 +2523,14 @@ void pc_autopilot_license_guard(RaceCarState *car)
                           && ai->throttle > kDirtSlideThrottle;
     if (dirtLift)
         ai->throttle = kDirtSlideThrottle;
+    /* on a dirt line its steering stands for the computer's */
+    const bool lineSteer = l->gold && l->ctx.dirt && l->aimSet && ai->recover == 0 && st->speedX > 1.0f
+                           && in_dirt_line(l, st->lapDistance);
+    if (lineSteer)
+        ai->steer = dirt_steer(car, l, speed, slip);
+    l->lineSteered = lineSteer;
+    l->lineSteer = ai->steer;
+    l->aimSet = false;
     /* on a stretch marked grass on purpose, wheels off keep the throttle */
     const bool offWould = off >= kWheelsOut && ai->throttle > kOffThrottle;
     const bool grassKept = offWould && (mark & kGoldMarkGrass) != 0;
@@ -2414,6 +2565,8 @@ void pc_autopilot_license_guard(RaceCarState *car)
         g.mark = mark;
         g.kerbOnly = kerbOnly;
         g.dirtLift = dirtLift;
+        g.lineOn = lineOn;
+        g.lineSteer = lineSteer;
         frame_trace(car, l, &g);
     }
 #else
@@ -2422,6 +2575,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
     (void)thrIn;
     (void)capOn;
     (void)goldOn;
+    (void)lineOn;
 #endif
     if (act <= 0.0f && off < kWheelsOut && !(sliding && brkIn > kSlideBrake && !stopNear) && !dirtLift
         && l->steerOffset == 0.0f)
@@ -2431,13 +2585,12 @@ void pc_autopilot_license_guard(RaceCarState *car)
     l->acted++;
 }
 
-void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy)
+namespace {
+
+void aim_point(RaceCarState *car, LicCar *l, float look, float *dx, float *dy)
 {
-    LicCar *l = lic(car);
     DynCarState *st = &car->st;
 
-    if (l == NULL)
-        return;
     /* carry under 1: the computer steers on from its own steering plus
      * only carry of the last frame's offset, not from the car's with all of
      * it (ai_reset_outputs read it; ai_stop reads the car's again) */
@@ -2471,7 +2624,8 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
     if (path_offset(l, st->lapDistance + look) == 0.0f)
         return;
     const float speed = sqrtf(st->vel[0] * st->vel[0] + st->vel[1] * st->vel[1]);
-    float reach = l->par.aim * kPathLook * speed;
+    const float scale = in_dirt_line(l, st->lapDistance + look) ? kDirtLineAim : l->par.aim;
+    float reach = scale * kPathLook * speed;
     if (reach < kPathLookMin)
         reach = kPathLookMin;
     const float a = st->lapDistance + reach;
@@ -2484,6 +2638,21 @@ void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *d
     *dx = x + nx * o - st->pos[0];
     *dy = y + ny * o - st->pos[1];
     l->aimTotal++;
+}
+
+}  // namespace
+
+void pc_autopilot_license_aim(RaceCarState *car, float look, float *dx, float *dy)
+{
+    LicCar *l = lic(car);
+
+    if (l == NULL)
+        return;
+    aim_point(car, l, look, dx, dy);
+    /* the point the computer steers to this frame (the dirt line's steering) */
+    l->aimSet = true;
+    l->aimX = *dx;
+    l->aimY = *dy;
 }
 
 int pc_autopilot_license_stop(const RaceCarState *car, float *x, float *y, float *at, float *slack)

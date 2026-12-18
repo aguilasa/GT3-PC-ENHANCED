@@ -128,9 +128,11 @@
  * inputs before and after it ("gold": the gold path's speeds below, its cap
  * in `cap'; "kerb": no brake for the wheels ahead on a kerb stretch;
  * "dirtlift": the throttle capped for a slide on dirt; "grass": wheels off
- * on a grass-on-purpose stretch, the throttle not capped), then "mark <n>",
- * the gold path's marks on the car's stretch (0 none).  Neither trace
- * changes what the guard does.
+ * on a grass-on-purpose stretch, the throttle not capped; "line" and
+ * "linesteer": a dirt line's speeds and its steering), then "mark <n>",
+ * the gold path's marks on the car's stretch (0 none), and "line <m>", the
+ * dirt line's offset from the racing line at the car ("-" off any dirt
+ * line).  Neither trace changes what the guard does.
  *
  * The gold path ([Autopilot] LicenseGoldPath=on in gt3pc.ini, off by
  * default; read at the take): a test with a gold-path table - a constant
@@ -143,9 +145,20 @@
  * no brake added; 2 grass on purpose - wheels off the course do not cap
  * the throttle; 4 the wheels ahead also
  * out where they or the body's side cross a solid wall; 8 on dirt, the
- * throttle at most 0.3 while the car slides; 0 none: the guard as
+ * throttle at most 0.3 while the car slides; 16 on dirt, a dirt line,
+ * below; 0 none: the guard as
  * elsewhere)}, and a scale on the speeds - is driven by it from the take on
- * (not when the test's licence mode is off).  A point whose target speed is
+ * (not when the test's licence mode is off).  A dirt line, laid at the take
+ * from each point marked 16 to the next on a dirt course ("PC: autopilot:
+ * dirt line <from> .. <to> m ..."), is the slalom path's least curved way
+ * through the road with the car's centre kept on the course's surface, no
+ * pylons: its point 0.48 s of the speed ahead stands for the computer's
+ * aim, its curvature's speeds at 24 m/s^2 lateral (the slalom path's
+ * braking to them) for the computer's throttle and brake - and for the
+ * gold path's unless those are lower -, and the computer's steering rule
+ * (T366) turned both ways for its steering: the yaw rate toward the arc
+ * through the aim less twice the body slip angle, the gain twice the
+ * computer's, the correction held to the front tyres' peak slip angle.  A point whose target speed is
  * 0 holds none: no target on the stretches from and to it and no braking
  * toward it, so a table may only mark stretches.  The target at course
  * distance d: between two points that hold a speed, the higher of their
