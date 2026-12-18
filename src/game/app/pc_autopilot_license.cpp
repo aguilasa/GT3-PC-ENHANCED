@@ -433,8 +433,95 @@ constexpr GoldPoint kGoldR2[] = {
                                                      the computer's first knock on the right, the lift's end */
 };
 
+/* IA-8, Complex String reversed, Skyline GT-R N1: seven bends of decreasing
+ * radius (A-G), one lone pylon row inside each of C-G, the human braking
+ * short and hard into every one - lows of 162-168, 137-140, 127-130, 107-115,
+ * 85-94, 68-76 and 43-44 km/h - and the hairpin G taken with the right
+ * wheels on the inner grass.  The computer left the course in the approach
+ * to F.  The calibration: video L, game = L - 586.27 s, the speed every
+ * second from L 586 to 652 (the annex's 1-per-second list) integrated over
+ * the clock; its references are the computer's slowest points in each bend
+ * (cf05's trace), raw errors A -86.8, B -24.5, C +22.8, D +76.8, E -85.2 and
+ * F +12.3 m, none stretched; the finish 2361.1 m integrated against the
+ * run's 2389.8 m.  So each point sits on the computer's own slowest point of
+ * its bend (or the stretch between them) and holds the human's speed of
+ * that bend, braking fully into it.  In G the racing line hugs the inner
+ * edge and the computer's aim cut over the apex kerb onto the inner grass,
+ * where the car stalled: the offsets move the aim out to the left there, and
+ * the stretch is marked grass on purpose.  Scale 0.95: the run finished at
+ * 0.95 (85.885 s, slow against bronze's 72.5); at 0.94 it finished in
+ * 115.141 s, at 0.96 it stopped on the grass past G (about 2300 m) with the
+ * throttle held at kOffThrottle, at 0.97 and 1.0 it left the course in A. */
+constexpr GoldPoint kGoldIA8[] = {
+    { 250.0f, 208.0f, 0.0f, 5, kGoldMarkNone },  /* "Fim da reta" L 591-592 (game 4.73-5.73) 208 km/h 5th: integrated
+                                                    250.3-308.1 m; A -86.8 m raw */
+    { 480.0f, 165.0f, 0.0f, 4, kGoldMarkNone },  /* "Curva A, minimo" L 594 (game 7.73) 168, Y 2098.5 (7.6) 162:
+                                                    409.7 m; at the computer's slowest of A, 495 m; A -86.8 m raw */
+    { 560.0f, 174.0f, 0.0f, 4, kGoldMarkNone },  /* "Varrida longa" L 595-596 (game 8.73-9.73) 174: 457.2-505.6 m;
+                                                    A -86.8 m raw */
+    { 630.0f, 174.0f, 0.0f, 4, kGoldMarkNone },  /* the same, L 598 (game 11.73) 174: 601.7 m; B -24.5 m raw */
+    { 715.0f, 140.0f, 0.0f, 4, kGoldMarkNone },  /* "Curva B, minimo" L 600-601 (game 13.73-14.73) 137, Y ~2105
+                                                    (14.1) ~140: 689.6-727.6 m; at the computer's slowest of B,
+                                                    720 m; B -24.5 m raw */
+    { 780.0f, 150.0f, 0.0f, 4, kGoldMarkNone },  /* B's exit L 602-603 (game 15.73-16.73) 143-151: 766.5-807.4 m;
+                                                    B -24.5 m raw */
+    { 850.0f, 164.0f, 0.0f, 4, kGoldMarkNone },  /* L 604-605 (game 17.73-18.73) 157-164: 850.1-894.7 m; B -24.5 m
+                                                    raw */
+    { 930.0f, 171.0f, 0.0f, 4, kGoldMarkNone },  /* "Saida de B" L 606 (game 19.73) 171: 941.3 m; C +22.8 m raw */
+    { 1000.0f, 130.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva C, freadas" L 608 (game 21.73) 130 3rd: 1022.2 m; at the
+                                                    computer's slowest of C, 1000 m; C +22.8 m raw */
+    { 1075.0f, 135.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva C, apoio" L 610 (game 23.73) 135: 1097.4 m; C +22.8 m raw */
+    { 1200.0f, 138.0f, 0.0f, 3, kGoldMarkNone }, /* L 612 (game 25.73) 138: 1171.7 m (C's pylons 34-36, 1201.75-1221.25
+                                                    m, seen at L 611); C +22.8 m raw */
+    { 1290.0f, 127.0f, 0.0f, 3, kGoldMarkNone }, /* L 614 (game 27.73) 127: 1246.3 m; at the computer's second slowest
+                                                    of C, 1290 m; C +22.8 m raw */
+    { 1350.0f, 140.0f, 0.0f, 4, kGoldMarkNone }, /* L 616 (game 29.73) 141: 1319.9 m; D +76.8 m raw */
+    { 1425.0f, 150.0f, 0.0f, 4, kGoldMarkNone }, /* L 617-618 (game 30.73-31.73) 149-159 4th (T1): 1360.1-1402.9 m;
+                                                    D +76.8 m raw */
+    { 1480.0f, 117.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva D" L 620 (game 33.73) 119 3rd: 1477.6 m; the computer's
+                                                    braking for D, 1480 m; D +76.8 m raw */
+    { 1550.0f, 112.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva D, minimo" L 621-622 (game 34.73-35.73) 115-117, Y 2126
+                                                    (35.1) 107-110: 1510.1-1542.4 m; at the computer's slowest of
+                                                    D, 1560 m; D +76.8 m raw */
+    { 1600.0f, 117.0f, 0.0f, 3, kGoldMarkNone }, /* L 622 (game 35.73) 117: 1542.4 m (D's pylons 31-33, 1629.25-1648.5
+                                                    m, seen at L 623); D +76.8 m raw */
+    { 1675.0f, 126.0f, 0.0f, 3, kGoldMarkNone }, /* L 627 (game 40.73) 126: 1707.5 m; D +76.8 m raw */
+    { 1750.0f, 114.0f, 0.0f, 3, kGoldMarkNone }, /* D's second low, L 625 (game 38.73) 114: 1641.7 m; at the
+                                                    computer's second slowest of D, 1740 m; D +76.8 m raw */
+    { 1800.0f, 125.0f, 0.0f, 3, kGoldMarkNone }, /* E's approach L 629 (game 42.73) 129: 1781.3 m; E -85.2 m raw */
+    { 1900.0f, 100.0f, 0.0f, 3, kGoldMarkNone }, /* "Curva E" L 630-631 (game 43.73-44.73) 103-97: 1813.5-1841.3 m;
+                                                    E -85.2 m raw */
+    { 1925.0f, 95.0f, 0.0f, 3, kGoldMarkNone },  /* "Curva E, minimo" L 634 (game 47.73) 94, Y 2136.5 (45.6) ~85:
+                                                    1924.5 m; at the computer's slowest of E, 1925 m; E -85.2 m raw */
+    { 1975.0f, 103.0f, 0.0f, 3, kGoldMarkNone }, /* L 635 (game 48.73) 103: 1951.8 m (E's pylons 28-30, 1950.75-1968.5
+                                                    m, seen at L 633); E -85.2 m raw */
+    { 2010.0f, 104.0f, 0.0f, 3, kGoldMarkNone }, /* L 636 (game 49.73) 104: 1980.6 m; F +12.3 m raw */
+    { 2045.0f, 70.0f, 0.0f, 2, kGoldMarkNone },  /* "Curva F" L 639 (game 52.73) 68 2nd, Y 2142.5 (51.6) braking from
+                                                    124: 2064.2 m; where the computer left the course; F +12.3 m
+                                                    raw */
+    { 2100.0f, 72.0f, 0.0f, 2, kGoldMarkNone },  /* "Curva F, minimo" L 640-641 (game 53.73-54.73) 76, Y 2144 (53.1)
+                                                    74: 2084.2-2105.3 m; F +12.3 m raw */
+    { 2130.0f, 76.0f, 0.0f, 2, kGoldMarkNone },  /* L 642 (game 55.73) 76: 2126.4 m; F +12.3 m raw */
+    { 2170.0f, 75.0f, 0.0f, 2, kGoldMarkNone },  /* L 643 (game 56.73) 75: 2147.4 m (F's pylons 25-27, 2162.0-2181.0 m,
+                                                    seen at L 639-641); F +12.3 m raw */
+    { 2225.0f, 55.0f, 3.0f, 2, kGoldMarkNone },  /* "Grampo G, freada" L 645 (game 58.73) 56, Y 2149.0-2149.5
+                                                    (58.1-58.6) 100 -> 71 1st: 2192.2 m; past F's reference (+12.3 m
+                                                    raw), none in G; the aim 3 m left */
+    { 2245.0f, 42.0f, 10.0f, 1, kGoldMarkGrass }, /* "Grampo G, minimo" L 646 (game 59.73) 50, Y 2150.5 (59.6) 43:
+                                                     2207.0 m; none in G, F +12.3 m raw; the aim 10 m left */
+    { 2265.0f, 40.0f, 18.0f, 1, kGoldMarkGrass }, /* L 647 (game 60.73) 44 1st: 2220.0 m (G's pylons 22-24,
+                                                     2278.25-2284.25 m, seen at L 645-646); F +12.3 m raw; the
+                                                     aim 18 m left */
+    { 2290.0f, 55.0f, 10.0f, 2, kGoldMarkNone }, /* "Saida de G" L 648 (game 61.73) 60, Y 2152 (61.1) 65 2nd:
+                                                    2234.5 m; F +12.3 m raw; the aim 10 m left */
+    { 2330.0f, 75.0f, 0.0f, 2, kGoldMarkNone },  /* L 650 (game 63.73) 77: 2276.0 m; F +12.3 m raw */
+    { 2400.0f, 100.0f, 0.0f, 3, kGoldMarkNone }, /* L 652 (game 65.73) 102 3rd: 2325.0 m; past the finish (the run to
+                                                    2389.8 m; the finish 2361.1 m integrated), the cap to it */
+};
+
 constexpr GoldTable kGoldTable[] = {
     { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
+    { "LIA0008", 0.95f, (int)(sizeof kGoldIA8 / sizeof kGoldIA8[0]), kGoldIA8 },
     { "LIB0006", 0.97f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
     { "LIB0007", 0.95f, (int)(sizeof kGoldIB7 / sizeof kGoldIB7[0]), kGoldIB7 },
     { "L0S0002", 1.0f, (int)(sizeof kGoldS2 / sizeof kGoldS2[0]), kGoldS2 },
