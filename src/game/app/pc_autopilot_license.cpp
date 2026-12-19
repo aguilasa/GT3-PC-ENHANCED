@@ -878,9 +878,10 @@ constexpr GoldPoint kGoldA2[] = {
  * 0.3 m the run starts past the line (from 0.28 m).  Braking at the human's
  * braking point over line 6, at the human's speeds the car left the course
  * at 522.48 m, on the descent's exit; at 0.9 times them it finished in
- * 25.022 s (slow), at 0.87 in 24.873 s, at 0.85 in 24.894 s, at 0.83 in
- * 24.960 s, at 0.8 in 25.175 s (slow): scale 0.87, bronze.  The crest and
- * the descent's kerbs allowed. */
+ * 25.022 s (slow), at 0.88 in 24.885 s, at 0.87 in 24.873 s, at 0.86 in
+ * 24.869 s, at 0.85 in 24.894 s, at 0.83 in 24.960 s, at 0.8 in 25.175 s
+ * (slow): scale 0.86, clean with both scales 0.01 away from it clean and
+ * slower, bronze.  The crest and the descent's kerbs allowed. */
 constexpr GoldPoint kGoldIA5[] = {
     { 383.3f, 174.0f, 0.0f, 3, kGoldMarkBrake }, /* "Inicio da freada" (game 8.300) 174: 383.0 m stretched; the
                                                     human's braking point */
@@ -924,7 +925,7 @@ constexpr GoldTable kGoldTable[] = {
     { "L0R0002", 1.0f, (int)(sizeof kGoldR2 / sizeof kGoldR2[0]), kGoldR2 },
     { "L0A0003", 1.0f, (int)(sizeof kGoldA3 / sizeof kGoldA3[0]), kGoldA3 },
     { "L0A0002", 1.0f, (int)(sizeof kGoldA2 / sizeof kGoldA2[0]), kGoldA2 },
-    { "LIA0005", 0.87f, (int)(sizeof kGoldIA5 / sizeof kGoldIA5[0]), kGoldIA5 },
+    { "LIA0005", 0.86f, (int)(sizeof kGoldIA5 / sizeof kGoldIA5[0]), kGoldIA5 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
