@@ -747,15 +747,17 @@ constexpr GoldPoint kGoldS1[] = {
  * lowest in the right came at 945.21 m (117.6 km/h), +17 to +24 m past the
  * human's 921.5-928.3 m.  The table starts at the end of the straight (the
  * computer is at full throttle before it) and leaves the last stretch to
- * the finish at the human's speeds.  At the human's 165 and 163 km/h at the
- * S's entry the car collided at 1395.41 m, at 160 and 157 at 1437.45 m.
- * The braking starts at the human's braking points (kGoldMarkBrake), the
- * right's at "Inicio da freada" and the S's at its last instant without
- * the brake; braking from the S's "Freada curta" (1323.9 m) the car
- * collided at 1388.86 m.  From the peak, at 150 and 145 the car collided at
- * 1431.66 m, at 145 and 140 it finished in 36.295 s (slow), at 135 and 130
- * in 34.314 s: the entry is held at 140 and 135.  The right's exit and the
- * S kerb allowed.  Scale 1.01: 34.253 s, bronze. */
+ * the finish at the human's speeds.  The braking starts at the human's
+ * braking points (kGoldMarkBrake), the right's at "Inicio da freada" and
+ * the S's at its last instant without the brake, the peak (1310.7 m).
+ * At the human's 165 and 163 km/h at the S's entry the car collided at
+ * 1391.77 m, at 160 and 157 at 1392.84 m, at 155 and 150 at 1430.06 m, at
+ * 150 and 145 at 1431.66 m; at 145 and 140 it finished in 36.295 s (slow),
+ * at 135 and 130 in 34.314 s: the entry is held at 140 and 135.  Braking
+ * from the S's "Freada curta" (1323.9 m) instead of the peak, the car
+ * collided at 1388.86 m with the entry at 155 and 150 and at 1388.73 m
+ * with it at 140 and 135.  The right's exit and the S kerb allowed.  Scale
+ * 1.01: 34.253 s, bronze. */
 constexpr GoldPoint kGoldIA4[] = {
     { 819.6f, 249.0f, 0.0f, 5, kGoldMarkNone },  /* "Fim da reta" L 283.0 (game 14.56) 249 km/h, the 100 m board:
                                                     819.6 m stretched (809.1 m integrated); the finish -21.6 m
