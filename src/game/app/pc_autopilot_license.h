@@ -156,9 +156,10 @@
  * out where they or the body's side cross a solid wall; 8 on dirt, the
  * throttle at most 0.3 while the car slides; 16 on dirt, a dirt line,
  * below; 32 on a course that is not dirt, a point line, below; 64 the
- * manual box, below; 0 none: the
+ * manual box, below; 128 the human's braking point, below; 0 none: the
  * guard as elsewhere)}, and a scale on the speeds - is driven by it from the take on
- * (not when the test's licence mode is off).  A dirt line, laid at the take
+ * (a test whose licence mode is off drives in it then, the safe profile's
+ * brakeScale at least 1.0, and logs ", the licence mode on for it").  A dirt line, laid at the take
  * from each point marked 16 to the next on a dirt course ("PC: autopilot:
  * dirt line <from> .. <to> m ..."), is the slalom path's least curved way
  * through the road with the car's centre kept on the course's surface, no
@@ -203,7 +204,11 @@
  * 250 m, the speed from which a braking of 0.85 times the measured
  * deceleration ends at that point's speed (the deceleration starts at 10
  * m/s^2 and follows the car's while the brake is at 0.9 or more and the
- * throttle 0: a running mean, within 4 .. 14 m/s^2).  Under the cap, full
+ * throttle 0: a running mean, within 4 .. 14 m/s^2), but for a point
+ * marked 128 or one after it (up to the next point so marked) while the
+ * car is short of that marked point: there it does not brake the car, and
+ * where nothing else gives a cap the throttle is held full, so the car
+ * brakes from the human's braking point on.  Under the cap, full
  * throttle; up to 0.5 m/s over it the throttle eased to 0; beyond, no
  * throttle and the brake (full while a point's braking sets the cap, else
  * 0.15 per m/s over it, at least 0.15).  That stands

@@ -176,7 +176,8 @@ constexpr ParamEntry kParamTable[] = {
     { "L0A0008", { 16.0f, 2.5f, 1.0f, 1.1f, 0.8f, 1.0f, false, 0 } },
     { "L0R0001", { 16.0f, 2.5f, 1.0f, 1.1f, 1.2f, 1.0f, false, 0 } },
     { "L0S0007", { 16.0f, 2.5f, 1.0f, 0.792f, 0.88f, 1.0f, false, 0 } },
-    /* passed by the computer on its own and slow in the licence mode: off */
+    /* passed by the computer on its own and slow in the licence mode: off
+     * (on with the gold path where the test has a table) */
     { "L0A0002", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true, kPaceStep } },
     { "L0A0003", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true, kPaceStep } },
     { "LIA0005", { kCapLat, kPathClear, kPathLookScale, kSafeBrakeScale, kCornerScale, kGuardCarry, true, kPaceStep } },
@@ -223,7 +224,12 @@ constexpr float kGoldHoldMin = 0.15f;
  *   kGoldMarkDirtLine: on dirt, a dirt line over the stretch (below);
  *   kGoldMarkPointLine: on a course that is not dirt, a point line over the
  *     stretch (below);
- *   kGoldMarkManualBox: the launch and the upshifts of a manual box (below).
+ *   kGoldMarkManualBox: the launch and the upshifts of a manual box (below);
+ *   kGoldMarkBrake: the human's braking point - until the car reaches it,
+ *     no braking toward it or toward any point after it (up to the next
+ *     point so marked) acts, and where nothing else holds a speed the
+ *     throttle is held full (kGoldOpen): the car brakes from its metre on,
+ *     not earlier at the planned share of the measured deceleration.
  * A point whose target speed is 0 holds none: no target on the stretches
  * from and to it, no braking toward it (a table may mark stretches and leave
  * the speeds to the computer). */
@@ -236,7 +242,14 @@ enum GoldMark {
     kGoldMarkDirtLine = 16,
     kGoldMarkPointLine = 32,
     kGoldMarkManualBox = 64,
+    kGoldMarkBrake = 128,
 };
+/* the cap held before a human braking point where nothing else holds one
+ * (m/s): above any car's speed, so the throttle stays full */
+constexpr float kGoldOpen = 1000.0f;
+/* A test whose licence mode is off drives in it with the gold path on, the
+ * safe profile's braking margin (AIParams.brakeScale) at least this. */
+constexpr float kGoldBrakeScale = 1.0f;
 /* The manual box (kGoldMarkManualBox).  The computer drives the automatic:
  * a car in a control mode shifts by transmission mode 0 whatever the
  * player's (car_select_gear, T343); from a standstill its clutch waits for
@@ -735,16 +748,20 @@ constexpr GoldPoint kGoldS1[] = {
  * human's 921.5-928.3 m.  The table starts at the end of the straight (the
  * computer is at full throttle before it) and leaves the last stretch to
  * the finish at the human's speeds.  At the human's 165 and 163 km/h at the
- * S's entry the car collided at 1395.41 m, at 160 and 157 at 1437.45 m:
- * the entry is held at 155 and 150.  The right's exit and the S kerb
- * allowed.  Scale 1.01: 34.194 s, bronze; at 1.0 34.204 s and at 1.02
- * 34.536 s (slow), both clean. */
+ * S's entry the car collided at 1395.41 m, at 160 and 157 at 1437.45 m.
+ * The braking starts at the human's braking points (kGoldMarkBrake), the
+ * right's at "Inicio da freada" and the S's at its last instant without
+ * the brake; braking from the S's "Freada curta" (1323.9 m) the car
+ * collided at 1388.86 m.  From the peak, at 150 and 145 the car collided at
+ * 1431.66 m, at 145 and 140 it finished in 36.295 s (slow), at 135 and 130
+ * in 34.314 s: the entry is held at 140 and 135.  The right's exit and the
+ * S kerb allowed.  Scale 1.01: 34.253 s, bronze. */
 constexpr GoldPoint kGoldIA4[] = {
     { 819.6f, 249.0f, 0.0f, 5, kGoldMarkNone },  /* "Fim da reta" L 283.0 (game 14.56) 249 km/h, the 100 m board:
                                                     819.6 m stretched (809.1 m integrated); the finish -21.6 m
                                                     raw */
-    { 829.1f, 230.0f, 0.0f, 4, kGoldMarkNone },  /* "Inicio da freada" L 283.14 (game 14.70) 230: 829.1 m; the
-                                                    finish -21.6 m raw */
+    { 829.1f, 230.0f, 0.0f, 4, kGoldMarkBrake }, /* "Inicio da freada" L 283.14 (game 14.70) 230: 829.1 m; the
+                                                    finish -21.6 m raw; the human's braking point */
     { 865.0f, 189.0f, 0.0f, 4, kGoldMarkNone },  /* "Placa de 50 m" L 283.75 (game 15.30) 189, 4th to 3rd: 865.0 m;
                                                     the finish -21.6 m raw */
     { 921.5f, 120.0f, 0.0f, 3, kGoldMarkNone },  /* "Minimo da 1a curva" L 285.0 (game 16.60) 120: 921.5 m; the
@@ -765,13 +782,14 @@ constexpr GoldPoint kGoldIA4[] = {
                                                     1242.3 m; the finish -21.6 m raw */
     { 1296.8f, 197.0f, 0.0f, 4, kGoldMarkNone }, /* the same, L 292.75 (game 24.31) 197, the 50 m board: 1296.8 m;
                                                     the finish -21.6 m raw */
-    { 1310.7f, 198.0f, 0.0f, 4, kGoldMarkNone }, /* "Pico antes do S" L 293.0 (game 24.56) 198: 1310.7 m; the finish
-                                                    -21.6 m raw */
+    { 1310.7f, 198.0f, 0.0f, 4, kGoldMarkBrake }, /* "Pico antes do S" L 293.0 (game 24.56) 198: 1310.7 m; the
+                                                     finish -21.6 m raw; the human's braking point (the last
+                                                     instant without the brake) */
     { 1323.9f, 179.0f, 0.0f, 4, kGoldMarkNone }, /* "Freada curta" L 293.25 (game 24.81) 179: 1323.9 m; the finish
                                                     -21.6 m raw */
-    { 1336.0f, 155.0f, 0.0f, 4, kGoldMarkKerb }, /* the same, L 293.5 (game 25.06) 165, held at 155: 1336.0 m; the
+    { 1336.0f, 140.0f, 0.0f, 4, kGoldMarkKerb }, /* the same, L 293.5 (game 25.06) 165, held at 140: 1336.0 m; the
                                                     finish -21.6 m raw */
-    { 1347.6f, 150.0f, 0.0f, 4, kGoldMarkKerb }, /* the same, L 293.75 (game 25.31) 163, held at 150; "S (dir/esq)"
+    { 1347.6f, 135.0f, 0.0f, 4, kGoldMarkKerb }, /* the same, L 293.75 (game 25.31) 163, held at 135; "S (dir/esq)"
                                                     over the kerbs from there: 1347.6 m; the finish -21.6 m raw */
     { 1479.1f, 172.0f, 0.0f, 4, kGoldMarkNone }, /* "S (dir/esq)" L 296.5 (game 28.1) 172: 1479.1 m; the finish
                                                     -21.6 m raw */
@@ -797,6 +815,28 @@ constexpr GoldPoint kGoldB1[] = {
     { 10342.5f, 0.0f, 0.0f, 2, kGoldMarkNone },  /* past the lap's end (10342.2 m): 10342.5 m */
 };
 
+/* A-3, Mid-Field's first fast right, Honda S2000, from a standing start:
+ * the human at full throttle to 172 km/h just past the 50 m board, a short
+ * braking to 128 with the shift to 3rd, then the long right at a steady
+ * 125-130.  The calibration (video S, game time "t"): the annex's table
+ * integrated from the standing start and stretched to the finish, the
+ * only reference: 966.7 m integrated, 1025.6 m measured, -58.9 m raw; the
+ * metres here are the stretched ones less the 1.8 m the run starts before
+ * the line (from 3595.3 m, the lap 3597.1 m). */
+constexpr GoldPoint kGoldA3[] = {
+    { 575.1f, 172.0f, 0.0f, 4, kGoldMarkNone },  /* "pico, ultimo instante sem frear" S 3:32.7 (t 18.58) 172: 576.9 m
+                                                    stretched; the finish -58.9 m raw */
+    { 590.7f, 160.0f, 0.0f, 3, kGoldMarkBrake }, /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m; the human's braking
+                                                    point */
+    { 607.4f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:33.7 (t 19.28) 138: 609.2 m */
+    { 619.2f, 128.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:34.0 (t 19.58) 128: 621.0 m */
+    { 642.3f, 125.0f, 0.0f, 3, kGoldMarkNone },  /* "minimo (meio da curva)" S 3:34.7 (t 20.2) 125: 644.1 m */
+    { 716.3f, 126.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 3:36.7 (t 22.2) 126: 718.1 m */
+    { 780.1f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* "saida" S 3:38 (t 23.9) 129: 781.9 m */
+    { 900.4f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* S 3:41 (t 26.9) 143: 902.2 m; no speed held: the computer's to
+                                                    the finish */
+};
+
 constexpr GoldTable kGoldTable[] = {
     { "L0B0001", 1.0f, (int)(sizeof kGoldB1 / sizeof kGoldB1[0]), kGoldB1 },
     { "L0A0006", 1.01f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
@@ -808,6 +848,7 @@ constexpr GoldTable kGoldTable[] = {
     { "LIB0007", 0.95f, (int)(sizeof kGoldIB7 / sizeof kGoldIB7[0]), kGoldIB7 },
     { "L0S0002", 1.0f, (int)(sizeof kGoldS2 / sizeof kGoldS2[0]), kGoldS2 },
     { "L0R0002", 1.0f, (int)(sizeof kGoldR2 / sizeof kGoldR2[0]), kGoldR2 },
+    { "L0A0003", 1.0f, (int)(sizeof kGoldA3 / sizeof kGoldA3[0]), kGoldA3 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
@@ -1247,7 +1288,8 @@ int read_test_gold(const char *s, float *scale, GoldPoint *pts)
 #endif
 
 /* The gold path: on by the key (or the test build's channel) for a test
- * with a table whose licence mode is not off. */
+ * with a table; one whose licence mode is off drives in it then, the safe
+ * profile's braking margin at kGoldBrakeScale. */
 void read_gold(RaceCarState *car, LicCar *l)
 {
     const char *race = l->ctx.race != NULL ? l->ctx.race : "-";
@@ -1294,13 +1336,19 @@ void read_gold(RaceCarState *car, LicCar *l)
 #endif
     for (int i = 0; i < l->goldCount; i++)
         l->goldV[i] = l->goldPt[i].kmh / kMsToKmh * scale;
+    /* a test whose licence mode is off drives in it with the gold path on */
+    const bool licenceOn = on && l->goldCount > 0 && l->par.off;
+    if (licenceOn) {
+        l->par.off = false;
+        l->par.brake = kGoldBrakeScale;
+    }
     l->gold = on && l->goldCount > 0 && !l->par.off;
     l->goldDecel = kGoldDecel;
     fpu::DefaultFpuMode fpu_guard;
     pclog::write("%s: gold path %s %s (car %d: key or channel %s, source %s, table %s, %d points, scale %.3f%s)",
                  prefix(car), l->ctx.race != NULL ? l->ctx.race : "-", l->gold ? "on" : "off",
                  (int)car->st.carIndex, on ? "on" : "off", source, l->goldCount > 0 ? race : "none", l->goldCount,
-                 (double)scale, l->par.off && on && l->goldCount > 0 ? ", the licence mode off" : "");
+                 (double)scale, licenceOn ? ", the licence mode on for it" : "");
     for (int i = 0; l->gold && i < l->goldCount; i++) {
         const GoldPoint *p = &l->goldPt[i];
 
@@ -1731,12 +1779,16 @@ int gold_segment(const LicCar *l, float d)
  * there (the higher of the two points' speeds: rising, the car speeds up
  * to the next one's; falling, it holds the last one's until the braking)
  * and the braking to each point ahead within kGoldReach m (the next lap's
- * too); *curve set when a point's braking sets it. */
+ * too), none while the car is short of the human's braking point
+ * (kGoldMarkBrake) at or before that point - with no other cap, kGoldOpen
+ * there; *curve set when a point's braking sets it. */
 float gold_cap(const LicCar *l, float d, bool *curve)
 {
     const int n = l->goldCount;
     const int i = gold_segment(l, d);
     float cap = -1.0f;
+    bool held = false;
+    int brakeAt = -1;                           /* the last point marked kGoldMarkBrake at or before j */
 
     *curve = false;
     if (i >= 0 && i + 1 < n && l->goldV[i] > 0.0f && l->goldV[i + 1] > 0.0f) {
@@ -1746,18 +1798,26 @@ float gold_cap(const LicCar *l, float d, bool *curve)
     for (int j = 0; j < n; j++) {
         float ahead = l->goldPt[j].at - d;
 
+        if ((l->goldPt[j].mark & kGoldMarkBrake) != 0)
+            brakeAt = j;
         if (l->goldV[j] <= 0.0f)
             continue;                           /* a point that holds no speed */
         if (ahead <= 0.0f && l->ctx.length > 0.0f)
             ahead += l->ctx.length;
         if (ahead <= 0.0f || ahead > kGoldReach)
             continue;
+        if (brakeAt >= 0 && ahead - (l->goldPt[j].at - l->goldPt[brakeAt].at) > 0.0f) {
+            held = true;                        /* short of its braking point: no braking toward it yet */
+            continue;
+        }
         const float c = sqrtf(l->goldV[j] * l->goldV[j] + 2.0f * a * ahead);
         if (cap < 0.0f || c < cap) {
             cap = c;
             *curve = true;
         }
     }
+    if (held && cap < 0.0f)
+        cap = kGoldOpen;
     return cap;
 }
 
