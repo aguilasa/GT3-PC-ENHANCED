@@ -837,6 +837,78 @@ constexpr GoldPoint kGoldA3[] = {
                                                     the finish */
 };
 
+/* A-2, Laguna Seca's Andretti hairpin (a left), Skyline GT-R V-spec II, from
+ * a standing start: the human at full throttle past the pit wall to 175
+ * km/h, brakes to 85 at the corner's entry and 73 at the apex.  The
+ * calibration (video S, game time "t" on the HUD clock, t = S - 118.70 s):
+ * the annex's table integrated from the standing start and stretched
+ * between the start, the pit wall's cone at pylon 45 (t 16.698, 561.00 m on
+ * the racing line) and the finish (844.0 m), the cone at pylon 44 (t
+ * 17.132) +2.6 m off; the metres here are the stretched ones less the
+ * 2.1 m the run starts before the line (from 3601.41 m, the lap 3603.5 m).
+ * Braking at the human's braking point over line 6 at these speeds: off the
+ * course nowhere, 26.739 s (bronze); with the braking point 14.6 m later
+ * (579.9 m, the finish-only calibration's) the car left the course in the
+ * hairpin.  The hairpin's kerbs allowed. */
+constexpr GoldPoint kGoldA2[] = {
+    { 565.3f, 171.0f, 0.0f, 4, kGoldMarkBrake }, /* "frenagem (inicio)" (t 16.78) 171: 567.4 m stretched; the human's
+                                                    braking point */
+    { 576.4f, 157.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.00 157: 578.5 m */
+    { 589.2f, 140.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.28 140: 591.3 m */
+    { 598.2f, 127.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.50 127: 600.3 m */
+    { 608.4f, 110.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.78 110: 610.5 m */
+    { 615.4f, 97.0f, 0.0f, 2, kGoldMarkNone },   /* t 18.00 97: 617.5 m */
+    { 629.3f, 85.0f, 0.0f, 2, kGoldMarkKerb },   /* "entrada da curva" (t 18.50) 85: 631.4 m */
+    { 660.4f, 73.0f, 0.0f, 2, kGoldMarkKerb },   /* "minimo (apice)" (t 19.78) 73: 662.5 m */
+    { 684.2f, 82.0f, 0.0f, 2, kGoldMarkNone },   /* "saida" (t 20.78) 82: 686.3 m */
+    { 738.6f, 95.0f, 0.0f, 2, kGoldMarkNone },   /* t 22.78 95: 740.7 m */
+    { 841.9f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* "chegada" (t 25.894): 844.0 m, the finish; no speed held */
+};
+
+/* IA-5, Laguna Seca's Corkscrew, Dodge Viper GTS, from a flying start: the
+ * human brakes from 174 km/h, 7.5 m past the "3" board, to 85 at the
+ * Corkscrew's crest (a left) and takes its descent (the right) from 86 up
+ * to 108.  The calibration (video L, game time on the HUD clock, L -
+ * 349.70 s): the annex's table integrated from the flying start and
+ * stretched between the start, the "3" board (pylon 8, 375.5 m from the
+ * start, game 8.151) and the finish (958.4 m), the "2" board (pylon 9,
+ * game 8.917) +1.4 m off; the metres here are the stretched ones plus the
+ * 0.3 m the run starts past the line (from 0.28 m).  Braking at the human's
+ * braking point over line 6, at the human's speeds the car left the course
+ * at 522.48 m, on the descent's exit; at 0.9 times them it finished in
+ * 25.022 s (slow), at 0.87 in 24.873 s, at 0.85 in 24.894 s, at 0.83 in
+ * 24.960 s, at 0.8 in 25.175 s (slow): scale 0.87, bronze.  The crest and
+ * the descent's kerbs allowed. */
+constexpr GoldPoint kGoldIA5[] = {
+    { 383.3f, 174.0f, 0.0f, 3, kGoldMarkBrake }, /* "Inicio da freada" (game 8.300) 174: 383.0 m stretched; the
+                                                    human's braking point */
+    { 395.5f, 167.0f, 0.0f, 3, kGoldMarkNone },  /* "Reducao" (game 8.55) 167: 395.2 m */
+    { 407.1f, 154.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 8.80) 154: 406.8 m */
+    { 417.7f, 141.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.05) 141: 417.4 m */
+    { 427.4f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.30) 129: 427.1 m */
+    { 436.3f, 117.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.55) 117: 436.0 m */
+    { 444.3f, 105.0f, 0.0f, 2, kGoldMarkNone },  /* the same (game 9.80) 105: 444.0 m */
+    { 451.5f, 95.0f, 0.0f, 2, kGoldMarkNone },   /* the same (game 10.05) 95: 451.2 m */
+    { 458.1f, 88.0f, 0.0f, 2, kGoldMarkNone },   /* the same (game 10.30) 88: 457.8 m */
+    { 464.3f, 85.0f, 0.0f, 2, kGoldMarkKerb },   /* "Minimo (crista do Corkscrew, esquerda)" (game 10.55) 85:
+                                                    464.0 m */
+    { 470.5f, 86.0f, 0.0f, 2, kGoldMarkKerb },   /* "Descida (parte direita)" (game 10.80) 86: 470.2 m */
+    { 475.8f, 87.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.014) 87: 475.5 m */
+    { 481.2f, 87.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.229) 87: 480.9 m */
+    { 486.7f, 90.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.443) 90: 486.4 m */
+    { 492.3f, 93.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.657) 93: 492.0 m */
+    { 498.2f, 97.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.871) 97: 497.9 m */
+    { 504.3f, 103.0f, 0.0f, 2, kGoldMarkKerb },  /* the same (game 12.086) 103: 504.0 m */
+    { 510.9f, 108.0f, 0.0f, 2, kGoldMarkNone },  /* the same (game 12.300) 108: 510.6 m */
+    { 542.4f, 111.0f, 0.0f, 3, kGoldMarkNone },  /* "Saida e Rainey" (game 13.30) 111: 542.1 m */
+    { 562.4f, 120.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 13.90) 120: 562.1 m */
+    { 584.2f, 133.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 14.50) 133: 583.9 m */
+    { 608.4f, 146.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 15.10) 146: 608.1 m */
+    { 633.2f, 142.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 15.70) 142: 632.9 m */
+    { 658.1f, 145.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 16.30) 145: 657.8 m */
+    { 958.7f, 0.0f, 0.0f, 4, kGoldMarkNone },    /* "Chegada": 958.4 m, the finish; no speed held */
+};
+
 constexpr GoldTable kGoldTable[] = {
     { "L0B0001", 1.0f, (int)(sizeof kGoldB1 / sizeof kGoldB1[0]), kGoldB1 },
     { "L0A0006", 1.01f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
@@ -849,6 +921,8 @@ constexpr GoldTable kGoldTable[] = {
     { "L0S0002", 1.0f, (int)(sizeof kGoldS2 / sizeof kGoldS2[0]), kGoldS2 },
     { "L0R0002", 1.0f, (int)(sizeof kGoldR2 / sizeof kGoldR2[0]), kGoldR2 },
     { "L0A0003", 1.0f, (int)(sizeof kGoldA3 / sizeof kGoldA3[0]), kGoldA3 },
+    { "L0A0002", 1.0f, (int)(sizeof kGoldA2 / sizeof kGoldA2[0]), kGoldA2 },
+    { "LIA0005", 0.87f, (int)(sizeof kGoldIA5 / sizeof kGoldIA5[0]), kGoldIA5 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
