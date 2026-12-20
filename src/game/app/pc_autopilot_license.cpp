@@ -830,7 +830,10 @@ constexpr GoldPoint kGoldB1[] = {
  * metres here are the stretched ones less the 1.8 m the run starts before
  * the line (from 3595.3 m, the lap 3597.1 m).  The braking starts at the
  * human's braking point (kGoldMarkBrake), the peak, the annex's last
- * instant without the brake. */
+ * instant without the brake.  At 1.01 times the table's speeds the car
+ * finished in 30.966 s, at 1.02 in 30.944 s, at 1.03 in 30.949 s: scale
+ * 1.02, clean with both scales 0.01 away from it clean and slower,
+ * bronze. */
 constexpr GoldPoint kGoldA3[] = {
     { 575.1f, 172.0f, 0.0f, 4, kGoldMarkBrake }, /* "pico, ultimo instante sem frear" S 3:32.7 (t 18.58) 172: 576.9 m
                                                     stretched; the finish -58.9 m raw; the human's braking point
@@ -929,7 +932,7 @@ constexpr GoldTable kGoldTable[] = {
     { "LIB0007", 0.95f, (int)(sizeof kGoldIB7 / sizeof kGoldIB7[0]), kGoldIB7 },
     { "L0S0002", 1.0f, (int)(sizeof kGoldS2 / sizeof kGoldS2[0]), kGoldS2 },
     { "L0R0002", 1.0f, (int)(sizeof kGoldR2 / sizeof kGoldR2[0]), kGoldR2 },
-    { "L0A0003", 1.0f, (int)(sizeof kGoldA3 / sizeof kGoldA3[0]), kGoldA3 },
+    { "L0A0003", 1.02f,(int)(sizeof kGoldA3 / sizeof kGoldA3[0]), kGoldA3 },
     { "L0A0002", 1.0f, (int)(sizeof kGoldA2 / sizeof kGoldA2[0]), kGoldA2 },
     { "LIA0005", 0.86f, (int)(sizeof kGoldIA5 / sizeof kGoldIA5[0]), kGoldIA5 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
