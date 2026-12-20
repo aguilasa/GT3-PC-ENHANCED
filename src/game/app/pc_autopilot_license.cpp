@@ -753,12 +753,13 @@ constexpr GoldPoint kGoldS1[] = {
  * braking points (kGoldMarkBrake), the right's at "Inicio da freada" and
  * the S's at its last instant without the brake, the peak (1310.7 m).
  * At the human's 165 and 163 km/h at the S's entry the car collided at
- * 1391.77 m, at 160 and 157 at 1392.84 m, at 155 and 150 at 1430.06 m, at
- * 150 and 145 at 1431.66 m; at 145 and 140 it finished in 36.295 s (slow),
- * at 135 and 130 in 34.314 s: the entry is held at 140 and 135.  Braking
- * from the S's "Freada curta" (1323.9 m) instead of the peak, the car
- * collided at 1388.86 m with the entry at 155 and 150 and at 1388.73 m
- * with it at 140 and 135.  The right's exit and the S kerb allowed.  At
+ * 1392.00 m, at 160 and 157 at 1393.24 m, at 155 and 150 at 1395.08 m, at
+ * 150 and 145 at 1431.77 m, at 145 and 140 at 1437.22 m; at 135 and 130
+ * it finished in 34.451 s (slow): the entry is held at 140 and 135.
+ * Braking from the S's "Freada curta" (1323.9 m) instead of the peak, the
+ * car collided at 1390.60 m with the entry at 155 and 150 and at 1390.19 m
+ * with it at 140 and 135.  These entry and braking probes ran at the
+ * chosen scale, 1.02.  The right's exit and the S kerb allowed.  At
  * 1.01 times the table's speeds the car finished in 34.253 s, at 1.02 in
  * 34.223 s, at 1.03 in 34.261 s: scale 1.02, clean with both scales 0.01
  * away from it clean and slower, bronze. */
