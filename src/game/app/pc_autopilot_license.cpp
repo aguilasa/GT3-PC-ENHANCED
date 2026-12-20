@@ -247,8 +247,10 @@ enum GoldMark {
 /* the cap held before a human braking point where nothing else holds one
  * (m/s): above any car's speed, so the throttle stays full */
 constexpr float kGoldOpen = 1000.0f;
-/* A test whose licence mode is off drives in it with the gold path on, the
- * safe profile's braking margin (AIParams.brakeScale) at least this. */
+/* A test whose licence mode is off drives in it with the gold path on; for
+ * it, and for a test whose table marks a human braking point
+ * (kGoldMarkBrake), the gold path on puts the safe profile's braking margin
+ * (AIParams.brakeScale) at least this, not the parameters' brake. */
 constexpr float kGoldBrakeScale = 1.0f;
 /* The manual box (kGoldMarkManualBox).  The computer drives the automatic:
  * a car in a control mode shifts by transmission mode 0 whatever the
@@ -1286,6 +1288,19 @@ void frame_trace(RaceCarState *car, LicCar *l, const GuardFrame *g)
 }
 #endif
 
+/* The test's parameters as the log's "license params" line. */
+void log_params(RaceCarState *car, const LicCar *l, const char *source)
+{
+    /* printf rounds to the current mode too: in the game's round-toward-zero
+     * a 0.88f would print as 0.879, not the value that was passed. */
+    fpu::DefaultFpuMode fpu_guard;
+    pclog::write("%s: license params %s lat %.3f clear %.3f aim %.3f brake %.3f corner %.3f carry %.3f off %d "
+                 "step %d source %s (car %d)",
+                 prefix(car), l->ctx.race != NULL ? l->ctx.race : "-", (double)l->par.lat, (double)l->par.clear,
+                 (double)l->par.aim, (double)l->par.brake, (double)l->par.corner, (double)l->par.carry,
+                 l->par.off ? 1 : 0, l->par.step, source, (int)car->st.carIndex);
+}
+
 /* The test's parameters: the table's entry for its race code or the
  * defaults, under the test build's channel. */
 void read_params(RaceCarState *car, LicCar *l)
@@ -1303,14 +1318,7 @@ void read_params(RaceCarState *car, LicCar *l)
     if (read_test_params(&l->par))
         source = "test";
 #endif
-    /* printf rounds to the current mode too: in the game's round-toward-zero
-     * a 0.88f would print as 0.879, not the value that was passed. */
-    fpu::DefaultFpuMode fpu_guard;
-    pclog::write("%s: license params %s lat %.3f clear %.3f aim %.3f brake %.3f corner %.3f carry %.3f off %d "
-                 "step %d source %s (car %d)",
-                 prefix(car), l->ctx.race != NULL ? l->ctx.race : "-", (double)l->par.lat, (double)l->par.clear,
-                 (double)l->par.aim, (double)l->par.brake, (double)l->par.corner, (double)l->par.carry,
-                 l->par.off ? 1 : 0, l->par.step, source, (int)car->st.carIndex);
+    log_params(car, l, source);
 }
 
 /* [Autopilot] LicenseGoldPath=on (gt3pc.ini; off by default). */
@@ -1365,8 +1373,10 @@ int read_test_gold(const char *s, float *scale, GoldPoint *pts)
 #endif
 
 /* The gold path: on by the key (or the test build's channel) for a test
- * with a table; one whose licence mode is off drives in it then, the safe
- * profile's braking margin at kGoldBrakeScale. */
+ * with a table; one whose licence mode is off drives in it then.  For that
+ * one, and for a table that marks a human braking point, the safe profile's
+ * braking margin is kGoldBrakeScale while the gold path is on, the
+ * parameters logged again with the source "gold". */
 void read_gold(RaceCarState *car, LicCar *l)
 {
     const char *race = l->ctx.race != NULL ? l->ctx.race : "-";
@@ -1415,12 +1425,19 @@ void read_gold(RaceCarState *car, LicCar *l)
         l->goldV[i] = l->goldPt[i].kmh / kMsToKmh * scale;
     /* a test whose licence mode is off drives in it with the gold path on */
     const bool licenceOn = on && l->goldCount > 0 && l->par.off;
-    if (licenceOn) {
+    if (licenceOn)
         l->par.off = false;
-        l->par.brake = kGoldBrakeScale;
-    }
     l->gold = on && l->goldCount > 0 && !l->par.off;
     l->goldDecel = kGoldDecel;
+    /* the braking at the reference: no margin over the computer's own */
+    bool brakeMark = false;
+    for (int i = 0; i < l->goldCount; i++)
+        if ((l->goldPt[i].mark & kGoldMarkBrake) != 0)
+            brakeMark = true;
+    if (l->gold && (licenceOn || brakeMark)) {
+        l->par.brake = kGoldBrakeScale;
+        log_params(car, l, "gold");
+    }
     fpu::DefaultFpuMode fpu_guard;
     pclog::write("%s: gold path %s %s (car %d: key or channel %s, source %s, table %s, %d points, scale %.3f%s)",
                  prefix(car), l->ctx.race != NULL ? l->ctx.race : "-", l->gold ? "on" : "off",

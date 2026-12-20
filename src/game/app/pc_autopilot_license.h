@@ -119,7 +119,8 @@
  * ("<from> <to>", course distances in m: the guard's frames there, and
  * one a second while the car is under 2 m/s, as "PC: autopilot: trace
  * ...").  "PC: autopilot: license params <race> ... source <default|table|
- * test>" logs the ones used.  The test build also reads GT3PC_LICENSE_FRAMES
+ * test>" logs the ones used (once more with the source "gold" when the
+ * gold path below changes the brake).  The test build also reads GT3PC_LICENSE_FRAMES
  * (set, and not "0"): every frame the guard runs while the autopilot drives
  * the test, "PC: autopilot: frame <n> <m> m <km/h> km/h lat <m> ahead <FL FR
  * RL RR at 0.4 s> <0.8 s> <1.2 s> at <the nearest time with two or more
@@ -158,8 +159,11 @@
  * below; 32 on a course that is not dirt, a point line, below; 64 the
  * manual box, below; 128 the human's braking point, below; 0 none: the
  * guard as elsewhere)}, and a scale on the speeds - is driven by it from the take on
- * (a test whose licence mode is off drives in it then, the safe profile's
- * brakeScale at least 1.0, and logs ", the licence mode on for it").  A dirt line, laid at the take
+ * (a test whose licence mode is off drives in it then and logs ", the
+ * licence mode on for it"; for it, and for a table with a point marked 128,
+ * the safe profile's brakeScale is at least 1.0 in place of the parameters'
+ * brake, and a second "license params" line with the source "gold" logs
+ * that).  A dirt line, laid at the take
  * from each point marked 16 to the next on a dirt course ("PC: autopilot:
  * dirt line <from> .. <to> m ..."), is the slalom path's least curved way
  * through the road with the car's centre kept on the course's surface, no
