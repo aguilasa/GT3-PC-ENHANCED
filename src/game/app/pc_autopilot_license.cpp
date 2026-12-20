@@ -814,12 +814,12 @@ constexpr GoldPoint kGoldIA4[] = {
  * points.  The calibration: video Y, game = Y - 6.38 s, the finish
  * (1011.1 m) -9.2 m raw. */
 constexpr GoldPoint kGoldB1[] = {
-    { 0.0f, 0.0f, 0.0f, 2, kGoldMarkManualBox }, /* the line START, game 0.00: 0.0 m */
+    { 0.0f, 0.0f, 0.0f, 2, kGoldMarkManualBox }, /* the line START, game 0.00: 0.0 m; the finish -9.2 m raw */
     { 200.0f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* "200 m" Y 0:17 (game 10.62) 98, 3rd: 200.0 m, the 200M gantry,
                                                     -29.0 m raw, +4.7 m stretched */
     { 10340.0f, 0.0f, 0.0f, 2, kGoldMarkManualBox }, /* the start, before the line: 10340.0 m (the run from
-                                                        10340.25 m) */
-    { 10342.5f, 0.0f, 0.0f, 2, kGoldMarkNone },  /* past the lap's end (10342.2 m): 10342.5 m */
+                                                        10340.25 m); the finish -9.2 m raw */
+    { 10342.5f, 0.0f, 0.0f, 2, kGoldMarkNone },  /* past the lap's end (10342.2 m): 10342.5 m; the finish -9.2 m raw */
 };
 
 /* A-3, Mid-Field's first fast right, Honda S2000, from a standing start:
@@ -839,14 +839,16 @@ constexpr GoldPoint kGoldA3[] = {
     { 575.1f, 172.0f, 0.0f, 4, kGoldMarkBrake }, /* "pico, ultimo instante sem frear" S 3:32.7 (t 18.58) 172: 576.9 m
                                                     stretched; the finish -58.9 m raw; the human's braking point
                                                     (the last instant without the brake) */
-    { 590.7f, 160.0f, 0.0f, 3, kGoldMarkNone },  /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m */
-    { 607.4f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:33.7 (t 19.28) 138: 609.2 m */
-    { 619.2f, 128.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:34.0 (t 19.58) 128: 621.0 m */
-    { 642.3f, 125.0f, 0.0f, 3, kGoldMarkNone },  /* "minimo (meio da curva)" S 3:34.7 (t 20.2) 125: 644.1 m */
-    { 716.3f, 126.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 3:36.7 (t 22.2) 126: 718.1 m */
-    { 780.1f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* "saida" S 3:38 (t 23.9) 129: 781.9 m */
+    { 590.7f, 160.0f, 0.0f, 3, kGoldMarkNone },  /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m; the finish -58.9 m
+                                                    raw */
+    { 607.4f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:33.7 (t 19.28) 138: 609.2 m; the finish -58.9 m raw */
+    { 619.2f, 128.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:34.0 (t 19.58) 128: 621.0 m; the finish -58.9 m raw */
+    { 642.3f, 125.0f, 0.0f, 3, kGoldMarkNone },  /* "minimo (meio da curva)" S 3:34.7 (t 20.2) 125: 644.1 m; the
+                                                    finish -58.9 m raw */
+    { 716.3f, 126.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 3:36.7 (t 22.2) 126: 718.1 m; the finish -58.9 m raw */
+    { 780.1f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* "saida" S 3:38 (t 23.9) 129: 781.9 m; the finish -58.9 m raw */
     { 900.4f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* S 3:41 (t 26.9) 143: 902.2 m; no speed held: the computer's to
-                                                    the finish */
+                                                    the finish, -58.9 m raw */
 };
 
 /* A-2, Laguna Seca's Andretti hairpin (a left), Skyline GT-R V-spec II, from
@@ -864,17 +866,21 @@ constexpr GoldPoint kGoldA3[] = {
  * hairpin.  The hairpin's kerbs allowed. */
 constexpr GoldPoint kGoldA2[] = {
     { 565.3f, 171.0f, 0.0f, 4, kGoldMarkBrake }, /* "frenagem (inicio)" (t 16.78) 171: 567.4 m stretched; the human's
-                                                    braking point */
-    { 576.4f, 157.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.00 157: 578.5 m */
-    { 589.2f, 140.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.28 140: 591.3 m */
-    { 598.2f, 127.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.50 127: 600.3 m */
-    { 608.4f, 110.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.78 110: 610.5 m */
-    { 615.4f, 97.0f, 0.0f, 2, kGoldMarkNone },   /* t 18.00 97: 617.5 m */
-    { 629.3f, 85.0f, 0.0f, 2, kGoldMarkKerb },   /* "entrada da curva" (t 18.50) 85: 631.4 m */
-    { 660.4f, 73.0f, 0.0f, 2, kGoldMarkKerb },   /* "minimo (apice)" (t 19.78) 73: 662.5 m */
-    { 684.2f, 82.0f, 0.0f, 2, kGoldMarkNone },   /* "saida" (t 20.78) 82: 686.3 m */
-    { 738.6f, 95.0f, 0.0f, 2, kGoldMarkNone },   /* t 22.78 95: 740.7 m */
-    { 841.9f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* "chegada" (t 25.894): 844.0 m, the finish; no speed held */
+                                                    braking point; the cone at pylon 44 +2.6 m stretched */
+    { 576.4f, 157.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.00 157: 578.5 m; the cone at pylon 44 +2.6 m stretched */
+    { 589.2f, 140.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.28 140: 591.3 m; the cone at pylon 44 +2.6 m stretched */
+    { 598.2f, 127.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.50 127: 600.3 m; the cone at pylon 44 +2.6 m stretched */
+    { 608.4f, 110.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.78 110: 610.5 m; the cone at pylon 44 +2.6 m stretched */
+    { 615.4f, 97.0f, 0.0f, 2, kGoldMarkNone },   /* t 18.00 97: 617.5 m; the cone at pylon 44 +2.6 m stretched */
+    { 629.3f, 85.0f, 0.0f, 2, kGoldMarkKerb },   /* "entrada da curva" (t 18.50) 85: 631.4 m; the cone at pylon 44
+                                                    +2.6 m stretched */
+    { 660.4f, 73.0f, 0.0f, 2, kGoldMarkKerb },   /* "minimo (apice)" (t 19.78) 73: 662.5 m; the cone at pylon 44
+                                                    +2.6 m stretched */
+    { 684.2f, 82.0f, 0.0f, 2, kGoldMarkNone },   /* "saida" (t 20.78) 82: 686.3 m; the cone at pylon 44 +2.6 m
+                                                    stretched */
+    { 738.6f, 95.0f, 0.0f, 2, kGoldMarkNone },   /* t 22.78 95: 740.7 m; the cone at pylon 44 +2.6 m stretched */
+    { 841.9f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* "chegada" (t 25.894): 844.0 m, the finish; no speed held; the
+                                                    cone at pylon 44 +2.6 m stretched */
 };
 
 /* IA-5, Laguna Seca's Corkscrew, Dodge Viper GTS, from a flying start: the
@@ -894,32 +900,48 @@ constexpr GoldPoint kGoldA2[] = {
  * slower, bronze.  The crest and the descent's kerbs allowed. */
 constexpr GoldPoint kGoldIA5[] = {
     { 383.3f, 174.0f, 0.0f, 3, kGoldMarkBrake }, /* "Inicio da freada" (game 8.300) 174: 383.0 m stretched; the
-                                                    human's braking point */
-    { 395.5f, 167.0f, 0.0f, 3, kGoldMarkNone },  /* "Reducao" (game 8.55) 167: 395.2 m */
-    { 407.1f, 154.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 8.80) 154: 406.8 m */
-    { 417.7f, 141.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.05) 141: 417.4 m */
-    { 427.4f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.30) 129: 427.1 m */
-    { 436.3f, 117.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.55) 117: 436.0 m */
-    { 444.3f, 105.0f, 0.0f, 2, kGoldMarkNone },  /* the same (game 9.80) 105: 444.0 m */
-    { 451.5f, 95.0f, 0.0f, 2, kGoldMarkNone },   /* the same (game 10.05) 95: 451.2 m */
-    { 458.1f, 88.0f, 0.0f, 2, kGoldMarkNone },   /* the same (game 10.30) 88: 457.8 m */
+                                                    human's braking point; the "2" board +1.4 m stretched */
+    { 395.5f, 167.0f, 0.0f, 3, kGoldMarkNone },  /* "Reducao" (game 8.55) 167: 395.2 m; the "2" board +1.4 m
+                                                    stretched */
+    { 407.1f, 154.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 8.80) 154: 406.8 m; the "2" board +1.4 m stretched */
+    { 417.7f, 141.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.05) 141: 417.4 m; the "2" board +1.4 m stretched */
+    { 427.4f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.30) 129: 427.1 m; the "2" board +1.4 m stretched */
+    { 436.3f, 117.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 9.55) 117: 436.0 m; the "2" board +1.4 m stretched */
+    { 444.3f, 105.0f, 0.0f, 2, kGoldMarkNone },  /* the same (game 9.80) 105: 444.0 m; the "2" board +1.4 m stretched */
+    { 451.5f, 95.0f, 0.0f, 2, kGoldMarkNone },   /* the same (game 10.05) 95: 451.2 m; the "2" board +1.4 m stretched */
+    { 458.1f, 88.0f, 0.0f, 2, kGoldMarkNone },   /* the same (game 10.30) 88: 457.8 m; the "2" board +1.4 m stretched */
     { 464.3f, 85.0f, 0.0f, 2, kGoldMarkKerb },   /* "Minimo (crista do Corkscrew, esquerda)" (game 10.55) 85:
-                                                    464.0 m */
-    { 470.5f, 86.0f, 0.0f, 2, kGoldMarkKerb },   /* "Descida (parte direita)" (game 10.80) 86: 470.2 m */
-    { 475.8f, 87.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.014) 87: 475.5 m */
-    { 481.2f, 87.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.229) 87: 480.9 m */
-    { 486.7f, 90.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.443) 90: 486.4 m */
-    { 492.3f, 93.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.657) 93: 492.0 m */
-    { 498.2f, 97.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.871) 97: 497.9 m */
-    { 504.3f, 103.0f, 0.0f, 2, kGoldMarkKerb },  /* the same (game 12.086) 103: 504.0 m */
-    { 510.9f, 108.0f, 0.0f, 2, kGoldMarkNone },  /* the same (game 12.300) 108: 510.6 m */
-    { 542.4f, 111.0f, 0.0f, 3, kGoldMarkNone },  /* "Saida e Rainey" (game 13.30) 111: 542.1 m */
-    { 562.4f, 120.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 13.90) 120: 562.1 m */
-    { 584.2f, 133.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 14.50) 133: 583.9 m */
-    { 608.4f, 146.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 15.10) 146: 608.1 m */
-    { 633.2f, 142.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 15.70) 142: 632.9 m */
-    { 658.1f, 145.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 16.30) 145: 657.8 m */
-    { 958.7f, 0.0f, 0.0f, 4, kGoldMarkNone },    /* "Chegada": 958.4 m, the finish; no speed held */
+                                                    464.0 m; the "2" board +1.4 m stretched */
+    { 470.5f, 86.0f, 0.0f, 2, kGoldMarkKerb },   /* "Descida (parte direita)" (game 10.80) 86: 470.2 m; the "2" board
+                                                    +1.4 m stretched */
+    { 475.8f, 87.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.014) 87: 475.5 m; the "2" board +1.4 m
+                                                    stretched */
+    { 481.2f, 87.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.229) 87: 480.9 m; the "2" board +1.4 m
+                                                    stretched */
+    { 486.7f, 90.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.443) 90: 486.4 m; the "2" board +1.4 m
+                                                    stretched */
+    { 492.3f, 93.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.657) 93: 492.0 m; the "2" board +1.4 m
+                                                    stretched */
+    { 498.2f, 97.0f, 0.0f, 2, kGoldMarkKerb },   /* the same (game 11.871) 97: 497.9 m; the "2" board +1.4 m
+                                                    stretched */
+    { 504.3f, 103.0f, 0.0f, 2, kGoldMarkKerb },  /* the same (game 12.086) 103: 504.0 m; the "2" board +1.4 m
+                                                    stretched */
+    { 510.9f, 108.0f, 0.0f, 2, kGoldMarkNone },  /* the same (game 12.300) 108: 510.6 m; the "2" board +1.4 m
+                                                    stretched */
+    { 542.4f, 111.0f, 0.0f, 3, kGoldMarkNone },  /* "Saida e Rainey" (game 13.30) 111: 542.1 m; the "2" board +1.4 m
+                                                    stretched */
+    { 562.4f, 120.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 13.90) 120: 562.1 m; the "2" board +1.4 m
+                                                    stretched */
+    { 584.2f, 133.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 14.50) 133: 583.9 m; the "2" board +1.4 m
+                                                    stretched */
+    { 608.4f, 146.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 15.10) 146: 608.1 m; the "2" board +1.4 m
+                                                    stretched */
+    { 633.2f, 142.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 15.70) 142: 632.9 m; the "2" board +1.4 m
+                                                    stretched */
+    { 658.1f, 145.0f, 0.0f, 3, kGoldMarkNone },  /* the same (game 16.30) 145: 657.8 m; the "2" board +1.4 m
+                                                    stretched */
+    { 958.7f, 0.0f, 0.0f, 4, kGoldMarkNone },    /* "Chegada": 958.4 m, the finish; no speed held; the "2" board
+                                                    +1.4 m stretched */
 };
 
 constexpr GoldTable kGoldTable[] = {
