@@ -826,12 +826,14 @@ constexpr GoldPoint kGoldB1[] = {
  * integrated from the standing start and stretched to the finish, the
  * only reference: 966.7 m integrated, 1025.6 m measured, -58.9 m raw; the
  * metres here are the stretched ones less the 1.8 m the run starts before
- * the line (from 3595.3 m, the lap 3597.1 m). */
+ * the line (from 3595.3 m, the lap 3597.1 m).  The braking starts at the
+ * human's braking point (kGoldMarkBrake), the peak, the annex's last
+ * instant without the brake. */
 constexpr GoldPoint kGoldA3[] = {
-    { 575.1f, 172.0f, 0.0f, 4, kGoldMarkNone },  /* "pico, ultimo instante sem frear" S 3:32.7 (t 18.58) 172: 576.9 m
-                                                    stretched; the finish -58.9 m raw */
-    { 590.7f, 160.0f, 0.0f, 3, kGoldMarkBrake }, /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m; the human's braking
-                                                    point */
+    { 575.1f, 172.0f, 0.0f, 4, kGoldMarkBrake }, /* "pico, ultimo instante sem frear" S 3:32.7 (t 18.58) 172: 576.9 m
+                                                    stretched; the finish -58.9 m raw; the human's braking point
+                                                    (the last instant without the brake) */
+    { 590.7f, 160.0f, 0.0f, 3, kGoldMarkNone },  /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m */
     { 607.4f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:33.7 (t 19.28) 138: 609.2 m */
     { 619.2f, 128.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:34.0 (t 19.58) 128: 621.0 m */
     { 642.3f, 125.0f, 0.0f, 3, kGoldMarkNone },  /* "minimo (meio da curva)" S 3:34.7 (t 20.2) 125: 644.1 m */
