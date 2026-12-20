@@ -758,8 +758,10 @@ constexpr GoldPoint kGoldS1[] = {
  * at 135 and 130 in 34.314 s: the entry is held at 140 and 135.  Braking
  * from the S's "Freada curta" (1323.9 m) instead of the peak, the car
  * collided at 1388.86 m with the entry at 155 and 150 and at 1388.73 m
- * with it at 140 and 135.  The right's exit and the S kerb allowed.  Scale
- * 1.01: 34.253 s, bronze. */
+ * with it at 140 and 135.  The right's exit and the S kerb allowed.  At
+ * 1.01 times the table's speeds the car finished in 34.253 s, at 1.02 in
+ * 34.223 s, at 1.03 in 34.261 s: scale 1.02, clean with both scales 0.01
+ * away from it clean and slower, bronze. */
 constexpr GoldPoint kGoldIA4[] = {
     { 819.6f, 249.0f, 0.0f, 5, kGoldMarkNone },  /* "Fim da reta" L 283.0 (game 14.56) 249 km/h, the 100 m board:
                                                     819.6 m stretched (809.1 m integrated); the finish -21.6 m
@@ -920,7 +922,7 @@ constexpr GoldTable kGoldTable[] = {
     { "L0B0001", 1.0f, (int)(sizeof kGoldB1 / sizeof kGoldB1[0]), kGoldB1 },
     { "L0A0006", 1.01f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
     { "L0S0001", 1.01f, (int)(sizeof kGoldS1 / sizeof kGoldS1[0]), kGoldS1 },
-    { "LIA0004", 1.01f, (int)(sizeof kGoldIA4 / sizeof kGoldIA4[0]), kGoldIA4 },
+    { "LIA0004", 1.02f, (int)(sizeof kGoldIA4 / sizeof kGoldIA4[0]), kGoldIA4 },
     { "LIA0007", 0.99f, (int)(sizeof kGoldIA7 / sizeof kGoldIA7[0]), kGoldIA7 },
     { "LIA0008", 0.96f, (int)(sizeof kGoldIA8 / sizeof kGoldIA8[0]), kGoldIA8 },
     { "LIB0006", 0.97f, (int)(sizeof kGoldIB6 / sizeof kGoldIB6[0]), kGoldIB6 },
