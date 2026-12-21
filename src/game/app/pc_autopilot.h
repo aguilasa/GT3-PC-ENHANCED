@@ -30,6 +30,15 @@
  * replay's own start).  The handicap rules (ai_apply_rules) are never
  * applied again: they multiply.
  *
+ * The pace ([Game] AutopilotPace, the F2 menu's NORMAL / FAST) is read at
+ * the race's start and recorded as CAR_INPUT_AUTOPILOT_FAST; FAST changes
+ * the computer's AIParams of a race's car only: in a licence test the take
+ * logs "PC: autopilot: pace fast ignored ..." and the test keeps its own
+ * pace (pc_autopilot_license.h: its parameters' pace step, the gold path).
+ * A test build (GT3PC_LICENSE_TUNING) also reads GT3PC_AUTOPILOT_PACE
+ * (fast | normal) over the setting ("PC: autopilot: pace <p>
+ * (GT3PC_AUTOPILOT_PACE)" at the race's start).
+ *
  * [Debug] AutopilotToggle=<s>,<s>,... (platform/settings.h) turns the
  * request over at those seconds of each race, for tests without the key
  * (while it has a schedule it sets the request each frame: the hotkey's and

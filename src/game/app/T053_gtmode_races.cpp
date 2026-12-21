@@ -121,6 +121,7 @@
 #include "game/app/pc_coop_trials.h"            /* PC (2026-12-02): the co-op machine tests */
 #ifndef _WIN32
 #include "game/app/pc_autopilot.h"              /* PC (Linux only): no record of a run the autopilot drove */
+#include "game/app/pc_autopilot_license.h"      /* PC (Linux only): the test build's direct start (START taken) */
 #endif
 
 /* T053's data starts unreferenced: its .rodata with <new>'s "bad_alloc" and
@@ -535,7 +536,16 @@ int run_license_test(void)
             int ghostShown = race.showGhost;              /* s4: SELECT's ghost display, off during the menu */
             org->backgroundMode = 1;
             race.showGhost = 0;
+#ifndef _WIN32
+            /* PC (Linux only): the test build's direct start of a licence test
+             * (game/app/pc_autopilot_license.h) takes START once, for the
+             * first page; every later page is the menu's */
+            int action = pc_autopilot_license_direct_go()
+                             ? QM_GO_RACE
+                             : run_short_menu_license(&params, &menuArgs, &race, pageArg, startPage, 1);
+#else
             int action = run_short_menu_license(&params, &menuArgs, &race, pageArg, startPage, 1);  /* s2 */
+#endif
             race.showGhost = ghostShown;
             startPage = NULL;
             if (menuArgs.getGhostAsk() != 0 && menuArgs.getYes() != 0) {

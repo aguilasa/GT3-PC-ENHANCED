@@ -77,6 +77,10 @@
 #include "game/app/pc_race_state.h"             /* PC (2026-11-30, ROADMAP 112): pc_race_resume_run */
 #include "platform/game_state.h"                /* PC (2026-11-30, ROADMAP 112): resume_run (--resume) */
 #include "game/race/core/T150_serialize_replay_data.h"    /* g_00351F40 "ReplayData" */
+#ifndef _WIN32
+#include "game/app/pc_autopilot_license.h"     /* PC: pc_autopilot_license_direct (the test build's
+                                               direct start of a licence test) */
+#endif
 
 /* .sdata: the attract demo played last (-1 at start), after T157's "". */
 // DATA_START 0x00350B08
@@ -123,7 +127,17 @@ int gt3_main(int argc, char **argv)
      * GAME STATE > RESUME goes straight into the quick save's race (its game
      * data loaded: no opening, no autoload), then on to the menus */
     const int resumed = game_state::resume_run() && pc_race_resume_run() != 0;
-    if (!resumed)
+#ifndef _WIN32
+    /* PC: the test build's direct start of a licence test (game/app/
+     * pc_autopilot_license.h): no opening, the test in place of the menus'
+     * first pass (NULL in the delivery build) */
+    const char *direct = resumed ? NULL : pc_autopilot_license_direct();
+#endif
+    if (!resumed
+#ifndef _WIN32
+        && direct == NULL
+#endif
+        )
         play_opening(&movie);
 
     /* A loaded game: its country; a championship it left running goes on.
@@ -141,6 +155,13 @@ int gt3_main(int argc, char **argv)
 
     for (;;) {
         pc_challenge_scene(PC_SCENE_GT_MENUS);  /* PC (2026-11-14): the challenge panel (game/app/pc_challenge.h) */
+#ifndef _WIN32
+        if (direct != NULL) {               /* PC: the direct start (above), as the License Center's go_license */
+            pc_autopilot_license_direct_start(direct);
+            getGameStatus()->getMenuStatus()->nextMode = MAIN_MODE_LICENSE_TEST;
+            direct = NULL;
+        } else
+#endif
         if (gtmode_main() == 0) {
             pc_challenge_scene(PC_SCENE_OTHER); /* PC (2026-11-14): the demos, the opening movie */
 #if ENH_MENU_ATTRACT_REPLAYS
