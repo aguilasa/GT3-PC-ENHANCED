@@ -1115,6 +1115,67 @@ constexpr GoldPoint kGoldIB2[] = {
     { 757.40f, 121.0f, -8.25f, 3, kGoldMarkNone },  /* the lap's end (758.4 m less 1 m): pylon 10's offset */
 };
 
+/* B-6, the first bends of Seattle, from a standing start: no video, a
+ * human's bronze run (34.534 s) on the PC, its course distance, speed and
+ * gear logged each frame.  A point every 20 m holds that run's speed and
+ * gear there; no offset (the human's own, from the racing line, took the
+ * car wide and slower).  The whole lap is marked manual box: the
+ * computer's launch waits for 3/4 of the rev limit with the clutch free
+ * (about 40 frames standing), the human's car left at once.  The run
+ * starts at 5020.25 m, before the line (the lap 5022.1 m), hence the last
+ * two points.  At 1.03 times the table's speeds the car finished in
+ * 34.408 s, at 1.04 in 34.305 s, at 1.05 in 34.395 s: scale 1.04, clean
+ * with both scales 0.01 away from it clean and slower, bronze. */
+constexpr GoldPoint kGoldB6[] = {
+    { 0.0f, 0.0f, 0.00f, 1, kGoldMarkManualBox }, /* the line: the launch */
+    { 20.0f, 51.2f, 0.00f, 2, kGoldMarkManualBox },
+    { 40.0f, 59.5f, 0.00f, 2, kGoldMarkManualBox },
+    { 60.0f, 69.8f, 0.00f, 2, kGoldMarkManualBox },
+    { 80.0f, 78.0f, 0.00f, 2, kGoldMarkManualBox },
+    { 100.0f, 84.7f, 0.00f, 2, kGoldMarkManualBox },
+    { 120.0f, 89.8f, 0.00f, 2, kGoldMarkManualBox },
+    { 140.0f, 91.3f, 0.00f, 3, kGoldMarkManualBox },
+    { 160.0f, 94.4f, 0.00f, 3, kGoldMarkManualBox },
+    { 180.0f, 98.1f, 0.00f, 3, kGoldMarkManualBox },
+    { 200.0f, 101.3f, 0.00f, 3, kGoldMarkManualBox },
+    { 220.0f, 104.0f, 0.00f, 3, kGoldMarkManualBox },
+    { 240.0f, 105.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 260.0f, 107.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 280.0f, 109.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 300.0f, 111.7f, 0.00f, 3, kGoldMarkManualBox },
+    { 320.0f, 113.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 340.0f, 115.0f, 0.00f, 3, kGoldMarkManualBox },
+    { 360.0f, 117.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 380.0f, 112.0f, 0.00f, 3, kGoldMarkManualBox },
+    { 400.0f, 109.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 420.0f, 110.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 440.0f, 112.7f, 0.00f, 3, kGoldMarkManualBox },
+    { 460.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 480.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 500.0f, 109.7f, 0.00f, 3, kGoldMarkManualBox },
+    { 520.0f, 102.2f, 0.00f, 3, kGoldMarkManualBox },
+    { 540.0f, 95.2f, 0.00f, 3, kGoldMarkManualBox },
+    { 560.0f, 88.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 580.0f, 75.0f, 0.00f, 2, kGoldMarkManualBox },
+    { 600.0f, 74.0f, 0.00f, 2, kGoldMarkManualBox },
+    { 620.0f, 74.2f, 0.00f, 2, kGoldMarkManualBox },
+    { 640.0f, 75.2f, 0.00f, 2, kGoldMarkManualBox },
+    { 660.0f, 79.6f, 0.00f, 2, kGoldMarkManualBox },
+    { 680.0f, 85.8f, 0.00f, 2, kGoldMarkManualBox },
+    { 700.0f, 90.5f, 0.00f, 2, kGoldMarkManualBox },
+    { 720.0f, 92.2f, 0.00f, 3, kGoldMarkManualBox },
+    { 740.0f, 96.0f, 0.00f, 3, kGoldMarkManualBox },
+    { 760.0f, 99.7f, 0.00f, 3, kGoldMarkManualBox },
+    { 780.0f, 103.2f, 0.00f, 3, kGoldMarkManualBox },
+    { 800.0f, 106.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 820.0f, 109.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 840.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 860.0f, 115.7f, 0.00f, 3, kGoldMarkManualBox },
+    { 880.0f, 118.3f, 0.00f, 3, kGoldMarkManualBox },
+    { 5020.0f, 0.0f, 0.00f, 1, kGoldMarkManualBox }, /* the grid, before the line (the run from 5020.25 m): the launch */
+    { 5022.5f, 0.0f, 0.00f, 1, kGoldMarkNone }, /* past the lap's end (5022.1 m) */
+};
+
 constexpr GoldTable kGoldTable[] = {
     { "L0B0001", 1.0f, (int)(sizeof kGoldB1 / sizeof kGoldB1[0]), kGoldB1 },
     { "L0A0006", 1.01f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
@@ -1134,6 +1195,7 @@ constexpr GoldTable kGoldTable[] = {
     { "L0A0005", 1.0f, (int)(sizeof kGoldA5 / sizeof kGoldA5[0]), kGoldA5 },
     { "LIB0001", 1.0f, (int)(sizeof kGoldIB1 / sizeof kGoldIB1[0]), kGoldIB1 },
     { "LIB0002", 1.0f, (int)(sizeof kGoldIB2 / sizeof kGoldIB2[0]), kGoldIB2 },
+    { "L0B0006", 1.04f, (int)(sizeof kGoldB6 / sizeof kGoldB6[0]), kGoldB6 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
