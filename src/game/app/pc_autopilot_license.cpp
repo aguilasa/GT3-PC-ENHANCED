@@ -944,6 +944,176 @@ constexpr GoldPoint kGoldIA5[] = {
                                                     +1.4 m stretched */
 };
 
+/* IA-1, Tokyo R246, Lancer Evolution VI Rally Car, from a flying start: the
+ * annex holds the human's speeds from L 0:36 as a list, with only the START
+ * (L 0:40) and the finish (39.474 s) to fix them in time; integrated and
+ * stretched to the finish they are -167.4 m off it raw, too far to place a
+ * braking point.  The table holds no speed: the computer's own line and
+ * braking, with the kerbs allowed (kGoldMarkKerb) from 30 m before to 10 m
+ * after each stretch where, without the table, the guard braked for a kerb
+ * ahead (146-191 m, 818-911 m, 1089-1097 m, 1399 m, 1583-1629 m and
+ * 1772-1986 m, the run from 0.18 m). */
+constexpr GoldPoint kGoldIA1[] = {
+    { 116.0f, 0.0f, 0.0f, 0, kGoldMarkKerb },   /* the guard's kerb braking at 146-191 m, 30 m before */
+    { 201.0f, 0.0f, 0.0f, 0, kGoldMarkNone },   /* 10 m after it */
+    { 788.4f, 0.0f, 0.0f, 0, kGoldMarkKerb },   /* the same at 818-911 m, 30 m before */
+    { 921.0f, 0.0f, 0.0f, 0, kGoldMarkNone },   /* 10 m after it */
+    { 1059.1f, 0.0f, 0.0f, 0, kGoldMarkKerb },  /* the same at 1089-1097 m, 30 m before */
+    { 1107.2f, 0.0f, 0.0f, 0, kGoldMarkNone },  /* 10 m after it */
+    { 1369.0f, 0.0f, 0.0f, 0, kGoldMarkKerb },  /* the same at 1399 m, 30 m before */
+    { 1409.0f, 0.0f, 0.0f, 0, kGoldMarkNone },  /* 10 m after it */
+    { 1552.5f, 0.0f, 0.0f, 0, kGoldMarkKerb },  /* the same at 1583-1629 m, 30 m before */
+    { 1639.3f, 0.0f, 0.0f, 0, kGoldMarkNone },  /* 10 m after it */
+    { 1742.2f, 0.0f, 0.0f, 0, kGoldMarkKerb },  /* the same at 1772-1986 m, 30 m before */
+    { 1996.0f, 0.0f, 0.0f, 0, kGoldMarkNone },  /* 10 m after it, before the finish (1998.8 m) */
+};
+
+/* A-4, the 60 m circle clockwise, RX-7, three laps from a standing start:
+ * the human in 3rd at 97-110 km/h, typically 101-106, with the inner wheels
+ * on the inner kerb (the annex's table, video S 4:40-5:12; its target
+ * ~102-106), 106 at the finish.  The inner pylons stand on the right,
+ * 10.2-12.2 m off the racing line, the road's inner edge 9.5-11.5 m off it.
+ * The annex's speeds integrated over the three laps (3 x 456.5 m on the
+ * racing line) are -344.4 m off raw: the human's lap (13.36 s at ~102
+ * km/h, ~377 m by the annex's own count) is a tighter circle than the
+ * racing line's.  The table therefore holds an offset, not metres: 106
+ * km/h, the finish's, 10 m to the right of the racing line all round, the
+ * kerbs allowed. */
+constexpr GoldPoint kGoldA4[] = {
+    { 5.0f, 106.0f, -10.0f, 3, kGoldMarkKerb },   /* "chegada" S 5:14.7 (t 43.007) 106, 10 m right of the line */
+    { 450.0f, 106.0f, -10.0f, 3, kGoldMarkKerb }, /* the same to the lap's end (456.5 m) */
+};
+
+/* A-5, the 100 m circle clockwise, RX-7, three laps from a standing start:
+ * the human in 3rd at 128-140 km/h, typically 130-138, the inner wheels on
+ * the inner kerb (the annex's table, video S 6:15-6:54; its target
+ * ~132-136 in 3rd).  The inner pylons stand on the right.  The annex's
+ * speeds integrated over the three laps (3 x 758.4 m on the racing line)
+ * are -375.6 m off raw, the human on a tighter circle (~628 m a lap by the
+ * annex's own count).  The table holds 136 km/h, the target's top, on a
+ * circle 1.5 m inside the road's inner edge at each inner pylon; without
+ * the table the car left the course. */
+constexpr GoldPoint kGoldA5[] = {
+    { 0.50f, 136.0f, -7.75f, 3, kGoldMarkNone },    /* the lap's start: pylon 39's offset */
+    { 15.75f, 136.0f, -7.75f, 3, kGoldMarkNone },   /* pylon 39 (off -10.21 m): the road's edge -9.25 m +1.50 */
+    { 42.75f, 136.0f, -8.50f, 3, kGoldMarkNone },   /* pylon 38 (off -11.09 m): the road's edge -10.00 m +1.50 */
+    { 70.00f, 136.0f, -9.50f, 3, kGoldMarkNone },   /* pylon 37 (off -12.13 m): the road's edge -11.00 m +1.50 */
+    { 97.50f, 136.0f, -10.50f, 3, kGoldMarkNone },  /* pylon 36 (off -12.97 m): the road's edge -12.00 m +1.50 */
+    { 125.25f, 136.0f, -11.00f, 3, kGoldMarkNone }, /* pylon 35 (off -13.57 m): the road's edge -12.50 m +1.50 */
+    { 153.00f, 136.0f, -11.25f, 3, kGoldMarkNone }, /* pylon 34 (off -13.92 m): the road's edge -12.75 m +1.50 */
+    { 181.00f, 136.0f, -11.50f, 3, kGoldMarkNone }, /* pylon 33 (off -13.97 m): the road's edge -13.00 m +1.50 */
+    { 208.75f, 136.0f, -11.25f, 3, kGoldMarkNone }, /* pylon 32 (off -13.74 m): the road's edge -12.75 m +1.50 */
+    { 236.75f, 136.0f, -10.50f, 3, kGoldMarkNone }, /* pylon 31 (off -13.24 m): the road's edge -12.00 m +1.50 */
+    { 260.00f, 136.0f, -10.00f, 3, kGoldMarkNone }, /* pylon 30 (off -12.65 m): the road's edge -11.50 m +1.50 */
+    { 283.25f, 136.0f, -9.50f, 3, kGoldMarkNone },  /* pylon 29 (off -12.04 m): the road's edge -11.00 m +1.50 */
+    { 306.25f, 136.0f, -9.00f, 3, kGoldMarkNone },  /* pylon 28 (off -11.48 m): the road's edge -10.50 m +1.50 */
+    { 329.25f, 136.0f, -8.50f, 3, kGoldMarkNone },  /* pylon 27 (off -10.99 m): the road's edge -10.00 m +1.50 */
+    { 352.25f, 136.0f, -8.00f, 3, kGoldMarkNone },  /* pylon 26 (off -10.58 m): the road's edge -9.50 m +1.50 */
+    { 375.00f, 136.0f, -7.75f, 3, kGoldMarkNone },  /* pylon 25 (off -10.28 m): the road's edge -9.25 m +1.50 */
+    { 397.75f, 136.0f, -7.50f, 3, kGoldMarkNone },  /* pylon 24 (off -10.09 m): the road's edge -9.00 m +1.50 */
+    { 420.50f, 136.0f, -7.50f, 3, kGoldMarkNone },  /* pylon 23 (off -9.96 m): the road's edge -9.00 m +1.50 */
+    { 443.25f, 136.0f, -7.50f, 3, kGoldMarkNone },  /* pylon 22 (off -9.99 m): the road's edge -9.00 m +1.50 */
+    { 466.25f, 136.0f, -7.50f, 3, kGoldMarkNone },  /* pylon 21 (off -10.13 m): the road's edge -9.00 m +1.50 */
+    { 489.25f, 136.0f, -7.75f, 3, kGoldMarkNone },  /* pylon 20 (off -10.37 m): the road's edge -9.25 m +1.50 */
+    { 512.25f, 136.0f, -8.25f, 3, kGoldMarkNone },  /* pylon 19 (off -10.71 m): the road's edge -9.75 m +1.50 */
+    { 535.25f, 136.0f, -8.50f, 3, kGoldMarkNone },  /* pylon 18 (off -11.13 m): the road's edge -10.00 m +1.50 */
+    { 558.50f, 136.0f, -9.00f, 3, kGoldMarkNone },  /* pylon 17 (off -11.60 m): the road's edge -10.50 m +1.50 */
+    { 581.50f, 136.0f, -9.50f, 3, kGoldMarkNone },  /* pylon 16 (off -12.04 m): the road's edge -11.00 m +1.50 */
+    { 604.75f, 136.0f, -9.50f, 3, kGoldMarkNone },  /* pylon 15 (off -12.14 m): the road's edge -11.00 m +1.50 */
+    { 628.00f, 136.0f, -9.50f, 3, kGoldMarkNone },  /* pylon 14 (off -11.96 m): the road's edge -11.00 m +1.50 */
+    { 651.25f, 136.0f, -9.00f, 3, kGoldMarkNone },  /* pylon 13 (off -11.51 m): the road's edge -10.50 m +1.50 */
+    { 678.25f, 136.0f, -8.25f, 3, kGoldMarkNone },  /* pylon 12 (off -10.94 m): the road's edge -9.75 m +1.50 */
+    { 710.25f, 136.0f, -8.00f, 3, kGoldMarkNone },  /* pylon 11 (off -10.41 m): the road's edge -9.50 m +1.50 */
+    { 742.25f, 136.0f, -7.75f, 3, kGoldMarkNone },  /* pylon 10 (off -9.77 m): the road's edge -9.25 m +1.50 */
+    { 757.40f, 136.0f, -7.75f, 3, kGoldMarkNone },  /* the lap's end (758.4 m less 1 m): pylon 10's offset */
+};
+
+/* IB-1, the wet 60 m circle clockwise, Corvette Z06, three laps from a
+ * standing start: the annex quotes the human's mean, 86 km/h over 21
+ * samples (video Y 20:11 to 20:51, 2nd gear; video X, 92 km/h in 3rd; its
+ * target 86-92).  Held over the three laps (3 x 456.5 m on the racing
+ * line) the mean is -290.4 m off raw, the human on a tighter circle (a
+ * 57-61 m radius by the annex's own count).  The table holds 90 km/h on a
+ * circle 0.5 m inside the road's inner edge at each inner pylon (on the
+ * right), the kerbs allowed. */
+constexpr GoldPoint kGoldIB1[] = {
+    { 0.50f, 90.0f, -10.00f, 2, kGoldMarkKerb },    /* the lap's start: pylon 0's offset */
+    { 6.00f, 90.0f, -10.00f, 2, kGoldMarkKerb },    /* pylon 0 (off -11.33 m): the road's edge -10.50 m +0.50 */
+    { 21.75f, 90.0f, -10.25f, 2, kGoldMarkKerb },   /* pylon 1 (off -11.43 m): the road's edge -10.75 m +0.50 */
+    { 37.50f, 90.0f, -10.25f, 2, kGoldMarkKerb },   /* pylon 2 (off -11.49 m): the road's edge -10.75 m +0.50 */
+    { 53.25f, 90.0f, -10.25f, 2, kGoldMarkKerb },   /* pylon 3 (off -11.52 m): the road's edge -10.75 m +0.50 */
+    { 69.00f, 90.0f, -10.25f, 2, kGoldMarkKerb },   /* pylon 4 (off -11.51 m): the road's edge -10.75 m +0.50 */
+    { 84.75f, 90.0f, -10.25f, 2, kGoldMarkKerb },   /* pylon 5 (off -11.46 m): the road's edge -10.75 m +0.50 */
+    { 100.50f, 90.0f, -10.00f, 2, kGoldMarkKerb },  /* pylon 6 (off -11.38 m): the road's edge -10.50 m +0.50 */
+    { 116.00f, 90.0f, -10.00f, 2, kGoldMarkKerb },  /* pylon 7 (off -11.28 m): the road's edge -10.50 m +0.50 */
+    { 131.75f, 90.0f, -9.75f, 2, kGoldMarkKerb },   /* pylon 8 (off -11.14 m): the road's edge -10.25 m +0.50 */
+    { 147.25f, 90.0f, -9.75f, 2, kGoldMarkKerb },   /* pylon 9 (off -10.99 m): the road's edge -10.25 m +0.50 */
+    { 163.00f, 90.0f, -9.50f, 2, kGoldMarkKerb },   /* pylon 10 (off -10.83 m): the road's edge -10.00 m +0.50 */
+    { 178.50f, 90.0f, -9.50f, 2, kGoldMarkKerb },   /* pylon 11 (off -10.66 m): the road's edge -10.00 m +0.50 */
+    { 194.00f, 90.0f, -9.25f, 2, kGoldMarkKerb },   /* pylon 12 (off -10.49 m): the road's edge -9.75 m +0.50 */
+    { 209.00f, 90.0f, -9.00f, 2, kGoldMarkKerb },   /* pylon 13 (off -10.30 m): the road's edge -9.50 m +0.50 */
+    { 223.25f, 90.0f, -9.00f, 2, kGoldMarkKerb },   /* pylon 14 (off -10.21 m): the road's edge -9.50 m +0.50 */
+    { 237.75f, 90.0f, -9.00f, 2, kGoldMarkKerb },   /* pylon 15 (off -10.20 m): the road's edge -9.50 m +0.50 */
+    { 252.25f, 90.0f, -9.00f, 2, kGoldMarkKerb },   /* pylon 16 (off -10.26 m): the road's edge -9.50 m +0.50 */
+    { 266.75f, 90.0f, -9.00f, 2, kGoldMarkKerb },   /* pylon 17 (off -10.39 m): the road's edge -9.50 m +0.50 */
+    { 281.25f, 90.0f, -9.25f, 2, kGoldMarkKerb },   /* pylon 18 (off -10.58 m): the road's edge -9.75 m +0.50 */
+    { 295.75f, 90.0f, -9.50f, 2, kGoldMarkKerb },   /* pylon 19 (off -10.84 m): the road's edge -10.00 m +0.50 */
+    { 310.25f, 90.0f, -9.75f, 2, kGoldMarkKerb },   /* pylon 20 (off -11.14 m): the road's edge -10.25 m +0.50 */
+    { 325.00f, 90.0f, -10.25f, 2, kGoldMarkKerb },  /* pylon 21 (off -11.48 m): the road's edge -10.75 m +0.50 */
+    { 339.75f, 90.0f, -10.50f, 2, kGoldMarkKerb },  /* pylon 22 (off -11.84 m): the road's edge -11.00 m +0.50 */
+    { 354.75f, 90.0f, -11.00f, 2, kGoldMarkKerb },  /* pylon 23 (off -12.20 m): the road's edge -11.50 m +0.50 */
+    { 371.25f, 90.0f, -9.75f, 2, kGoldMarkKerb },   /* pylon 24 (off -10.96 m): the road's edge -10.25 m +0.50 */
+    { 384.75f, 90.0f, -9.25f, 2, kGoldMarkKerb },   /* pylon 25 (off -10.59 m): the road's edge -9.75 m +0.50 */
+    { 400.25f, 90.0f, -9.50f, 2, kGoldMarkKerb },   /* pylon 26 (off -10.76 m): the road's edge -10.00 m +0.50 */
+    { 415.75f, 90.0f, -9.75f, 2, kGoldMarkKerb },   /* pylon 27 (off -10.92 m): the road's edge -10.25 m +0.50 */
+    { 431.25f, 90.0f, -9.75f, 2, kGoldMarkKerb },   /* pylon 28 (off -11.06 m): the road's edge -10.25 m +0.50 */
+    { 447.00f, 90.0f, -10.00f, 2, kGoldMarkKerb },  /* pylon 29 (off -11.12 m): the road's edge -10.50 m +0.50 */
+    { 455.50f, 90.0f, -10.00f, 2, kGoldMarkKerb },  /* the lap's end (456.5 m less 1 m): pylon 29's offset */
+};
+
+/* IB-2, the wet 100 m circle clockwise, Corvette Z06, three laps from a
+ * standing start: the annex quotes the human's mean, 121.7 km/h over 25
+ * samples (video Y 21:24 to 22:14, 3rd gear; its target ~120 in 3rd).
+ * Held over the three laps (3 x 758.4 m on the racing line) the mean is
+ * -382.4 m off raw, the human on a tighter circle (a 99-101 m radius by
+ * the annex's own count).  The table holds 121 km/h on a circle 1 m
+ * inside the road's inner edge at each inner pylon (on the right); without
+ * the table the car left the course. */
+constexpr GoldPoint kGoldIB2[] = {
+    { 0.50f, 121.0f, -8.25f, 3, kGoldMarkNone },    /* the lap's start: pylon 39's offset */
+    { 15.75f, 121.0f, -8.25f, 3, kGoldMarkNone },   /* pylon 39 (off -10.21 m): the road's edge -9.25 m +1.00 */
+    { 42.75f, 121.0f, -9.00f, 3, kGoldMarkNone },   /* pylon 38 (off -11.09 m): the road's edge -10.00 m +1.00 */
+    { 70.00f, 121.0f, -10.00f, 3, kGoldMarkNone },  /* pylon 37 (off -12.13 m): the road's edge -11.00 m +1.00 */
+    { 97.50f, 121.0f, -11.00f, 3, kGoldMarkNone },  /* pylon 36 (off -12.97 m): the road's edge -12.00 m +1.00 */
+    { 125.25f, 121.0f, -11.50f, 3, kGoldMarkNone }, /* pylon 35 (off -13.57 m): the road's edge -12.50 m +1.00 */
+    { 153.00f, 121.0f, -11.75f, 3, kGoldMarkNone }, /* pylon 34 (off -13.92 m): the road's edge -12.75 m +1.00 */
+    { 181.00f, 121.0f, -12.00f, 3, kGoldMarkNone }, /* pylon 33 (off -13.97 m): the road's edge -13.00 m +1.00 */
+    { 208.75f, 121.0f, -11.75f, 3, kGoldMarkNone }, /* pylon 32 (off -13.74 m): the road's edge -12.75 m +1.00 */
+    { 236.75f, 121.0f, -11.00f, 3, kGoldMarkNone }, /* pylon 31 (off -13.24 m): the road's edge -12.00 m +1.00 */
+    { 260.00f, 121.0f, -10.50f, 3, kGoldMarkNone }, /* pylon 30 (off -12.65 m): the road's edge -11.50 m +1.00 */
+    { 283.25f, 121.0f, -10.00f, 3, kGoldMarkNone }, /* pylon 29 (off -12.04 m): the road's edge -11.00 m +1.00 */
+    { 306.25f, 121.0f, -9.50f, 3, kGoldMarkNone },  /* pylon 28 (off -11.48 m): the road's edge -10.50 m +1.00 */
+    { 329.25f, 121.0f, -9.00f, 3, kGoldMarkNone },  /* pylon 27 (off -10.99 m): the road's edge -10.00 m +1.00 */
+    { 352.25f, 121.0f, -8.50f, 3, kGoldMarkNone },  /* pylon 26 (off -10.58 m): the road's edge -9.50 m +1.00 */
+    { 375.00f, 121.0f, -8.25f, 3, kGoldMarkNone },  /* pylon 25 (off -10.28 m): the road's edge -9.25 m +1.00 */
+    { 397.75f, 121.0f, -8.00f, 3, kGoldMarkNone },  /* pylon 24 (off -10.09 m): the road's edge -9.00 m +1.00 */
+    { 420.50f, 121.0f, -8.00f, 3, kGoldMarkNone },  /* pylon 23 (off -9.96 m): the road's edge -9.00 m +1.00 */
+    { 443.25f, 121.0f, -8.00f, 3, kGoldMarkNone },  /* pylon 22 (off -9.99 m): the road's edge -9.00 m +1.00 */
+    { 466.25f, 121.0f, -8.00f, 3, kGoldMarkNone },  /* pylon 21 (off -10.13 m): the road's edge -9.00 m +1.00 */
+    { 489.25f, 121.0f, -8.25f, 3, kGoldMarkNone },  /* pylon 20 (off -10.37 m): the road's edge -9.25 m +1.00 */
+    { 512.25f, 121.0f, -8.75f, 3, kGoldMarkNone },  /* pylon 19 (off -10.71 m): the road's edge -9.75 m +1.00 */
+    { 535.25f, 121.0f, -9.00f, 3, kGoldMarkNone },  /* pylon 18 (off -11.13 m): the road's edge -10.00 m +1.00 */
+    { 558.50f, 121.0f, -9.50f, 3, kGoldMarkNone },  /* pylon 17 (off -11.60 m): the road's edge -10.50 m +1.00 */
+    { 581.50f, 121.0f, -10.00f, 3, kGoldMarkNone }, /* pylon 16 (off -12.04 m): the road's edge -11.00 m +1.00 */
+    { 604.75f, 121.0f, -10.00f, 3, kGoldMarkNone }, /* pylon 15 (off -12.14 m): the road's edge -11.00 m +1.00 */
+    { 628.00f, 121.0f, -10.00f, 3, kGoldMarkNone }, /* pylon 14 (off -11.96 m): the road's edge -11.00 m +1.00 */
+    { 651.25f, 121.0f, -9.50f, 3, kGoldMarkNone },  /* pylon 13 (off -11.51 m): the road's edge -10.50 m +1.00 */
+    { 678.25f, 121.0f, -8.75f, 3, kGoldMarkNone },  /* pylon 12 (off -10.94 m): the road's edge -9.75 m +1.00 */
+    { 710.25f, 121.0f, -8.50f, 3, kGoldMarkNone },  /* pylon 11 (off -10.41 m): the road's edge -9.50 m +1.00 */
+    { 742.25f, 121.0f, -8.25f, 3, kGoldMarkNone },  /* pylon 10 (off -9.77 m): the road's edge -9.25 m +1.00 */
+    { 757.40f, 121.0f, -8.25f, 3, kGoldMarkNone },  /* the lap's end (758.4 m less 1 m): pylon 10's offset */
+};
+
 constexpr GoldTable kGoldTable[] = {
     { "L0B0001", 1.0f, (int)(sizeof kGoldB1 / sizeof kGoldB1[0]), kGoldB1 },
     { "L0A0006", 1.01f, (int)(sizeof kGoldA6 / sizeof kGoldA6[0]), kGoldA6 },
@@ -958,6 +1128,11 @@ constexpr GoldTable kGoldTable[] = {
     { "L0A0003", 1.02f,(int)(sizeof kGoldA3 / sizeof kGoldA3[0]), kGoldA3 },
     { "L0A0002", 1.0f, (int)(sizeof kGoldA2 / sizeof kGoldA2[0]), kGoldA2 },
     { "LIA0005", 0.86f, (int)(sizeof kGoldIA5 / sizeof kGoldIA5[0]), kGoldIA5 },
+    { "LIA0001", 1.0f, (int)(sizeof kGoldIA1 / sizeof kGoldIA1[0]), kGoldIA1 },
+    { "L0A0004", 1.0f, (int)(sizeof kGoldA4 / sizeof kGoldA4[0]), kGoldA4 },
+    { "L0A0005", 1.0f, (int)(sizeof kGoldA5 / sizeof kGoldA5[0]), kGoldA5 },
+    { "LIB0001", 1.0f, (int)(sizeof kGoldIB1 / sizeof kGoldIB1[0]), kGoldIB1 },
+    { "LIB0002", 1.0f, (int)(sizeof kGoldIB2 / sizeof kGoldIB2[0]), kGoldIB2 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
