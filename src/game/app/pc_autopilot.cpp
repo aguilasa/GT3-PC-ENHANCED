@@ -268,6 +268,8 @@ void pc_autopilot_update(RaceCarState *car, const CarInput *in)
                      car->dc->getCountDown());
     }
     log_ctrl(car, a);
+    if (!a->latch)
+        pc_autopilot_license_human(car, in, a->frame);    /* (the test build's human trace) */
     if (car->bestLap != a->bestSeen) {
         a->bestSeen = car->bestLap;             /* a lap time, for comparing the paces */
         if (car->bestLap != kNoLap)

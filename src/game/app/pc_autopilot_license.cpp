@@ -3,6 +3,7 @@
 #ifndef _WIN32
 #include "game/app/pc_autopilot_license.h"
 #include "game/car/physics/T302_car_state.h"            /* RaceCarState, DynCarState, AIDriver */
+#include "game/car/physics/T342_car_input.h"            /* CarInput (the human trace) */
 #include "game/car/physics/T284_car_param.h"            /* CarDynamics_getTyre */
 #include "game/car/physics/T347_ground_surface.h"       /* ground_is_off_course */
 #include "game/course/T179_course_data.h"               /* CourseData (runway, objs) */
@@ -2884,6 +2885,49 @@ const PcLicenseContext *pc_autopilot_license(int carIndex)
     if (carIndex < 0 || carIndex >= PC_RACE_CARS_MAX || !g_cars[carIndex].ctx.known)
         return NULL;
     return &g_cars[carIndex].ctx;
+}
+
+/* The human trace (pc_autopilot_license.h): GT3PC_LICENSE_HUMAN set, the
+ * test build only.  "lat" is the offset from the racing line at the car's
+ * course distance (m, left: +; "-" off the line's frames), steer, throttle
+ * and brake the frame's input over its full scale (0x1000; steer left: +).
+ * Reads the car and the course only: a replay plays as without it. */
+void pc_autopilot_license_human(RaceCarState *car, const CarInput *in, int frame)
+{
+#ifdef GT3PC_LICENSE_TUNING
+    static int hint[PC_RACE_CARS_MAX];
+    const DynCarState *st = &car->st;
+
+    if (getenv("GT3PC_LICENSE_HUMAN") == NULL || st->carIndex >= PC_RACE_CARS_MAX || car->dc == NULL)
+        return;
+    bool latKnown = false;
+    float lat = 0.0f;
+    CourseLines *cl = car->dc->GetEnemyLineProcessorOld();
+    if (cl != NULL && lines_select(cl, kRacingLine) == kRacingLine) {
+        float x, y, h, nx, ny;
+        const int node = line_frame(cl, hint[st->carIndex], st->lapDistance, &x, &y, &h, &nx, &ny);
+
+        if (node >= 0) {
+            hint[st->carIndex] = node;
+            lat = (st->pos[0] - x) * nx + (st->pos[1] - y) * ny;
+            latKnown = true;
+        }
+    }
+    const float speed = sqrtf(st->vel[0] * st->vel[0] + st->vel[1] * st->vel[1]);
+    fpu::DefaultFpuMode fpu_guard;
+    char latText[16] = "-";
+    if (latKnown)
+        snprintf(latText, sizeof latText, "%.2f", (double)lat);
+    pclog::write("%s: human frame %d %.2f m %.2f km/h lat %s steer %.3f throttle %.3f brake %.3f gear %d finished %d "
+                 "(car %d)",
+                 prefix(car), frame, (double)st->lapDistance, (double)(speed * kMsToKmh), latText,
+                 (double)in->steer / 4096.0, (double)in->throttle / 4096.0, (double)in->brake / 4096.0,
+                 (int)st->gear, (int)st->finished, (int)st->carIndex);
+#else
+    (void)car;
+    (void)in;
+    (void)frame;
+#endif
 }
 
 void pc_autopilot_license_take(RaceCarState *car)

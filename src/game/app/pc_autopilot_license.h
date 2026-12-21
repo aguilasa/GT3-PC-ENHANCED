@@ -254,6 +254,7 @@
 
 #ifndef _WIN32
 
+class CarInput;
 class RaceCarState;
 
 /* The test, read at the take. */
@@ -334,6 +335,14 @@ void pc_autopilot_license_direct_start(const char *code);
  * first page after pc_autopilot_license_direct_start (START taken: the
  * race), else 0 (the page as the menus show it). */
 int pc_autopilot_license_direct_go(void);
+
+/* pc_autopilot_update, each frame `frame' of a car the autopilot does not
+ * drive (live or in a replay), with the frame's input `in': in the test
+ * build (GT3PC_LICENSE_TUNING) with GT3PC_LICENSE_HUMAN set, the car's
+ * course distance, speed, offset from the racing line and inputs as a
+ * "human frame" log line - a human's run read back from its replay.
+ * Nothing in the delivery build. */
+void pc_autopilot_license_human(RaceCarState *car, const CarInput *in, int frame);
 
 #endif /* !_WIN32 */
 
