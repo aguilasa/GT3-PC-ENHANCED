@@ -230,7 +230,11 @@ constexpr float kGoldHoldMin = 0.15f;
  *     no braking toward it or toward any point after it (up to the next
  *     point so marked) acts, and where nothing else holds a speed the
  *     throttle is held full (kGoldOpen): the car brakes from its metre on,
- *     not earlier at the planned share of the measured deceleration.
+ *     not earlier at the planned share of the measured deceleration;
+ *   kGoldMarkLift: a lift with no brake (the white dashes the licence
+ *     course paints where the gold run only lifts) - on the stretch the
+ *     throttle is 0 and neither the gold path nor the computer brakes (the
+ *     guard's wheels-out braking still acts).
  * A point whose target speed is 0 holds none: no target on the stretches
  * from and to it, no braking toward it (a table may mark stretches and leave
  * the speeds to the computer). */
@@ -244,7 +248,13 @@ enum GoldMark {
     kGoldMarkPointLine = 32,
     kGoldMarkManualBox = 64,
     kGoldMarkBrake = 128,
+    kGoldMarkLift = 256,
 };
+/* The first frame braking within kGoldBrakeLook m before a point marked
+ * kGoldMarkBrake (or on past it, up to kGoldBrakeLook m) is logged once
+ * per point and run: where the car's braking starts against the mark (the
+ * gold path's or the computer's, not the guard's wheels-out braking). */
+constexpr float kGoldBrakeLook = 20.0f;
 /* the cap held before a human braking point where nothing else holds one
  * (m/s): above any car's speed, so the throttle stays full */
 constexpr float kGoldOpen = 1000.0f;
@@ -604,10 +614,19 @@ constexpr GoldPoint kGoldIA8[] = {
  * the exit's 122-125 km/h are held to 850 m (two points with no instant of
  * their own).  The tunnel's mouth kerb allowed.  Scale 1.01: 28.084 s,
  * bronze (29.5); at 1.00 clean in 28.276 s, at 1.02 off the course at
- * 858.02 m. */
+ * 858.02 m.  The braking point is the test's demo's (data_US/demo/L0A0006
+ * played on the port: its first brake at 251.6 m, 12.0 m before the
+ * course's painted red dashes from 263.6 m), on the video's peak (248.9 m)
+ * moved there; the course's white dashes 600.6-614.5 and 676.2-697.0 m
+ * (their centres) are lifts with no brake, each from 1.1 m
+ * before its first dash's centre to 1.1 m past its last's, its points
+ * holding the higher speed of the two around them (the caps unchanged);
+ * the white at 316.0-320.5 m, 9.5 m past the red's last dash, is the
+ * braking's exit the paint shows (red, then white), not a lift. */
 constexpr GoldPoint kGoldA6[] = {
-    { 248.9f, 191.0f, 0.0f, 3, kGoldMarkNone },  /* "pico / inicio da frenagem" S 7:48.2 (game 5.00) 191 km/h: 248.9 m
-                                                    integrated; the computer's peak +24.7 m raw */
+    { 251.6f, 191.0f, 0.0f, 3, kGoldMarkBrake }, /* "pico / inicio da frenagem" S 7:48.2 (game 5.00) 191 km/h: 248.9 m
+                                                    integrated, the computer's peak +24.7 m raw; at the demo's first
+                                                    brake (191.9 km/h) */
     { 330.2f, 111.0f, 0.0f, 2, kGoldMarkNone },  /* "minimo da 1a direita" S 7:50.2 (game 7.0) 111: 330.2 m; the
                                                     computer's lowest -74.5 m raw */
     { 355.1f, 113.0f, 0.0f, 2, kGoldMarkNone },  /* the same, S 7:51.0 (game 7.8) 113: 355.1 m; -74.5 m raw */
@@ -624,6 +643,10 @@ constexpr GoldPoint kGoldA6[] = {
     { 567.9f, 132.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 7:57 (game 14.1) 132: 567.9 m; -74.5 m raw */
     { 599.2f, 119.0f, 0.0f, 3, kGoldMarkNone },  /* "esquerda longa (meio)" S 7:58 (game 15.0) 119: 599.2 m;
                                                     -74.5 m raw */
+    { 599.5f, 124.0f, 0.0f, 3, kGoldMarkLift },  /* white 600.6-614.5 m */
+    { 615.6f, 124.0f, 0.0f, 3, kGoldMarkNone },
+    { 675.1f, 124.0f, 0.0f, 3, kGoldMarkLift },  /* white 676.2-697.0 m */
+    { 698.1f, 124.0f, 0.0f, 3, kGoldMarkNone },
     { 703.9f, 124.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 8:01 (game 18.1) 124: 703.9 m; -74.5 m raw */
     { 738.0f, 122.0f, 0.0f, 3, kGoldMarkNone },  /* "saida" S 8:02 (game 19.1) 122: 738.0 m; -74.5 m raw */
     { 800.0f, 122.0f, 0.0f, 3, kGoldMarkNone },  /* between "saida" game 19.1 (122, 738.0 m) and 22.1 (136, 845.5 m):
@@ -835,11 +858,13 @@ constexpr GoldPoint kGoldB1[] = {
  * instant without the brake.  At 1.01 times the table's speeds the car
  * finished in 30.966 s, at 1.02 in 30.944 s, at 1.03 in 30.949 s: scale
  * 1.02, clean with both scales 0.01 away from it clean and slower,
- * bronze. */
+ * bronze.  The braking point is the test's demo's (data_US/demo/L0A0003
+ * played on the port: its first brake at 586.0 m, 8.1 m before the
+ * course's painted red dashes from 594.1 m), not the video's peak at
+ * 575.1 m ("pico, ultimo instante sem frear" S 3:32.7, t 18.58, 172 km/h),
+ * whose point it takes the place of. */
 constexpr GoldPoint kGoldA3[] = {
-    { 575.1f, 172.0f, 0.0f, 4, kGoldMarkBrake }, /* "pico, ultimo instante sem frear" S 3:32.7 (t 18.58) 172: 576.9 m
-                                                    stretched; the finish -58.9 m raw; the human's braking point
-                                                    (the last instant without the brake) */
+    { 586.0f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (171.3 km/h, 4th); no speed held */
     { 590.7f, 160.0f, 0.0f, 3, kGoldMarkNone },  /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m; the finish -58.9 m
                                                     raw */
     { 607.4f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:33.7 (t 19.28) 138: 609.2 m; the finish -58.9 m raw */
@@ -864,10 +889,14 @@ constexpr GoldPoint kGoldA3[] = {
  * Braking at the human's braking point over line 6 at these speeds: off the
  * course nowhere, 26.739 s (bronze); with the braking point 14.6 m later
  * (579.9 m, the finish-only calibration's) the car left the course in the
- * hairpin.  The hairpin's kerbs allowed. */
+ * hairpin.  The hairpin's kerbs allowed.  The braking point is the test's
+ * demo's (data_US/demo/L0A0002 played on the port: its first brake at
+ * 557.5 m, 7.4 m before the course's painted red dashes from 564.9 m),
+ * not the video's 565.3 m. */
 constexpr GoldPoint kGoldA2[] = {
-    { 565.3f, 171.0f, 0.0f, 4, kGoldMarkBrake }, /* "frenagem (inicio)" (t 16.78) 171: 567.4 m stretched; the human's
-                                                    braking point; the cone at pylon 44 +2.6 m stretched */
+    { 557.5f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (175.7 km/h, 4th); no speed held */
+    { 565.3f, 171.0f, 0.0f, 4, kGoldMarkNone },  /* "frenagem (inicio)" (t 16.78) 171: 567.4 m stretched; the
+                                                    video's braking point; the cone at pylon 44 +2.6 m stretched */
     { 576.4f, 157.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.00 157: 578.5 m; the cone at pylon 44 +2.6 m stretched */
     { 589.2f, 140.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.28 140: 591.3 m; the cone at pylon 44 +2.6 m stretched */
     { 598.2f, 127.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.50 127: 600.3 m; the cone at pylon 44 +2.6 m stretched */
@@ -1125,7 +1154,19 @@ constexpr GoldPoint kGoldIB2[] = {
  * starts at 5020.25 m, before the line (the lap 5022.1 m), hence the last
  * two points.  At 1.03 times the table's speeds the car finished in
  * 34.408 s, at 1.04 in 34.305 s, at 1.05 in 34.395 s: scale 1.04, clean
- * with both scales 0.01 away from it clean and slower, bronze. */
+ * with both scales 0.01 away from it clean and slower, bronze.  The course
+ * paints a single red dash at 547.5 m (its braking point, the annex's "brake
+ * on the curb after passing the brake line") and white dashes at 376.1 and
+ * 384.8 m (the lift at the grey marker, no brake): the braking from 547.5 m
+ * on (the run's 109.7-95.2 km/h at 500-540 m, its braking from 45 m before
+ * the red, held at its 112.8 km/h), the lift from 375.0 to 385.9 m (1.1 m
+ * around the dashes' centres), its points holding the higher speed of the
+ * two around them.  The car reaches the red at about 104 km/h, under the
+ * braking curve to 560 m (with the red's point at 112.8 km/h it braked
+ * only from 550.05 m): the red's point holds 100.0 km/h scaled, so the
+ * braking starts on the dash.  The test's demo brakes at 561.5 m, past the frame where
+ * the port's playing of it can no longer be told from its rounding (1548
+ * against 1360): not used. */
 constexpr GoldPoint kGoldB6[] = {
     { 0.0f, 0.0f, 0.00f, 1, kGoldMarkManualBox }, /* the line: the launch */
     { 20.0f, 51.2f, 0.00f, 2, kGoldMarkManualBox },
@@ -1146,15 +1187,18 @@ constexpr GoldPoint kGoldB6[] = {
     { 320.0f, 113.5f, 0.00f, 3, kGoldMarkManualBox },
     { 340.0f, 115.0f, 0.00f, 3, kGoldMarkManualBox },
     { 360.0f, 117.5f, 0.00f, 3, kGoldMarkManualBox },
-    { 380.0f, 112.0f, 0.00f, 3, kGoldMarkManualBox },
+    { 375.0f, 117.5f, 0.00f, 3, kGoldMarkManualBox | kGoldMarkLift }, /* white 376.1-384.8 m */
+    { 380.0f, 112.0f, 0.00f, 3, kGoldMarkManualBox | kGoldMarkLift },
+    { 385.9f, 112.0f, 0.00f, 3, kGoldMarkManualBox },
     { 400.0f, 109.5f, 0.00f, 3, kGoldMarkManualBox },
     { 420.0f, 110.8f, 0.00f, 3, kGoldMarkManualBox },
     { 440.0f, 112.7f, 0.00f, 3, kGoldMarkManualBox },
     { 460.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
     { 480.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
-    { 500.0f, 109.7f, 0.00f, 3, kGoldMarkManualBox },
-    { 520.0f, 102.2f, 0.00f, 3, kGoldMarkManualBox },
-    { 540.0f, 95.2f, 0.00f, 3, kGoldMarkManualBox },
+    { 500.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 520.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 540.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
+    { 547.5f, 96.2f, 0.00f, 3, kGoldMarkManualBox | kGoldMarkBrake }, /* the red dash; 100.0 km/h scaled */
     { 560.0f, 88.5f, 0.00f, 3, kGoldMarkManualBox },
     { 580.0f, 75.0f, 0.00f, 2, kGoldMarkManualBox },
     { 600.0f, 74.0f, 0.00f, 2, kGoldMarkManualBox },
@@ -1174,6 +1218,47 @@ constexpr GoldPoint kGoldB6[] = {
     { 880.0f, 118.3f, 0.00f, 3, kGoldMarkManualBox },
     { 5020.0f, 0.0f, 0.00f, 1, kGoldMarkManualBox }, /* the grid, before the line (the run from 5020.25 m): the launch */
     { 5022.5f, 0.0f, 0.00f, 1, kGoldMarkNone }, /* past the lap's end (5022.1 m) */
+};
+
+/* The braking points and lifts the licence courses paint (a 3D model of
+ * dashes drawn over the road, CourseData model6C: red where to brake, white
+ * where to lift) and the tests' demos (data_US/demo/<event>, a gold lap's
+ * inputs played on the port, its per-frame log) give the tests below their
+ * only points: the braking point (kGoldMarkBrake) at the demo's first brake
+ * where the port's playing of it still holds (at or before the frame where
+ * the port's two rounding modes drift 1 m apart) and it does not come after
+ * the red's start, at the red's start otherwise (B-8: the demo brakes 3.1 m
+ * past it); then the demo's lowest speed and its metre where its braking
+ * ends.  The lifts (kGoldMarkLift) over the white dashes, from 1.1 m before
+ * the first dash's centre to 1.1 m past the last's (half a dash).  No speed
+ * held elsewhere: the computer's. */
+constexpr GoldPoint kGoldB3[] = {
+    { 543.0f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (156.2 km/h); red from 544.8 m */
+    { 577.9f, 101.3f, 0.0f, 3, kGoldMarkNone },  /* its braking's end and lowest speed */
+};
+constexpr GoldPoint kGoldB4[] = {
+    { 525.7f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (168.8 km/h); red from 530.2 m */
+    { 570.0f, 103.0f, 0.0f, 2, kGoldMarkNone },  /* its braking's end and lowest speed */
+};
+constexpr GoldPoint kGoldB5[] = {
+    { 370.6f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 371.7-384.3 m */
+    { 385.4f, 0.0f, 0.0f, 3, kGoldMarkNone },
+    { 554.4f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 555.5 m */
+    { 556.6f, 0.0f, 0.0f, 3, kGoldMarkNone },
+};
+constexpr GoldPoint kGoldB7[] = {
+    { 424.1f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 425.2-429.4 m */
+    { 430.5f, 0.0f, 0.0f, 3, kGoldMarkNone },
+    { 587.8f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 588.9-605.4 m */
+    { 606.5f, 0.0f, 0.0f, 3, kGoldMarkNone },
+};
+constexpr GoldPoint kGoldB8[] = {
+    { 367.3f, 0.0f, 0.0f, 3, kGoldMarkBrake },   /* the red's start (the demo's first brake 370.4 m) */
+    { 382.7f, 103.6f, 0.0f, 2, kGoldMarkNone },  /* the demo's braking's end and lowest speed */
+};
+constexpr GoldPoint kGoldA7[] = {
+    { 297.7f, 0.0f, 0.0f, 3, kGoldMarkBrake },   /* the demo's first brake (145.9 km/h); red from 304.8 m */
+    { 319.0f, 115.4f, 0.0f, 2, kGoldMarkNone },  /* its braking's end and lowest speed */
 };
 
 constexpr GoldTable kGoldTable[] = {
@@ -1196,6 +1281,12 @@ constexpr GoldTable kGoldTable[] = {
     { "LIB0001", 1.0f, (int)(sizeof kGoldIB1 / sizeof kGoldIB1[0]), kGoldIB1 },
     { "LIB0002", 1.0f, (int)(sizeof kGoldIB2 / sizeof kGoldIB2[0]), kGoldIB2 },
     { "L0B0006", 1.04f, (int)(sizeof kGoldB6 / sizeof kGoldB6[0]), kGoldB6 },
+    { "L0B0003", 1.0f, (int)(sizeof kGoldB3 / sizeof kGoldB3[0]), kGoldB3 },
+    { "L0B0004", 1.0f, (int)(sizeof kGoldB4 / sizeof kGoldB4[0]), kGoldB4 },
+    { "L0B0005", 1.0f, (int)(sizeof kGoldB5 / sizeof kGoldB5[0]), kGoldB5 },
+    { "L0B0007", 1.0f, (int)(sizeof kGoldB7 / sizeof kGoldB7[0]), kGoldB7 },
+    { "L0B0008", 1.0f, (int)(sizeof kGoldB8 / sizeof kGoldB8[0]), kGoldB8 },
+    { "L0A0007", 1.0f, (int)(sizeof kGoldA7 / sizeof kGoldA7[0]), kGoldA7 },
     { NULL, 1.0f, 0, NULL },                    /* the end */
 };
 
@@ -1272,6 +1363,7 @@ struct LicCar {
     int   goldPassed;                           /* the points passed this run */
     float goldWorst;                            /* the largest speed difference at them, km/h */
     int   goldWorstAt;                          /* its point */
+    bool  goldBrakeSeen[kGoldMax];              /* a braking point's first brake logged this run */
     int   goldAim;                              /* the frames its offset moved the aim */
     int   ptLines;                              /* the point lines (kGoldMarkPointLine) */
     PointLine ptLine[kPointLines];
@@ -1284,6 +1376,7 @@ struct LicCar {
     float ptOff;                                /* the car's distance from it, m (left: +) */
     int   ptFrames;                             /* the frames its speeds stood this run */
     int   grassFrames;                          /* the frames wheels off kept kGrassThrottle this run */
+    int   liftFrames;                           /* the frames a stretch marked lift held this run */
     int   boxLaunch;                            /* the frames the manual box put the clutch in this run */
     int   boxShifts;                            /* the upshifts it made this run */
 };
@@ -1743,6 +1836,8 @@ void log_guard(RaceCarState *car, LicCar *l)
     if (l->gold)
         pclog::write("%s: manual box launch %d frames, upshifts %d (car %d)", prefix(car), l->boxLaunch, l->boxShifts,
                      (int)car->st.carIndex);
+    if (l->gold)
+        pclog::write("%s: gold path lift %d frames (car %d)", prefix(car), l->liftFrames, (int)car->st.carIndex);
     pclog::write("%s: guard %d %.1f (car %d: frames it acted on, its lowest km/h then)", prefix(car), l->acted,
                  l->acted > 0 ? (double)(l->minSpeed * kMsToKmh) : -1.0, (int)car->st.carIndex);
     pclog::write("%s: slalom path aim %d (car %d: frames the aim was on the slalom path)", prefix(car),
@@ -2251,6 +2346,32 @@ void gold_points(RaceCarState *car, LicCar *l, float speed)
                      "(car %d, %.2f m, deceleration %.2f m/s^2)",
                      prefix(car), i, (double)l->goldPt[i].at, (double)kmh, (double)target, (double)(kmh - target),
                      latText, (double)l->goldPt[i].off, (int)st->carIndex, (double)d, (double)l->goldDecel);
+    }
+}
+
+/* The first frame the gold path or the computer brakes (brk, before the
+ * guard's wheels-out braking) near each point marked kGoldMarkBrake (from
+ * kGoldBrakeLook m before it to kGoldBrakeLook m past it), logged once per
+ * point and run against the point's metre, with the brake the car got. */
+void gold_brake_seen(RaceCarState *car, LicCar *l, float speed, float brk)
+{
+    const AIDriver *ai = &car->ai;
+    const float d = car->st.lapDistance;
+
+    if (brk <= 0.0f)
+        return;
+    for (int k = 0; k < l->goldCount && k < kGoldMax; k++) {
+        const GoldPoint *p = &l->goldPt[k];
+
+        if ((p->mark & kGoldMarkBrake) == 0 || l->goldBrakeSeen[k] || d < p->at - kGoldBrakeLook
+            || d > p->at + kGoldBrakeLook)
+            continue;
+        l->goldBrakeSeen[k] = true;
+        fpu::DefaultFpuMode fpu_guard;
+        pclog::write("%s: gold brake point %d at %.2f m: first brake at %.2f m (%+.2f m), %.1f km/h, brake %.2f "
+                     "asked, %.2f given, throttle %.2f (car %d)",
+                     prefix(car), k, (double)p->at, (double)d, (double)(d - p->at), (double)(speed * kMsToKmh),
+                     (double)brk, (double)ai->brake, (double)ai->throttle, (int)car->st.carIndex);
     }
 }
 
@@ -3039,10 +3160,13 @@ void pc_autopilot_license_take(RaceCarState *car)
     l->goldPassed = 0;
     l->goldWorst = 0.0f;
     l->goldWorstAt = -1;
+    for (int k = 0; k < kGoldMax; k++)
+        l->goldBrakeSeen[k] = false;
     l->goldAim = 0;
     l->ptOn = 0;
     l->ptFrames = 0;
     l->grassFrames = 0;
+    l->liftFrames = 0;
     l->boxLaunch = 0;
     l->boxShifts = 0;
     for (int k = 0; k < l->ptLines; k++)
@@ -3340,6 +3464,15 @@ void pc_autopilot_license_guard(RaceCarState *car)
             }
         }
     }
+    /* on a stretch marked lift, no throttle and no brake (the guard's below) */
+    const bool lift = (mark & kGoldMarkLift) != 0;
+    if (lift) {
+        ai->throttle = 0.0f;
+        ai->brake = 0.0f;
+        l->liftFrames++;
+    }
+    /* the braking the gold path or the computer asks, before the guard's */
+    const float brkPlan = ai->brake;
     /* on the slalom path its speeds stand for the racing line's */
     if (!l->gold && surface && speed > 1.0f && !sliding && in_path(l, st->lapDistance)
         && !(l->boxKnown && fabsf(l->stopAt - st->lapDistance) < kBoxNear)) {
@@ -3396,6 +3529,7 @@ void pc_autopilot_license_guard(RaceCarState *car)
     if (l->gold) {
         l->goldBraked = ai->brake >= kGoldMeasureBrake && ai->throttle <= 0.0f;
         l->goldLastSpeed = speed;
+        gold_brake_seen(car, l, speed, brkPlan);
     }
     /* on a stretch marked manual box, the launch and the upshifts a manual
      * box gives */
