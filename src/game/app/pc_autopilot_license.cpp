@@ -616,7 +616,7 @@ constexpr GoldPoint kGoldIA8[] = {
  * scale 1.01: 28.084 s, bronze (29.5); at 1.00 clean in 28.276 s, at 1.02
  * off the course at 858.02 m.  The speeds up to 675.7 m are now the
  * demo's (the rule above kGoldB3; the comments' km/h stay the video's), at
- * scale 0.98: 28.223 s, bronze; at 1.01 off the course at 844 m.  The
+ * scale 0.98: 28.223 s, bronze; at 1.01 off the course.  The
  * braking point is the test's demo's (data_US/demo/L0A0006 played on the
  * port: its first brake at 251.6 m, 12.0 m before the
  * course's painted red dashes from 263.6 m), on the video's peak (248.9 m)
@@ -1197,7 +1197,7 @@ constexpr GoldPoint kGoldIB2[] = {
  * gear logged each frame.  A point every 20 m holds that run's speed and
  * gear there, but up to the lift at 375.0 m, where the test's demo's speed
  * and gear stand (the rule above kGoldB3: 34.057 s; the demo's to 459.4 m
- * took the car off the course at 488 m); not the human's offset (from the
+ * took the car off the course); not the human's offset (from the
  * racing line, it took the
  * car wide and slower): the painted line's over its bends (below).  The
  * whole lap is marked manual box: the
@@ -1305,8 +1305,8 @@ constexpr GoldPoint kGoldB6[] = {
  * 0.95 finished faster than at 1.0 (A-8 left the course at 0.97 and 1.0).
  * A-6, A-3 and B-6, whose tables stand above, take them by the same rule.
  * B-4, B-5, A-2 and A-7 keep no demo
- * speed: with them B-4 failed (slow, 31.266 s at best) and the others
- * finished slower (35.907, 26.765 and 14.833 s at best).  No speed held
+ * speed: with them B-4 failed (slow) and the others finished slower.
+ * No speed held
  * elsewhere: the computer's.
  * The painted line's offset from the racing line (its dashes' lateral from
  * line 6 at their own course distance, left +) is these tables' offset (not
@@ -1445,7 +1445,7 @@ constexpr GoldPoint kGoldA7[] = {
  * and gear together.  With the braking point alone the car held the full
  * throttle to it, reached 183 km/h on the long bend before it and left the
  * course; with the demo's speeds at 0.95 (scale) it finished in 16.157 s
- * (at 0.96 in 17.620 s, at 0.97 and 1.0 off the course). */
+ * (at 0.96 slower, at 0.97 and 1.0 off the course). */
 constexpr GoldPoint kGoldA8[] = {
     { 26.5f, 166.2f, 0.00f, 4, kGoldMarkNone },
     { 67.1f, 172.3f, 0.00f, 4, kGoldMarkNone },
@@ -1470,7 +1470,7 @@ constexpr GoldPoint kGoldA8[] = {
  * speed and gear (data_US/demo/L0B0002 played on the port, a row every 40 m
  * driven) up to its first brake at 867.5 m, the course painting no braking
  * point; the braking and the stop are the computer's (with the demo's
- * speeds to its stop the car finished in 26.592 s, slow). */
+ * speeds to its stop the car finished slow). */
 constexpr GoldPoint kGoldB2[] = {
     { 38.9f, 81.1f, 0.00f, 2, kGoldMarkNone },
     { 79.3f, 107.5f, 0.00f, 2, kGoldMarkNone },
