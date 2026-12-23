@@ -624,13 +624,21 @@ constexpr GoldPoint kGoldIA8[] = {
  * the white at 316.0-320.5 m, 9.5 m past the red's last dash, is the
  * braking's exit the paint shows (red, then white), not a lift. */
 constexpr GoldPoint kGoldA6[] = {
-    { 251.6f, 191.0f, 0.0f, 3, kGoldMarkBrake }, /* "pico / inicio da frenagem" S 7:48.2 (game 5.00) 191 km/h: 248.9 m
+    { 83.66f, 0.0f, 0.47f, 3, kGoldMarkNone },
+    { 200.19f, 0.0f, 1.96f, 3, kGoldMarkNone },
+    { 237.08f, 0.0f, 1.32f, 3, kGoldMarkNone },
+    { 251.6f, 191.0f, 0.81f, 3, kGoldMarkBrake }, /* "pico / inicio da frenagem" S 7:48.2 (game 5.00) 191 km/h: 248.9 m
                                                     integrated, the computer's peak +24.7 m raw; at the demo's first
                                                     brake (191.9 km/h) */
-    { 330.2f, 111.0f, 0.0f, 2, kGoldMarkNone },  /* "minimo da 1a direita" S 7:50.2 (game 7.0) 111: 330.2 m; the
+    { 287.48f, 191.0f, -0.60f, 3, kGoldMarkNone },
+    { 301.52f, 191.0f, 0.16f, 3, kGoldMarkNone },
+    { 330.2f, 111.0f, 2.88f, 2, kGoldMarkNone },  /* "minimo da 1a direita" S 7:50.2 (game 7.0) 111: 330.2 m; the
                                                     computer's lowest -74.5 m raw */
-    { 355.1f, 113.0f, 0.0f, 2, kGoldMarkNone },  /* the same, S 7:51.0 (game 7.8) 113: 355.1 m; -74.5 m raw */
-    { 367.7f, 113.0f, 0.0f, 2, kGoldMarkNone },  /* "aceleracao em 2a" S 7:51.4 (game 8.2) 113: 367.7 m; -74.5 m raw */
+    { 343.90f, 113.0f, 3.22f, 2, kGoldMarkNone },
+    { 355.1f, 113.0f, 2.81f, 2, kGoldMarkNone },  /* the same, S 7:51.0 (game 7.8) 113: 355.1 m; -74.5 m raw */
+    { 361.43f, 113.0f, 2.35f, 2, kGoldMarkNone },
+    { 367.7f, 113.0f, 1.75f, 2, kGoldMarkNone },  /* "aceleracao em 2a" S 7:51.4 (game 8.2) 113: 367.7 m; -74.5 m raw */
+    { 379.00f, 118.0f, 0.41f, 2, kGoldMarkNone },
     { 406.2f, 118.0f, 0.0f, 2, kGoldMarkNone },  /* the same, S 7:52.6 (game 9.4) 118: 406.2 m; -74.5 m raw */
     { 419.4f, 120.0f, 0.0f, 2, kGoldMarkKerb },  /* "zebra interna da entrada do tunel" S 7:53.0 (game 9.8) 120:
                                                     419.4 m; -74.5 m raw */
@@ -864,13 +872,20 @@ constexpr GoldPoint kGoldB1[] = {
  * 575.1 m ("pico, ultimo instante sem frear" S 3:32.7, t 18.58, 172 km/h),
  * whose point it takes the place of. */
 constexpr GoldPoint kGoldA3[] = {
-    { 586.0f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (171.3 km/h, 4th); no speed held */
-    { 590.7f, 160.0f, 0.0f, 3, kGoldMarkNone },  /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m; the finish -58.9 m
+    { 513.76f, 0.0f, 0.46f, 4, kGoldMarkNone },
+    { 551.29f, 0.0f, 1.28f, 4, kGoldMarkNone },
+    { 574.99f, 0.0f, 1.27f, 4, kGoldMarkNone },
+    { 586.0f, 0.0f, 0.85f, 4, kGoldMarkBrake },   /* the demo's first brake (171.3 km/h, 4th); no speed held */
+    { 589.37f, 0.0f, 0.65f, 4, kGoldMarkNone },
+    { 590.7f, 160.0f, 0.55f, 3, kGoldMarkNone },  /* "frenagem" S 3:33.3 (t 18.90) 160: 592.5 m; the finish -58.9 m
                                                     raw */
-    { 607.4f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:33.7 (t 19.28) 138: 609.2 m; the finish -58.9 m raw */
-    { 619.2f, 128.0f, 0.0f, 3, kGoldMarkNone },  /* S 3:34.0 (t 19.58) 128: 621.0 m; the finish -58.9 m raw */
-    { 642.3f, 125.0f, 0.0f, 3, kGoldMarkNone },  /* "minimo (meio da curva)" S 3:34.7 (t 20.2) 125: 644.1 m; the
+    { 607.4f, 138.0f, -1.09f, 3, kGoldMarkNone },  /* S 3:33.7 (t 19.28) 138: 609.2 m; the finish -58.9 m raw */
+    { 611.26f, 138.0f, -1.41f, 3, kGoldMarkNone },
+    { 619.2f, 128.0f, -1.74f, 3, kGoldMarkNone },  /* S 3:34.0 (t 19.58) 128: 621.0 m; the finish -58.9 m raw */
+    { 621.01f, 128.0f, -1.78f, 3, kGoldMarkNone },
+    { 642.3f, 125.0f, -1.26f, 3, kGoldMarkNone },  /* "minimo (meio da curva)" S 3:34.7 (t 20.2) 125: 644.1 m; the
                                                     finish -58.9 m raw */
+    { 679.96f, 126.0f, 0.03f, 3, kGoldMarkNone },
     { 716.3f, 126.0f, 0.0f, 3, kGoldMarkNone },  /* the same, S 3:36.7 (t 22.2) 126: 718.1 m; the finish -58.9 m raw */
     { 780.1f, 129.0f, 0.0f, 3, kGoldMarkNone },  /* "saida" S 3:38 (t 23.9) 129: 781.9 m; the finish -58.9 m raw */
     { 900.4f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* S 3:41 (t 26.9) 143: 902.2 m; no speed held: the computer's to
@@ -894,20 +909,34 @@ constexpr GoldPoint kGoldA3[] = {
  * 557.5 m, 7.4 m before the course's painted red dashes from 564.9 m),
  * not the video's 565.3 m. */
 constexpr GoldPoint kGoldA2[] = {
-    { 557.5f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (175.7 km/h, 4th); no speed held */
-    { 565.3f, 171.0f, 0.0f, 4, kGoldMarkNone },  /* "frenagem (inicio)" (t 16.78) 171: 567.4 m stretched; the
+    { 482.62f, 0.0f, 0.01f, 4, kGoldMarkNone },
+    { 496.93f, 0.0f, -1.83f, 4, kGoldMarkNone },
+    { 511.86f, 0.0f, -3.22f, 4, kGoldMarkNone },
+    { 535.94f, 0.0f, -4.23f, 4, kGoldMarkNone },
+    { 550.47f, 0.0f, -3.83f, 4, kGoldMarkNone },
+    { 557.5f, 0.0f, -3.41f, 4, kGoldMarkBrake },   /* the demo's first brake (175.7 km/h, 4th); no speed held */
+    { 565.3f, 171.0f, -2.78f, 4, kGoldMarkNone },  /* "frenagem (inicio)" (t 16.78) 171: 567.4 m stretched; the
                                                     video's braking point; the cone at pylon 44 +2.6 m stretched */
-    { 576.4f, 157.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.00 157: 578.5 m; the cone at pylon 44 +2.6 m stretched */
-    { 589.2f, 140.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.28 140: 591.3 m; the cone at pylon 44 +2.6 m stretched */
-    { 598.2f, 127.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.50 127: 600.3 m; the cone at pylon 44 +2.6 m stretched */
-    { 608.4f, 110.0f, 0.0f, 3, kGoldMarkNone },  /* t 17.78 110: 610.5 m; the cone at pylon 44 +2.6 m stretched */
-    { 615.4f, 97.0f, 0.0f, 2, kGoldMarkNone },   /* t 18.00 97: 617.5 m; the cone at pylon 44 +2.6 m stretched */
-    { 629.3f, 85.0f, 0.0f, 2, kGoldMarkKerb },   /* "entrada da curva" (t 18.50) 85: 631.4 m; the cone at pylon 44
+    { 569.49f, 171.0f, -2.38f, 4, kGoldMarkNone },
+    { 576.4f, 157.0f, -1.62f, 3, kGoldMarkNone },  /* t 17.00 157: 578.5 m; the cone at pylon 44 +2.6 m stretched */
+    { 582.22f, 157.0f, -0.90f, 3, kGoldMarkNone },
+    { 589.2f, 140.0f, 0.18f, 3, kGoldMarkNone },  /* t 17.28 140: 591.3 m; the cone at pylon 44 +2.6 m stretched */
+    { 598.2f, 127.0f, 1.79f, 3, kGoldMarkNone },  /* t 17.50 127: 600.3 m; the cone at pylon 44 +2.6 m stretched */
+    { 600.96f, 127.0f, 2.18f, 3, kGoldMarkNone },
+    { 605.29f, 127.0f, 2.51f, 3, kGoldMarkNone },
+    { 608.4f, 110.0f, 2.56f, 3, kGoldMarkNone },  /* t 17.78 110: 610.5 m; the cone at pylon 44 +2.6 m stretched */
+    { 615.4f, 97.0f, 2.36f, 2, kGoldMarkNone },   /* t 18.00 97: 617.5 m; the cone at pylon 44 +2.6 m stretched */
+    { 619.12f, 97.0f, 2.07f, 2, kGoldMarkNone },
+    { 629.3f, 85.0f, 0.78f, 2, kGoldMarkKerb },   /* "entrada da curva" (t 18.50) 85: 631.4 m; the cone at pylon 44
                                                     +2.6 m stretched */
-    { 660.4f, 73.0f, 0.0f, 2, kGoldMarkKerb },   /* "minimo (apice)" (t 19.78) 73: 662.5 m; the cone at pylon 44
+    { 654.00f, 85.0f, -2.69f, 2, kGoldMarkKerb },
+    { 660.4f, 73.0f, -3.25f, 2, kGoldMarkKerb },   /* "minimo (apice)" (t 19.78) 73: 662.5 m; the cone at pylon 44
                                                     +2.6 m stretched */
-    { 684.2f, 82.0f, 0.0f, 2, kGoldMarkNone },   /* "saida" (t 20.78) 82: 686.3 m; the cone at pylon 44 +2.6 m
+    { 669.83f, 82.0f, -3.66f, 2, kGoldMarkKerb },
+    { 684.2f, 82.0f, -3.32f, 2, kGoldMarkNone },   /* "saida" (t 20.78) 82: 686.3 m; the cone at pylon 44 +2.6 m
                                                     stretched */
+    { 686.13f, 95.0f, -3.24f, 2, kGoldMarkNone },
+    { 724.96f, 95.0f, -0.93f, 2, kGoldMarkNone },
     { 738.6f, 95.0f, 0.0f, 2, kGoldMarkNone },   /* t 22.78 95: 740.7 m; the cone at pylon 44 +2.6 m stretched */
     { 841.9f, 0.0f, 0.0f, 3, kGoldMarkNone },    /* "chegada" (t 25.894): 844.0 m, the finish; no speed held; the
                                                     cone at pylon 44 +2.6 m stretched */
@@ -1147,8 +1176,9 @@ constexpr GoldPoint kGoldIB2[] = {
 /* B-6, the first bends of Seattle, from a standing start: no video, a
  * human's bronze run (34.534 s) on the PC, its course distance, speed and
  * gear logged each frame.  A point every 20 m holds that run's speed and
- * gear there; no offset (the human's own, from the racing line, took the
- * car wide and slower).  The whole lap is marked manual box: the
+ * gear there; not the human's offset (from the racing line, it took the
+ * car wide and slower): the painted line's over its bends (below).  The
+ * whole lap is marked manual box: the
  * computer's launch waits for 3/4 of the rev limit with the clutch free
  * (about 40 frames standing), the human's car left at once.  The run
  * starts at 5020.25 m, before the line (the lap 5022.1 m), hence the last
@@ -1186,21 +1216,29 @@ constexpr GoldPoint kGoldB6[] = {
     { 300.0f, 111.7f, 0.00f, 3, kGoldMarkManualBox },
     { 320.0f, 113.5f, 0.00f, 3, kGoldMarkManualBox },
     { 340.0f, 115.0f, 0.00f, 3, kGoldMarkManualBox },
-    { 360.0f, 117.5f, 0.00f, 3, kGoldMarkManualBox },
-    { 375.0f, 117.5f, 0.00f, 3, kGoldMarkManualBox | kGoldMarkLift }, /* white 376.1-384.8 m */
-    { 380.0f, 112.0f, 0.00f, 3, kGoldMarkManualBox | kGoldMarkLift },
-    { 385.9f, 112.0f, 0.00f, 3, kGoldMarkManualBox },
-    { 400.0f, 109.5f, 0.00f, 3, kGoldMarkManualBox },
+    { 354.07f, 117.5f, -0.15f, 3, kGoldMarkManualBox },
+    { 360.0f, 117.5f, -0.89f, 3, kGoldMarkManualBox },
+    { 367.36f, 117.5f, -1.74f, 3, kGoldMarkManualBox },
+    { 375.0f, 117.5f, -1.98f, 3, kGoldMarkManualBox | kGoldMarkLift }, /* white 376.1-384.8 m */
+    { 376.11f, 117.5f, -1.99f, 3, kGoldMarkManualBox | kGoldMarkLift },
+    { 380.0f, 112.0f, -1.95f, 3, kGoldMarkManualBox | kGoldMarkLift },
+    { 385.9f, 112.0f, -1.80f, 3, kGoldMarkManualBox },
+    { 400.0f, 109.5f, -1.23f, 3, kGoldMarkManualBox },
+    { 415.97f, 110.8f, -0.43f, 3, kGoldMarkManualBox },
     { 420.0f, 110.8f, 0.00f, 3, kGoldMarkManualBox },
     { 440.0f, 112.7f, 0.00f, 3, kGoldMarkManualBox },
     { 460.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
-    { 480.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
-    { 500.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
-    { 520.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
-    { 540.0f, 112.8f, 0.00f, 3, kGoldMarkManualBox },
-    { 547.5f, 96.2f, 0.00f, 3, kGoldMarkManualBox | kGoldMarkBrake }, /* the red dash; 100.0 km/h scaled */
-    { 560.0f, 88.5f, 0.00f, 3, kGoldMarkManualBox },
-    { 580.0f, 75.0f, 0.00f, 2, kGoldMarkManualBox },
+    { 480.0f, 112.8f, 0.48f, 3, kGoldMarkManualBox },
+    { 500.0f, 112.8f, 1.96f, 3, kGoldMarkManualBox },
+    { 514.16f, 112.8f, 3.05f, 3, kGoldMarkManualBox },
+    { 520.0f, 112.8f, 2.94f, 3, kGoldMarkManualBox },
+    { 522.61f, 112.8f, 2.79f, 3, kGoldMarkManualBox },
+    { 540.0f, 112.8f, 0.79f, 3, kGoldMarkManualBox },
+    { 547.5f, 96.2f, 0.15f, 3, kGoldMarkManualBox | kGoldMarkBrake }, /* the red dash; 100.0 km/h scaled */
+    { 560.0f, 88.5f, 0.44f, 3, kGoldMarkManualBox },
+    { 574.24f, 88.5f, 0.79f, 3, kGoldMarkManualBox },
+    { 580.0f, 75.0f, 0.72f, 2, kGoldMarkManualBox },
+    { 595.05f, 75.0f, 0.29f, 2, kGoldMarkManualBox },
     { 600.0f, 74.0f, 0.00f, 2, kGoldMarkManualBox },
     { 620.0f, 74.2f, 0.00f, 2, kGoldMarkManualBox },
     { 640.0f, 75.2f, 0.00f, 2, kGoldMarkManualBox },
@@ -1231,34 +1269,104 @@ constexpr GoldPoint kGoldB6[] = {
  * past it); then the demo's lowest speed and its metre where its braking
  * ends.  The lifts (kGoldMarkLift) over the white dashes, from 1.1 m before
  * the first dash's centre to 1.1 m past the last's (half a dash).  No speed
- * held elsewhere: the computer's. */
+ * held elsewhere: the computer's.
+ * The painted line's offset from the racing line (its dashes' lateral from
+ * line 6 at their own course distance, left +) is these tables' offset (not
+ * B-3's: following it there the car slid on the braking and lost the
+ * silver), and B-6's, A-2's, A-3's and A-6's (its first right only, to
+ * 379 m: on the long left the car ran 9 m wide and off), over each bend
+ * the paint marks (a group of red, pink, white or light-blue dashes): from
+ * the last dash before the group within 0.5 m of line 6 to the first such
+ * dash after it, so the aim
+ * does not jump where the stretch starts or ends.  A row at each end and,
+ * between them, at the dashes the straight line between two kept rows
+ * misses by more than 0.25 m; a table's own rows in the stretch take the
+ * line's offset at their metre.  A row put in between two rows holds the
+ * higher of their speeds when both hold one (no cap or braking changes),
+ * the marks of the row before it less the braking point; before the
+ * table's first row or past its last, no speed and no mark. */
 constexpr GoldPoint kGoldB3[] = {
     { 543.0f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (156.2 km/h); red from 544.8 m */
     { 577.9f, 101.3f, 0.0f, 3, kGoldMarkNone },  /* its braking's end and lowest speed */
 };
 constexpr GoldPoint kGoldB4[] = {
-    { 525.7f, 0.0f, 0.0f, 4, kGoldMarkBrake },   /* the demo's first brake (168.8 km/h); red from 530.2 m */
-    { 570.0f, 103.0f, 0.0f, 2, kGoldMarkNone },  /* its braking's end and lowest speed */
+    { 422.18f, 0.0f, -0.49f, 4, kGoldMarkNone },
+    { 525.7f, 0.0f, -1.01f, 4, kGoldMarkBrake },   /* the demo's first brake (168.8 km/h); red from 530.2 m */
+    { 530.17f, 0.0f, -1.07f, 4, kGoldMarkNone },
+    { 570.0f, 103.0f, -3.52f, 2, kGoldMarkNone },  /* its braking's end and lowest speed */
+    { 578.56f, 0.0f, -3.76f, 2, kGoldMarkNone },
+    { 586.74f, 0.0f, -3.30f, 2, kGoldMarkNone },
+    { 613.24f, 0.0f, -0.37f, 2, kGoldMarkNone },
+    { 659.21f, 0.0f, -0.36f, 2, kGoldMarkNone },
+    { 683.46f, 0.0f, -1.48f, 2, kGoldMarkNone },
+    { 724.95f, 0.0f, -5.66f, 2, kGoldMarkNone },
+    { 737.39f, 0.0f, -4.97f, 2, kGoldMarkNone },
+    { 774.22f, 0.0f, -0.21f, 2, kGoldMarkNone },
 };
 constexpr GoldPoint kGoldB5[] = {
-    { 370.6f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 371.7-384.3 m */
-    { 385.4f, 0.0f, 0.0f, 3, kGoldMarkNone },
-    { 554.4f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 555.5 m */
-    { 556.6f, 0.0f, 0.0f, 3, kGoldMarkNone },
+    { 363.19f, 0.0f, -0.44f, 3, kGoldMarkNone },
+    { 370.6f, 0.0f, -0.80f, 3, kGoldMarkLift },    /* white 371.7-384.3 m */
+    { 371.75f, 0.0f, -0.82f, 3, kGoldMarkLift },
+    { 385.4f, 0.0f, -0.62f, 3, kGoldMarkNone },
+    { 396.54f, 0.0f, -0.49f, 3, kGoldMarkNone },
+    { 538.15f, 0.0f, 0.18f, 3, kGoldMarkNone },
+    { 551.02f, 0.0f, -0.30f, 3, kGoldMarkNone },
+    { 554.4f, 0.0f, -0.12f, 3, kGoldMarkLift },    /* white 555.5 m */
+    { 556.6f, 0.0f, 0.03f, 3, kGoldMarkNone },
+    { 573.05f, 0.0f, 0.85f, 3, kGoldMarkNone },
+    { 599.21f, 0.0f, 0.47f, 3, kGoldMarkNone },
 };
 constexpr GoldPoint kGoldB7[] = {
-    { 424.1f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 425.2-429.4 m */
-    { 430.5f, 0.0f, 0.0f, 3, kGoldMarkNone },
-    { 587.8f, 0.0f, 0.0f, 3, kGoldMarkLift },    /* white 588.9-605.4 m */
-    { 606.5f, 0.0f, 0.0f, 3, kGoldMarkNone },
+    { 416.09f, 0.0f, 0.06f, 3, kGoldMarkNone },
+    { 424.1f, 0.0f, -0.62f, 3, kGoldMarkLift },    /* white 425.2-429.4 m */
+    { 429.39f, 0.0f, -1.28f, 3, kGoldMarkLift },
+    { 430.5f, 0.0f, -1.46f, 3, kGoldMarkNone },
+    { 446.24f, 0.0f, -4.20f, 3, kGoldMarkNone },
+    { 454.94f, 0.0f, -4.62f, 3, kGoldMarkNone },
+    { 468.54f, 0.0f, -4.14f, 3, kGoldMarkNone },
+    { 499.37f, 0.0f, -0.15f, 3, kGoldMarkNone },
+    { 503.56f, 0.0f, 0.22f, 3, kGoldMarkNone },
+    { 532.68f, 0.0f, 2.65f, 3, kGoldMarkNone },
+    { 549.82f, 0.0f, 3.05f, 3, kGoldMarkNone },
+    { 575.99f, 0.0f, 2.35f, 3, kGoldMarkNone },
+    { 587.8f, 0.0f, 1.04f, 3, kGoldMarkLift },    /* white 588.9-605.4 m */
+    { 597.27f, 0.0f, 0.02f, 3, kGoldMarkLift },
+    { 606.5f, 0.0f, -0.50f, 3, kGoldMarkNone },
+    { 609.30f, 0.0f, -0.59f, 3, kGoldMarkNone },
+    { 668.19f, 0.0f, -1.28f, 3, kGoldMarkNone },
+    { 695.13f, 0.0f, -0.30f, 3, kGoldMarkNone },
 };
 constexpr GoldPoint kGoldB8[] = {
-    { 367.3f, 0.0f, 0.0f, 3, kGoldMarkBrake },   /* the red's start (the demo's first brake 370.4 m) */
-    { 382.7f, 103.6f, 0.0f, 2, kGoldMarkNone },  /* the demo's braking's end and lowest speed */
+    { 358.10f, 0.0f, 0.21f, 3, kGoldMarkNone },
+    { 367.3f, 0.0f, 0.35f, 3, kGoldMarkBrake },   /* the red's start (the demo's first brake 370.4 m) */
+    { 371.69f, 0.0f, 0.29f, 3, kGoldMarkNone },
+    { 382.7f, 103.6f, -0.59f, 2, kGoldMarkNone },  /* the demo's braking's end and lowest speed */
+    { 388.38f, 0.0f, -1.05f, 2, kGoldMarkNone },
+    { 404.41f, 0.0f, -1.77f, 2, kGoldMarkNone },
+    { 416.98f, 0.0f, -1.12f, 2, kGoldMarkNone },
+    { 425.56f, 0.0f, 0.07f, 2, kGoldMarkNone },
+    { 596.45f, 0.0f, -0.39f, 2, kGoldMarkNone },
+    { 621.05f, 0.0f, -2.26f, 2, kGoldMarkNone },
+    { 640.41f, 0.0f, -2.09f, 2, kGoldMarkNone },
+    { 704.87f, 0.0f, 1.97f, 2, kGoldMarkNone },
+    { 755.71f, 0.0f, 7.22f, 2, kGoldMarkNone },
+    { 768.82f, 0.0f, 7.88f, 2, kGoldMarkNone },
+    { 782.24f, 0.0f, 7.00f, 2, kGoldMarkNone },
+    { 819.60f, 0.0f, 0.97f, 2, kGoldMarkNone },
+    { 829.30f, 0.0f, -0.02f, 2, kGoldMarkNone },
+    { 838.92f, 0.0f, -0.29f, 2, kGoldMarkNone },
+    { 866.76f, 0.0f, 0.02f, 2, kGoldMarkNone },
 };
 constexpr GoldPoint kGoldA7[] = {
-    { 297.7f, 0.0f, 0.0f, 3, kGoldMarkBrake },   /* the demo's first brake (145.9 km/h); red from 304.8 m */
-    { 319.0f, 115.4f, 0.0f, 2, kGoldMarkNone },  /* its braking's end and lowest speed */
+    { 292.46f, 0.0f, 0.12f, 3, kGoldMarkNone },
+    { 297.7f, 0.0f, 0.14f, 3, kGoldMarkBrake },   /* the demo's first brake (145.9 km/h); red from 304.8 m */
+    { 309.83f, 0.0f, 0.09f, 3, kGoldMarkNone },
+    { 319.0f, 115.4f, -0.33f, 2, kGoldMarkNone },  /* its braking's end and lowest speed */
+    { 327.57f, 0.0f, -1.16f, 2, kGoldMarkNone },
+    { 335.52f, 0.0f, -2.45f, 2, kGoldMarkNone },
+    { 345.05f, 0.0f, -3.03f, 2, kGoldMarkNone },
+    { 355.74f, 0.0f, -2.56f, 2, kGoldMarkNone },
+    { 374.21f, 0.0f, -0.46f, 2, kGoldMarkNone },
 };
 
 constexpr GoldTable kGoldTable[] = {
