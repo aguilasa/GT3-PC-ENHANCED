@@ -3987,6 +3987,16 @@ void pc_autopilot_license_direct_start(const char *code)
     pc_challenge_day_passed();
     pclog::write("PC: autopilot: license start %s path direct", code);
     g_directGo = true;
+#ifdef GT3PC_LICENSE_TUNING
+    /* GT3PC_LICENSE_START_MENU=1: the test's first page is the menu's too
+     * (START, DEMO, ...), so a caller can pick the test's DEMO without the
+     * walk through the menus */
+    const char *m = getenv("GT3PC_LICENSE_START_MENU");
+    if (m != NULL && strcmp(m, "1") == 0) {
+        g_directGo = false;
+        pclog::write("PC: autopilot: license start %s first page the menu's", code);
+    }
+#endif
 }
 
 int pc_autopilot_license_direct_go(void)
