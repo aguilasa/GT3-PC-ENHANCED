@@ -5,6 +5,12 @@
  *
  *   gt3launcher --install <image.iso> [--to <folder>]
  *   gt3launcher --unpack <gt3.vol> [--to <folder>]
+ *   gt3launcher --refresh-demos <data folder>
+ *
+ * --refresh-demos does for one installed data folder what the launcher's
+ * window does for every installed version when it starts
+ * (install::refresh_demos): the launcher's demo replays written where the
+ * folder's differ.
  *
  * <folder> defaults to pcrun::user_dir's folder (platform/posix/user_dir.h):
  * $GT3PC_HOME when it is set, else the launcher's folder, else, when that
@@ -20,8 +26,10 @@
 #include "util.h"
 #include "platform/posix/user_dir.h"
 
+#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -44,6 +52,10 @@ const char kUsageText[] =
     "  gt3launcher --unpack <gt3.vol> [--to <folder>]\n"
     "      the same from the disc's GT3.VOL as a file (as an earlier version installed it;\n"
     "      a CORE.GT3 and SYSTEM.CNF beside it name the release)\n"
+    "  gt3launcher --refresh-demos <data folder>\n"
+    "      the launcher's demo replays written into an installed data folder (data_US...)\n"
+    "      where they differ (what the launcher's window does for every installed version\n"
+    "      when it starts)\n"
     "\n"
     "The launcher's window is only on Windows.\n"
     "\n"
@@ -154,6 +166,25 @@ int run_install(const std::wstring &source, bool from_volume, const std::wstring
     return code;
 }
 
+/* install::refresh_demos on the data folder `data`: "<n> demo replays
+ * written into <data>" (0: it had them all), else the reason. */
+int run_refresh_demos(const std::wstring &data)
+{
+    char full[PATH_MAX];
+    if (realpath(util::narrow(data).c_str(), full) == nullptr) {
+        out(L"No folder " + data + L"\n");
+        return kFailed;
+    }
+    int written = 0;
+    std::wstring message;
+    if (!install::refresh_demos(util::widen(full), &written, &message)) {
+        out(message + L"\n");
+        return kFailed;
+    }
+    out(util::widen(std::to_string(written)) + L" demo replays written into " + data + L"\n");
+    return kOk;
+}
+
 int usage(const std::string &error)
 {
     const std::string text = error.empty() ? std::string(kUsageText) : error + "\n\n" + kUsageText;
@@ -170,6 +201,8 @@ int main(int argc, char **argv)
         args.push_back(argv[i]);
 
     std::string iso, volume, folder;
+    if (args.size() == 2 && args[0] == "--refresh-demos")
+        return run_refresh_demos(util::widen(args[1]));
     for (size_t i = 0; i < args.size(); i++) {
         const std::string &a = args[i];
         if (a == "--help" || a == "-h")
