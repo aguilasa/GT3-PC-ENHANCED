@@ -245,7 +245,10 @@
  * (car, course, rules) comes from the event alone (run_license_test), whose
  * first page takes START by itself (pc_autopilot_license_direct_go: the
  * race starts; the later pages - retry, replay, exit - are the menu's), and
- * the menus follow when the test is left.  "PC: autopilot: license start
+ * the menus follow when the test is left.  With GT3PC_LICENSE_START_MENU=1
+ * the first page is the menu's as well (no START taken: the page waits for
+ * a key, its DEMO included; "PC: autopilot: license start <code> first page
+ * the menu's" logs it).  "PC: autopilot: license start
  * <code> path direct" logs it; any other value "PC: autopilot: license start <value>
  * refused ..." and the game opens as it does without it.  The delivery
  * build does not read the variable. */
