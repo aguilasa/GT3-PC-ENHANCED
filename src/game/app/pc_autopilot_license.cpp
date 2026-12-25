@@ -358,14 +358,20 @@ struct GoldTable {
     const GoldPoint *points;
 };
 /* The tables, by race code (a test without one drives as without the gold
- * path).  Each point's speed and instant are a gold run's, read from the
+ * path).  Where a table's points come from is in the comment above it (for
+ * B-3 to B-5, B-7, B-8 and A-7, the one above kGoldB3).
+ * A table whose comment cites a video: its points, but the ones the comment
+ * gives to a demo or to the painted line, are a human's run read from the
  * licence videos (the HUD's km/h at a video time, "game" the test's clock);
- * its metre is the course distance of that instant: the HUD speed
+ * a point's metre is the course distance of that instant: the HUD speed
  * integrated over the clock and stretched piecewise between references the
  * run's log places - the start, the pylons the video times, the finish.
  * "error" is the integrated metre less the log's at a reference (raw) and,
  * at a pylon, the stretched metre less the log's when the pylon itself is
- * left out (its neighbours predicting it). */
+ * left out (its neighbours predicting it).
+ * The points from a demo (the disc's, or data_US/demo's) are no video's:
+ * they hold what the car did when the port played it, at the course
+ * distance its per-frame log gives, with no calibration. */
 
 /* IA-7, Complex String, Skyline GT-R V-spec II: five alternate bends (C1-C5)
  * with pairs of pylons on the grass inside each, taken by the human in 4th at
