@@ -415,10 +415,9 @@ constexpr GoldPoint kGoldIA7[] = {
  * pylon inside past the kerb, 2.0 s apart, flat out in 3rd and 4th at
  * 157-180 km/h with the inner wheels on the kerb.  The calibration: video Y,
  * stopwatch = Y - 25:10.7, the speed every second from 25:11 to 25:34; the
- * cones are pylons 2-9; the finish (1072.7 m) +16.8 m raw.  No offset: the
- * slalom path steers.  Every stretch kerb allowed.  Scale 0.97: the run
- * clean and quicker than at 0.96 (25.137 against 25.199 s); at 0.98 the
- * car left the course at 843 m (at 0.99, at 755 m).
+ * cones are pylons 2-9; the finish (1072.7 m) +16.8 m raw.  From the first
+ * cone on, no offset (the slalom path steers) and kerb allowed up to the
+ * last point.  Scale 0.97: 25.002 s, bronze.
  * Before the first cone, from 32.7 to 197.0 m, the points are the disc's demo
  * (LIB0006, played on the port): its speed (divided by the table's scale, so
  * the car aims at the demo's own), offset and gear, a row every 40 m driven. */
@@ -492,19 +491,20 @@ constexpr GoldPoint kGoldIB7[] = {
  * ahead.  The human brakes firmly from 192 to 160 km/h just past the 50 m
  * board, holds 160-167 through the apex on the left kerb and stays left of
  * the centre to about 260 m.  The calibration: video L, game = L - 3:05.4,
- * the speeds of the annex's table and of its every-2 s list; each metre is
- * the integrated one stretched between the start and the finish (3863.2 m,
- * -157.6 m raw); the kink's peak, the one reference inside it, -38.9 m raw
- * and -31.8 m stretched.  The kink: the human's speeds, the braking point
- * before 205.82 m (where the computer's own braking began), the aim 3 m
- * left of the racing line through the apex and the wall probe from the
- * apex to the exit.  On to game 69.4 s the computer's speeds (a point with
- * no speed).  The bends of 71.4-79.4 s: at the human's 168, 118, 76 and 88
- * km/h the car slid wide and hit the wall at 3174.72 m; lower speeds, two
- * points between the annex's instants: 93.852 s, bronze (95.0).
+ * the speeds of the annex's table and of its every-2 s list; from 181.8 m on
+ * each metre is the integrated one stretched between the start and the
+ * finish (3863.2 m, -157.6 m raw); the kink's peak, the one reference inside
+ * it, -38.9 m raw and -31.8 m stretched.  The kink: the human's speeds, the
+ * braking point before 205.82 m (where the computer's own braking began),
+ * the aim 3 m left of the racing line through the apex and the wall probe
+ * from the apex to the exit.  On to game 69.4 s the computer's speeds (a
+ * point with no speed).  The bends of 71.4-79.4 s: lower speeds than the
+ * human's 168, 118, 76 and 88 km/h, at which the car slid wide and hit the
+ * wall at 3174.72 m in an earlier calibration, and two points between the
+ * annex's instants.  The run: 93.838 s, bronze (95.0).
  * From 25.7 to 149.8 m the points are the disc's demo (L0S0002, played on the
- * port), in place of the two there: its speed, offset and gear, a row every
- * 40 m driven (the demo hits the wall at 249.9 m). */
+ * port): its speed, offset and gear, a row every 40 m driven (the demo hits
+ * the wall at 249.9 m). */
 constexpr GoldPoint kGoldS2[] = {
     { 25.7f, 153.1f, 0.02f, 3, kGoldMarkNone },
     { 66.1f, 165.7f, -0.50f, 3, kGoldMarkNone },
@@ -739,18 +739,17 @@ constexpr GoldPoint kGoldA6[] = {
  * the flying start and stretched between the start, the chicane's legs
  * (pylons 0-11 +5.8 m, pylons 12-20 -6.9 m stretched) and the lap (3865.4
  * m, -134.2 m raw); the annex's table rows ("table" below) stretched by the
- * lap alone (-158.1 m raw).  The human's speeds, the hairpin and the bends
- * around it from the table rows; the aim 2.5 m left through the apex; in
- * the chicane the aim left of the line along the first leg (cones on the
- * right) and right of it along the second, 15-20 m before each, the
- * stretch kerb allowed: with no offset from 2959.5 m to 3065.0 m the car
- * hit pylon 3 at 3012.65 m, at scale 1.00.  Scale 1.01: 103.337 s,
- * bronze (104.5); at 1.00 and 1.02 the run clean too (103.491 and
- * 103.564 s).
+ * lap alone (-158.1 m raw).  From 719.2 m on the human's speeds, the hairpin
+ * and the bends around it from the table rows; the aim 2.5 m left through
+ * the apex; in the chicane the aim left of the line from 2959.5 m through
+ * the first leg (cones on the right) and right of it from 3040.0 m, 17 m
+ * before the second, kerb allowed from 2995.0 to 3085.0 m.  In an earlier
+ * calibration, at scale 1.00 and with no offset from 2959.5 m to 3065.0 m,
+ * the car hit pylon 3 at 3012.65 m.  Scale 1.01: 103.007 s, bronze (104.5).
  * From 25.8 to 682.1 m (frame 1220, where the port's two rounding modes drift
- * 1 m apart) the points are the disc's demo (L0S0001, played on the port), in
- * place of the ones there: its speed times 1.02 (divided by the table's
- * scale), offset, gear and its brake at 478.1 m, a row every 40 m driven. */
+ * 1 m apart) the points are the disc's demo (L0S0001, played on the port):
+ * its speed times 1.02 (divided by the table's scale), offset, gear and its
+ * brake at 478.1 m, a row every 40 m driven and at each change of pedal. */
 constexpr GoldPoint kGoldS1[] = {
     { 25.8f, 131.8f, 0.00f, 3, kGoldMarkNone },
     { 68.1f, 139.3f, 0.00f, 3, kGoldMarkNone },
@@ -773,7 +772,7 @@ constexpr GoldPoint kGoldS1[] = {
     { 679.9f, 116.6f, 2.96f, 3, kGoldMarkNone },
     { 682.1f, 116.9f, 3.11f, 3, kGoldMarkNone },
     { 719.2f, 123.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:26 (game 18.12) 123 (the 180-degree left): 719.2 m;
-                                                    the same */
+                                                    stretched (the lap -134.2 m raw, pylons 0-11 +5.8 m) */
     { 791.6f, 130.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:28 (game 20.10) 130: 791.6 m; the same */
     { 867.7f, 133.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:30 (game 22.10) 133: 867.7 m; the same */
     { 946.1f, 138.0f, 0.0f, 3, kGoldMarkNone },  /* hud l2s_01 0:32 (game 24.10) 138: 946.1 m; the same */
