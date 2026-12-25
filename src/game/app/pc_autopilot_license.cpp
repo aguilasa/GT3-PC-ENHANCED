@@ -577,20 +577,20 @@ constexpr GoldPoint kGoldR2[] = {
  * the clock; its references are the computer's slowest points in each bend
  * (cf05's trace), raw errors A -86.8, B -24.5, C +22.8, D +76.8, E -85.2 and
  * F +12.3 m, none stretched; the finish 2361.1 m integrated against the
- * run's 2389.8 m.  So each point to C sits on the computer's own slowest
- * point of its bend (or the stretch between them) and holds the human's
- * speed of that bend, braking fully into it.  From C's second low (1290 m)
- * to the S past G a point line (kGoldMarkPointLine) stands for the bends'
- * points: there the course distance runs unevenly (in G, from 2245 to
- * 2265 m, the car travelled 54 m while the course distance moved 20), so a
- * speed or an offset by the metre held the car at G's 40 km/h up the
+ * run's 2389.8 m.  The human's speeds are held only past 1047.6 m, where
+ * the demo's points end: through C at 1075, 1200 and 1290 m (the computer's
+ * second slowest point of C) and past G.  From 1290 m to the S past G a
+ * point line (kGoldMarkPointLine) stands for the bends' points: there the
+ * course distance runs unevenly (in G, from 2245 to 2265 m, the car
+ * travelled 54 m while the course distance moved 20), so a speed or an offset by the metre held the car at G's 40 km/h up the
  * straight before it and its aim cut over G's apex kerb onto the grass
- * (85.885 s with the points, slow against bronze's 72.5).  Scale 0.96 on
- * the points to C: 0.95 finished slower, 0.97 left the course in A.
+ * (85.885 s with the points, in an earlier calibration, slow against
+ * bronze's 72.5).
  * From 26.3 to 1047.6 m the points are the disc's demo (LIA0008, played on the
- * port), in place of the ones there: its speed (divided by the table's scale,
- * so the car aims at the demo's own), offset, gear and brakes, a row every 40 m
- * driven and at each brake or lift; the demo leaves the course at 1246.1 m. */
+ * port): its speed (divided by the table's scale, so the car aims at the
+ * demo's own), offset, gear and brakes, a row every 40 m driven and at each
+ * brake or lift; the demo leaves the course at 1246.1 m.  Scale 0.96:
+ * 70.619 s, bronze. */
 constexpr GoldPoint kGoldIA8[] = {
     { 26.3f, 174.0f, -0.01f, 4, kGoldMarkNone },
     { 67.7f, 183.9f, -0.68f, 4, kGoldMarkNone },
